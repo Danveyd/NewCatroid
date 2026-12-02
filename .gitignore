@@ -90,3 +90,9 @@ run.sh
 *.personal_life
 # Не коммитить здравый смысл, пж
 /sanity_logic/
+
+# Profiling traces, crash logs & native build cache
+*.trace
+*.perfetto*
+hs_err_pid*.log
+.externalNativeBuild/
