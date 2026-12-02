@@ -40,7 +40,7 @@ public final class FlavoredConstants {
 
 	public static final String BASE_UPLOAD_URL = UPLOAD_URL + "/pocketcode/";
 
-	public static final String CATROBAT_HELP_URL = "https://catrob.at/help";
+	public static final String CATROBAT_HELP_URL = "https://catrobat.org/docs/";
 
 	public static final String CATEGORY_URL = BASE_URL_HTTPS + "#home-projects__";
 
