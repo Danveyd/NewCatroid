@@ -29,8 +29,10 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowManager.LayoutParams;
-import android.widget.Button;
-import android.widget.ImageButton;
+import android.os.Build;
+import android.view.Gravity;
+import android.view.WindowInsets;
+import android.widget.TextView;
 
 import com.badlogic.gdx.graphics.Color;
 
@@ -77,27 +79,38 @@ public class StageDialog extends Dialog implements View.OnClickListener {
             return;
         }
 
-		getWindow().getAttributes();
+		if (getWindow() != null) {
+			LayoutParams params = getWindow().getAttributes();
+			params.width = LayoutParams.MATCH_PARENT;
+			params.height = LayoutParams.WRAP_CONTENT;
+			params.gravity = Gravity.BOTTOM;
+			getWindow().setAttributes(params);
+			getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+		}
 
-		getWindow().getAttributes();
+		((View) findViewById(R.id.stage_dialog_button_back)).setOnClickListener(this);
+		((View) findViewById(R.id.stage_dialog_button_continue)).setOnClickListener(this);
+		((View) findViewById(R.id.stage_dialog_button_restart)).setOnClickListener(this);
+		((View) findViewById(R.id.stage_dialog_button_toggle_axes)).setOnClickListener(this);
+		((View) findViewById(R.id.stage_dialog_button_screenshot)).setOnClickListener(this);
+		((View) findViewById(R.id.stage_dialog_button_debug)).setOnClickListener(this);
 
-		int width = LayoutParams.MATCH_PARENT;
-		int height = LayoutParams.WRAP_CONTENT;
+		View panel = findViewById(R.id.stage_dialog_panel);
+		if (panel != null) {
+			final int baseBottomPadding = panel.getPaddingBottom();
+			panel.setOnApplyWindowInsetsListener((v, insets) -> {
+				int bottomInset = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+					? insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+					: insets.getSystemWindowInsetBottom();
+				v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), baseBottomPadding + bottomInset);
+				return insets;
+			});
+		}
 
-		getWindow().setLayout(width, height);
-
-        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-
-		((Button) findViewById(R.id.stage_dialog_button_back)).setOnClickListener(this);
-		((Button) findViewById(R.id.stage_dialog_button_continue)).setOnClickListener(this);
-		((Button) findViewById(R.id.stage_dialog_button_restart)).setOnClickListener(this);
-		((Button) findViewById(R.id.stage_dialog_button_toggle_axes)).setOnClickListener(this);
-		((Button) findViewById(R.id.stage_dialog_button_screenshot)).setOnClickListener(this);
-		((Button) findViewById(R.id.stage_dialog_button_debug)).setOnClickListener(this);
 		if (stageActivity.isResizePossible()) {
-			((ImageButton) findViewById(R.id.stage_dialog_button_maximize)).setOnClickListener(this);
+			findViewById(R.id.stage_dialog_button_maximize).setOnClickListener(this);
 		} else {
-			((ImageButton) findViewById(R.id.stage_dialog_button_maximize)).setVisibility(View.GONE);
+			findViewById(R.id.stage_dialog_button_maximize).setVisibility(View.GONE);
 		}
 	}
 
@@ -240,7 +253,7 @@ public class StageDialog extends Dialog implements View.OnClickListener {
 	}
 
 	private void toggleAxes() {
-		Button axesToggleButton = (Button) findViewById(R.id.stage_dialog_button_toggle_axes);
+		TextView axesToggleButton = findViewById(R.id.stage_dialog_button_toggle_axes);
 		if (stageListener.axesOn) {
 			stageListener.axesOn = false;
 			axesToggleButton.setText(R.string.stage_dialog_axes_on);
