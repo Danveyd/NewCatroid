@@ -59,6 +59,14 @@ public class SensorLoudness {
 		if (!cacheDir.exists() && !cacheDir.mkdirs()) {
 			Log.d(TAG, "Could not create recorder cache directory " + cacheDir.getAbsolutePath());
 		}
+		File[] staleFiles = cacheDir.listFiles((dir, name) -> name.startsWith("loudness_sensor_") && name.endsWith(".m4a"));
+		if (staleFiles != null) {
+			for (File stale : staleFiles) {
+				if (!stale.delete()) {
+					Log.d(TAG, "Could not delete stale recorder file " + stale.getAbsolutePath());
+				}
+			}
+		}
 		return new File(cacheDir, "loudness_sensor_" + System.nanoTime() + ".m4a").getAbsolutePath();
 	}
 

@@ -141,7 +141,7 @@ public final class Constants {
 
 	public static final String CATROBAT_ABOUT_URL = "https://t.me/NewCatroidDevs";
 	public static final String CATROBAT_FORMULA_WIKI_URL = "https://wiki.catrobat.org/bin/view/Documentation/FormulaEditor";
-	public static final String ABOUT_POCKETCODE_LICENSE_URL = "https://catrobat.org/licenses/";
+	public static final String ABOUT_POCKETCODE_LICENSE_URL = "https://developer.catrobat.org/pages/legal/licenses/";
 	public static final String WEB_REQUEST_WIKI_URL = "https://catrobat.org/docs/brickdocumentation/data/send-web-request-to-and-store-answer-in/";
 
 	public static final String CATROBAT_TERMS_OF_USE_URL = BASE_URL_HTTPS + "termsOfUse";
