@@ -20,7 +20,9 @@ object FloatArrayManager {
 
     fun getArray(name: String): kotlin.FloatArray? {
         val gdxArray = arrays[name] ?: return null
-        return gdxArray.toArray()
+        synchronized(gdxArray) {
+            return gdxArray.toArray()
+        }
     }
 
     internal fun getInternalArray(name: String): FloatArray? {
@@ -61,7 +63,10 @@ object FloatArrayManager {
     }
 
     fun getArraySize(name: String): Int {
-        return arrays[name]?.size ?: 0
+        val gdxArray = arrays[name] ?: return 0
+        synchronized(gdxArray) {
+            return gdxArray.size
+        }
     }
 
     fun addTableDataToFloatArray(tableName: String, arrayName: String) {
@@ -69,7 +74,7 @@ object FloatArrayManager {
         val width = TableManager.getTableXSize(tableName)
         val height = TableManager.getTableYSize(tableName)
 
-        if (width == 0 || height == 0) return
+        if (width <= 0 || height <= 0) return
 
         synchronized(array) {
             array.ensureCapacity(width * height)
