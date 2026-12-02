@@ -2,19 +2,19 @@ package org.catrobat.catroid.ai
 
 import android.util.Log
 import org.catrobat.catroid.ProjectManager
+import org.catrobat.catroid.common.LookData
+import org.catrobat.catroid.common.SoundInfo
 import org.catrobat.catroid.content.Sprite
 import org.catrobat.catroid.content.bricks.Brick
 import org.catrobat.catroid.content.bricks.CompositeBrick
-import org.catrobat.catroid.content.bricks.FormulaBrick
-import org.catrobat.catroid.formulaeditor.Formula
-import org.catrobat.catroid.formulaeditor.FormulaElement
-import org.catrobat.catroid.formulaeditor.UserVariable
-import org.catrobat.catroid.common.LookData
-import org.catrobat.catroid.common.SoundInfo
 import org.catrobat.catroid.content.bricks.ElseIfBranch
+import org.catrobat.catroid.content.bricks.FormulaBrick
 import org.catrobat.catroid.content.bricks.IfLogicBeginBrick
 import org.catrobat.catroid.content.bricks.TryCatchFinallyBrick
+import org.catrobat.catroid.formulaeditor.Formula
+import org.catrobat.catroid.formulaeditor.FormulaElement
 import org.catrobat.catroid.formulaeditor.UserList
+import org.catrobat.catroid.formulaeditor.UserVariable
 import java.lang.reflect.Modifier
 
 enum class FormulaElementType {
@@ -66,6 +66,7 @@ object KoveModelConverter {
     private const val TAG = "KoveModelConverter"
 
     fun buildBricks(parsedList: List<ParsedBrick>, sprite: Sprite): List<Brick> {
+        KoveDslRegistry.ensureLoaded()
         val result = mutableListOf<Brick>()
         for (pb in parsedList) {
             val brick = convertSingleBrick(pb, sprite)
@@ -176,13 +177,10 @@ object KoveModelConverter {
         }
     }
 
-    fun convertFormula(parsed: ParsedFormulaElement): Formula {
-        return buildFormula(parsed)
-    }
+    fun convertFormula(parsed: ParsedFormulaElement): Formula = buildFormula(parsed)
 
     private fun buildFormula(parsed: ParsedFormulaElement, parent: FormulaElement? = null): Formula {
-        val rootElement = buildFormulaElement(parsed, parent)
-        return Formula(rootElement)
+        return Formula(buildFormulaElement(parsed, parent))
     }
 
     private fun buildFormulaElement(parsed: ParsedFormulaElement, parent: FormulaElement? = null): FormulaElement {
@@ -190,19 +188,9 @@ object KoveModelConverter {
         val cleanValue = parsed.value.trim('"', '\'')
         val element = FormulaElement(type, cleanValue, parent)
 
-        parsed.leftChild?.let {
-            val child = buildFormulaElement(it, element)
-            element.setLeftChild(child)
-        }
-        parsed.rightChild?.let {
-            val child = buildFormulaElement(it, element)
-            element.setRightChild(child)
-        }
-        parsed.additionalChildren.forEach {
-            val child = buildFormulaElement(it, element)
-            element.addAdditionalChild(child)
-        }
-
+        parsed.leftChild?.let { element.setLeftChild(buildFormulaElement(it, element)) }
+        parsed.rightChild?.let { element.setRightChild(buildFormulaElement(it, element)) }
+        parsed.additionalChildren.forEach { element.addAdditionalChild(buildFormulaElement(it, element)) }
         return element
     }
 
@@ -223,8 +211,8 @@ object KoveModelConverter {
         "play_sound_and_wait" to listOf("PlaySoundAndWaitBrick"),
         "start_scene" to listOf("SceneStartBrick", "StartSceneBrick"),
         "scene_start" to listOf("SceneStartBrick", "StartSceneBrick"),
-        "show_toast" to listOf("ShowToastBrick", "ShowTextBrick"),
-        "show_toast_block" to listOf("ShowToastBrick", "ShowTextBrick"),
+        "show_toast" to listOf("ShowToastBlock", "ShowToastBrick", "ShowTextBrick"),
+        "show_toast_block" to listOf("ShowToastBlock", "ShowToastBrick"),
         "turn_left" to listOf("TurnLeftBrick"),
         "turn_right" to listOf("TurnRightBrick"),
         "point_in_direction" to listOf("PointInDirectionBrick"),
@@ -243,17 +231,21 @@ object KoveModelConverter {
         "try_catch_finally" to listOf("TryCatchFinallyBrick"),
         "if_logic_begin" to listOf("IfLogicBeginBrick"),
         "if_then_logic_begin" to listOf("IfThenLogicBeginBrick"),
-        "if" to listOf("IfThenLogicBeginBrick"),
+        "if" to listOf("IfThenLogicBeginBrick")
     )
 
     private fun instantiateBrickByName(dslName: String): Brick? {
         val lower = dslName.lowercase()
-        val ignoredSuffixes = listOf("_end", "end", "endbrick", "_part", "part", "script")
+        val ignoredSuffixes = listOf("_end", "endbrick", "_part", "script")
         if (ignoredSuffixes.any { lower.endsWith(it) } || lower == "if_logic_end" || lower == "loop_end") {
             return null
         }
 
-        val candidateClassNames = mutableListOf<String>()
+        val candidateClassNames = LinkedHashSet<String>()
+
+        KoveDslRegistry.getByDslName(lower)?.let { spec ->
+            candidateClassNames.add("org.catrobat.catroid.content.bricks.${spec.className}")
+        }
 
         dslClassAliases[lower]?.forEach { className ->
             candidateClassNames.add("org.catrobat.catroid.content.bricks.$className")
@@ -263,20 +255,17 @@ object KoveModelConverter {
             part.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
         }
         val trimmedBlockName = camelCaseName.removeSuffix("Block")
-
         candidateClassNames.add("org.catrobat.catroid.content.bricks.${camelCaseName}Brick")
-        candidateClassNames.add("org.catrobat.catroid.content.bricks.${camelCaseName}")
+        candidateClassNames.add("org.catrobat.catroid.content.bricks.${camelCaseName}Block")
+        candidateClassNames.add("org.catrobat.catroid.content.bricks.$camelCaseName")
         candidateClassNames.add("org.catrobat.catroid.content.bricks.${trimmedBlockName}Brick")
-        candidateClassNames.add("org.catrobat.catroid.content.bricks.${trimmedBlockName}")
         candidateClassNames.add("org.catrobat.catroid.content.bricks.${camelCaseName}ToBrick")
         candidateClassNames.add("org.catrobat.catroid.content.bricks.${camelCaseName}ByNBrick")
 
         for (className in candidateClassNames) {
             try {
                 val clazz = Class.forName(className)
-                if (Modifier.isAbstract(clazz.modifiers) || clazz.isInterface) {
-                    continue
-                }
+                if (Modifier.isAbstract(clazz.modifiers) || clazz.isInterface) continue
 
                 val constructor = clazz.getDeclaredConstructor()
                 constructor.isAccessible = true
@@ -285,10 +274,10 @@ object KoveModelConverter {
                 if (isValidDisplayableBrick(brick)) {
                     return brick
                 }
-            } catch (ignored: Exception) {}
+            } catch (_: Exception) {}
         }
 
-        Log.w(TAG, "Failed to instantiate brick for DSL name: '$dslName'. Tried: $candidateClassNames")
+        Log.w(TAG, "Failed to instantiate brick for DSL name: '$dslName'")
         return null
     }
 
@@ -298,58 +287,74 @@ object KoveModelConverter {
             try {
                 val field = clazz.getDeclaredField("viewResource")
                 field.isAccessible = true
-                val resId = field.getInt(brick)
-                return resId != 0
-            } catch (ignored: Exception) {}
-
+                return field.getInt(brick) != 0
+            } catch (_: Exception) {}
             try {
                 val method = clazz.getDeclaredMethod("getViewResource")
                 method.isAccessible = true
                 val resId = method.invoke(brick) as? Int ?: 0
                 return resId != 0
-            } catch (ignored: Exception) {}
-
+            } catch (_: Exception) {}
             clazz = clazz.superclass
         }
         return true
     }
 
     private fun populateBrickArguments(brick: Brick, arguments: Map<String, ParsedFormulaElement>, sprite: Sprite) {
+        val brickClassName = brick.javaClass.simpleName
+        val spec = KoveDslRegistry.getByClassName(brickClassName)
+
         val supportedFormulas: Set<Brick.BrickField> = if (brick is FormulaBrick) {
             brick.allFormulaFieldsWithFormulas?.keys ?: emptySet()
         } else emptySet()
 
-        val brickClassName = brick.javaClass.simpleName
-
         for ((argName, parsedFormula) in arguments) {
             val formula = buildFormula(parsedFormula)
-            val cleanArg = argName.lowercase().replace("_", "")
+            val argLower = argName.lowercase()
+            val cleanArg = argLower.replace("_", "")
+
+            if (cleanArg == "var" || cleanArg == "variable") {
+                bindVariableToBrick(brick, parsedFormula.value, sprite)
+                if (brickClassName == "SetVariableBrick" || brickClassName == "ChangeVariableBrick" || brickClassName.startsWith("For")) {
+                    continue
+                }
+            }
+            if (cleanArg == "list") {
+                bindListToBrick(brick, parsedFormula.value, sprite)
+            }
+
             var matchedField: Brick.BrickField? = null
+            spec?.paramToField?.get(argLower)?.let { bfName ->
+                try {
+                    val bf = Brick.BrickField.valueOf(bfName)
+                    if (supportedFormulas.contains(bf)) matchedField = bf
+                } catch (_: Exception) {}
+            }
 
-            for (field in supportedFormulas) {
-                val fieldNameClean = field.name.lowercase().replace("_", "")
-                val shortName = getShortParamName(field.name).lowercase().replace("_", "")
-
-                if (cleanArg == shortName || cleanArg == fieldNameClean) {
-                    matchedField = field; break
-                }
-                if (cleanArg == "x" && (field == Brick.BrickField.X_POSITION || field == Brick.BrickField.X_DESTINATION || field == Brick.BrickField.POSX || field == Brick.BrickField.X)) {
-                    matchedField = field; break
-                }
-                if (cleanArg == "y" && (field == Brick.BrickField.Y_POSITION || field == Brick.BrickField.Y_DESTINATION || field == Brick.BrickField.POSY || field == Brick.BrickField.Y)) {
-                    matchedField = field; break
-                }
-                if ((cleanArg == "size" || cleanArg == "textsize") && (field == Brick.BrickField.SIZE || field == Brick.BrickField.TEXTSIZE || field == Brick.BrickField.SIZE_CHANGE)) {
-                    matchedField = field; break
-                }
-                if ((cleanArg == "color" || cleanArg == "textcolor") && (field == Brick.BrickField.COLOR || field == Brick.BrickField.TEXTCOLOR || field == Brick.BrickField.BGCOLOR)) {
-                    matchedField = field; break
-                }
-                if ((cleanArg == "text" || cleanArg == "string") && (field == Brick.BrickField.STRING || field == Brick.BrickField.TEXT || field == Brick.BrickField.STRING_VALUE)) {
-                    matchedField = field; break
-                }
-                if ((cleanArg == "duration" || cleanArg == "time") && (field == Brick.BrickField.TIME_TO_WAIT_IN_SECONDS || field == Brick.BrickField.DURATION_IN_SECONDS)) {
-                    matchedField = field; break
+            if (matchedField == null) {
+                for (field in supportedFormulas) {
+                    val fieldNameClean = field.name.lowercase().replace("_", "")
+                    val shortName = getShortParamName(field.name).lowercase().replace("_", "")
+                    if (cleanArg == shortName || cleanArg == fieldNameClean) {
+                        matchedField = field; break
+                    }
+                    if (cleanArg == "x" && (field == Brick.BrickField.X_POSITION || field == Brick.BrickField.X_DESTINATION || field == Brick.BrickField.POSX || field == Brick.BrickField.X)) {
+                        matchedField = field; break
+                    }
+                    if (cleanArg == "y" && (field == Brick.BrickField.Y_POSITION || field == Brick.BrickField.Y_DESTINATION || field == Brick.BrickField.POSY || field == Brick.BrickField.Y)) {
+                        matchedField = field; break
+                    }
+                    if ((cleanArg == "seconds" || cleanArg == "duration" || cleanArg == "time") &&
+                        (field == Brick.BrickField.TIME_TO_WAIT_IN_SECONDS || field == Brick.BrickField.DURATION_IN_SECONDS || field == Brick.BrickField.DURATION)
+                    ) {
+                        matchedField = field; break
+                    }
+                    if ((cleanArg == "fromval" || cleanArg == "from") && field == Brick.BrickField.FOR_LOOP_FROM) {
+                        matchedField = field; break
+                    }
+                    if ((cleanArg == "toval" || cleanArg == "to") && field == Brick.BrickField.FOR_LOOP_TO) {
+                        matchedField = field; break
+                    }
                 }
             }
 
@@ -358,34 +363,40 @@ object KoveModelConverter {
             }
 
             if (matchedField != null) {
-                setFormulaOnBrick(brick, matchedField, formula)
-            } else {
-                val constantValue = extractConstantFromFormula(parsedFormula) ?: parsedFormula.value
-                val rawStr = constantValue.toString().trim('"', '\'')
-
-                if (brickClassName.contains("Broadcast") || cleanArg == "message" || cleanArg == "msg" || cleanArg == "broadcast") {
-                    setBroadcastMessageOnBrick(brick, rawStr)
-                }
-
-                if (cleanArg == "val" || cleanArg == "look" || cleanArg == "lookname") {
-                    val look = sprite.lookList.find { it.name.equals(rawStr, ignoreCase = true) } ?: sprite.lookList.firstOrNull()
-                    if (look != null) setLookOnBrick(brick, look)
-                }
-
-                if (cleanArg == "val" || cleanArg == "sound" || cleanArg == "soundname") {
-                    val sound = sprite.soundList.find { it.name.equals(rawStr, ignoreCase = true) } ?: sprite.soundList.firstOrNull()
-                    if (sound != null) setSoundOnBrick(brick, sound)
-                }
-
-                setPrimitiveFieldOnBrick(brick, argName, rawStr, sprite)
+                setFormulaOnBrick(brick, matchedField!!, formula)
+                continue
             }
 
-            if (parsedFormula.type == FormulaElementType.USER_VARIABLE || cleanArg == "var" || cleanArg == "variable") {
-                bindVariableToBrick(brick, parsedFormula.value, sprite)
+            val constantValue = extractConstantFromFormula(parsedFormula) ?: parsedFormula.value
+            val rawStr = constantValue.toString().trim('"', '\'')
+
+            val primSpec = spec?.primitiveByParam?.get(argLower)
+            if (primSpec != null) {
+                val ddIdx = KoveDslRegistry.dropdownSlugToIndex(spec, argLower, rawStr)
+                if (ddIdx != null) {
+                    setPrimitiveFieldOnBrick(brick, primSpec.fieldName, ddIdx, sprite)
+                } else {
+                    setPrimitiveFieldOnBrick(brick, primSpec.fieldName, rawStr, sprite)
+                }
+                continue
             }
-            if (parsedFormula.type == FormulaElementType.USER_LIST || cleanArg == "list") {
-                bindListToBrick(brick, parsedFormula.value, sprite)
+
+            if (brickClassName.contains("Broadcast") || cleanArg == "message" || cleanArg == "msg" || cleanArg == "broadcast") {
+                setBroadcastMessageOnBrick(brick, rawStr)
             }
+            if (brickClassName.contains("Scene") || cleanArg == "scene" || cleanArg == "scenetostart") {
+                setPrimitiveFieldOnBrick(brick, "sceneToStart", rawStr, sprite)
+            }
+            if (cleanArg == "val" || cleanArg == "look" || cleanArg == "lookname") {
+                val look = sprite.lookList.find { it.name.equals(rawStr, ignoreCase = true) } ?: sprite.lookList.firstOrNull()
+                if (look != null) setLookOnBrick(brick, look)
+            }
+            if (cleanArg == "val" || cleanArg == "sound" || cleanArg == "soundname") {
+                val sound = sprite.soundList.find { it.name.equals(rawStr, ignoreCase = true) } ?: sprite.soundList.firstOrNull()
+                if (sound != null) setSoundOnBrick(brick, sound)
+            }
+
+            setPrimitiveFieldOnBrick(brick, argName, rawStr, sprite)
         }
     }
 
@@ -403,14 +414,15 @@ object KoveModelConverter {
             for (field in clazz.declaredFields) {
                 if (field.name.equals("broadcastMessage", ignoreCase = true) || field.name.equals("message", ignoreCase = true)) {
                     field.isAccessible = true
-                    try { field.set(brick, cleanMsg); return } catch (ignored: Exception) {}
+                    try { field.set(brick, cleanMsg); return } catch (_: Exception) {}
                 }
             }
             for (method in clazz.declaredMethods) {
                 if ((method.name.equals("setBroadcastMessage", ignoreCase = true) || method.name.equals("setMessage", ignoreCase = true)) &&
-                    method.parameterCount == 1 && method.parameterTypes[0] == String::class.java) {
+                    method.parameterCount == 1 && method.parameterTypes[0] == String::class.java
+                ) {
                     method.isAccessible = true
-                    try { method.invoke(brick, cleanMsg); return } catch (ignored: Exception) {}
+                    try { method.invoke(brick, cleanMsg); return } catch (_: Exception) {}
                 }
             }
             clazz = clazz.superclass
@@ -418,16 +430,8 @@ object KoveModelConverter {
     }
 
     private fun registerBroadcastMessageInContainer(container: Any, messageName: String) {
-        try {
-            val method = container.javaClass.getMethod("addBroadcastMessage", String::class.java)
-            method.invoke(container, messageName)
-            return
-        } catch (ignored: Exception) {}
-        try {
-            val method = container.javaClass.getMethod("add", String::class.java)
-            method.invoke(container, messageName)
-            return
-        } catch (ignored: Exception) {}
+        try { container.javaClass.getMethod("addBroadcastMessage", String::class.java).invoke(container, messageName); return } catch (_: Exception) {}
+        try { container.javaClass.getMethod("add", String::class.java).invoke(container, messageName); return } catch (_: Exception) {}
         for (field in container.javaClass.declaredFields) {
             if (java.util.Collection::class.java.isAssignableFrom(field.type)) {
                 field.isAccessible = true
@@ -436,7 +440,7 @@ object KoveModelConverter {
                     val col = field.get(container) as? MutableCollection<String>
                     col?.add(messageName)
                     break
-                } catch (ignored: Exception) {}
+                } catch (_: Exception) {}
             }
         }
     }
@@ -451,22 +455,20 @@ object KoveModelConverter {
                 ?: UserVariable(cleanName)
         } else {
             project?.userVariables?.firstOrNull() ?: sprite.userVariables.firstOrNull()
-        }
-
-        if (userVar == null) return
+        } ?: return
 
         var clazz: Class<*>? = brick.javaClass
         while (clazz != null && clazz.name.startsWith("org.catrobat.catroid")) {
             for (field in clazz.declaredFields) {
                 if (UserVariable::class.java.isAssignableFrom(field.type)) {
                     field.isAccessible = true
-                    try { field.set(brick, userVar); return } catch (ignored: Exception) {}
+                    try { field.set(brick, userVar); return } catch (_: Exception) {}
                 }
             }
             for (method in clazz.declaredMethods) {
                 if (method.name.equals("setUserVariable", ignoreCase = true) && method.parameterCount == 1) {
                     method.isAccessible = true
-                    try { method.invoke(brick, userVar); return } catch (ignored: Exception) {}
+                    try { method.invoke(brick, userVar); return } catch (_: Exception) {}
                 }
             }
             clazz = clazz.superclass
@@ -483,22 +485,20 @@ object KoveModelConverter {
                 ?: UserList(cleanName)
         } else {
             project?.userLists?.firstOrNull() ?: sprite.userLists.firstOrNull()
-        }
-
-        if (userList == null) return
+        } ?: return
 
         var clazz: Class<*>? = brick.javaClass
         while (clazz != null && clazz.name.startsWith("org.catrobat.catroid")) {
             for (field in clazz.declaredFields) {
                 if (UserList::class.java.isAssignableFrom(field.type)) {
                     field.isAccessible = true
-                    try { field.set(brick, userList); return } catch (ignored: Exception) {}
+                    try { field.set(brick, userList); return } catch (_: Exception) {}
                 }
             }
             for (method in clazz.declaredMethods) {
                 if (method.name.equals("setUserList", ignoreCase = true) && method.parameterCount == 1) {
                     method.isAccessible = true
-                    try { method.invoke(brick, userList); return } catch (ignored: Exception) {}
+                    try { method.invoke(brick, userList); return } catch (_: Exception) {}
                 }
             }
             clazz = clazz.superclass
@@ -507,72 +507,52 @@ object KoveModelConverter {
 
     fun registerNewEntities(bricks: List<Brick>, sprite: Sprite, project: org.catrobat.catroid.content.Project) {
         val container = project.broadcastMessageContainer
-
         for (brick in bricks) {
             extractBroadcastMessageFromBrick(brick)?.let { msg ->
-                if (msg.isNotEmpty()) {
-                    registerBroadcastMessageInContainer(container, msg)
-                }
+                if (msg.isNotEmpty()) registerBroadcastMessageInContainer(container, msg)
             }
-
-            extractUserVariableFromBrick(brick)?.let { uVar ->
-                ensureVariableRegistered(uVar.name, sprite, project)
-            }
-
-            extractUserListFromBrick(brick)?.let { uList ->
-                ensureListRegistered(uList.name, sprite, project)
-            }
+            extractUserVariableFromBrick(brick)?.let { ensureVariableRegistered(it.name, sprite, project) }
+            extractUserListFromBrick(brick)?.let { ensureListRegistered(it.name, sprite, project) }
 
             if (brick is FormulaBrick) {
                 brick.allFormulaFieldsWithFormulas?.values?.forEach { formula ->
                     val varsInFormula = mutableSetOf<String>()
                     val listsInFormula = mutableSetOf<String>()
                     collectEntitiesFromFormulaTree(formula.formulaTree, varsInFormula, listsInFormula)
-
                     varsInFormula.forEach { ensureVariableRegistered(it, sprite, project) }
                     listsInFormula.forEach { ensureListRegistered(it, sprite, project) }
                 }
+            }
+            if (brick is CompositeBrick) {
+                brick.nestedBricks?.let { registerNewEntities(it, sprite, project) }
+                brick.secondaryNestedBricks?.let { registerNewEntities(it, sprite, project) }
             }
         }
 
         try {
             org.catrobat.catroid.content.Sprite.resolveSpriteReferences(sprite, project)
             container.update()
-        } catch (ignored: Exception) {}
+        } catch (_: Exception) {}
     }
 
     private fun ensureVariableRegistered(name: String?, sprite: Sprite, project: org.catrobat.catroid.content.Project) {
         if (name.isNullOrEmpty()) return
-        val existsInSprite = sprite.userVariables.any { it.name == name }
-        val existsInProject = project.userVariables.any { it.name == name }
-        if (!existsInSprite && !existsInProject) {
+        if (sprite.userVariables.none { it.name == name } && project.userVariables.none { it.name == name }) {
             sprite.addUserVariable(UserVariable(name))
-            Log.i(TAG, "Auto-created new UserVariable: '$name' for sprite ${sprite.name}")
         }
     }
 
     private fun ensureListRegistered(name: String?, sprite: Sprite, project: org.catrobat.catroid.content.Project) {
         if (name.isNullOrEmpty()) return
-        val existsInSprite = sprite.userLists.any { it.name == name }
-        val existsInProject = project.userLists.any { it.name == name }
-        if (!existsInSprite && !existsInProject) {
-            sprite.addUserList(org.catrobat.catroid.formulaeditor.UserList(name))
-            Log.i(TAG, "Auto-created new UserList: '$name' for sprite ${sprite.name}")
+        if (sprite.userLists.none { it.name == name } && project.userLists.none { it.name == name }) {
+            sprite.addUserList(UserList(name))
         }
     }
 
-    private fun collectEntitiesFromFormulaTree(
-        element: FormulaElement?,
-        variables: MutableSet<String>,
-        lists: MutableSet<String>
-    ) {
+    private fun collectEntitiesFromFormulaTree(element: FormulaElement?, variables: MutableSet<String>, lists: MutableSet<String>) {
         if (element == null) return
-        if (element.elementType == FormulaElement.ElementType.USER_VARIABLE) {
-            element.value?.let { if (it.isNotEmpty()) variables.add(it) }
-        }
-        if (element.elementType == FormulaElement.ElementType.USER_LIST) {
-            element.value?.let { if (it.isNotEmpty()) lists.add(it) }
-        }
+        if (element.elementType == FormulaElement.ElementType.USER_VARIABLE && !element.value.isNullOrEmpty()) variables.add(element.value)
+        if (element.elementType == FormulaElement.ElementType.USER_LIST && !element.value.isNullOrEmpty()) lists.add(element.value)
         collectEntitiesFromFormulaTree(element.leftChild, variables, lists)
         collectEntitiesFromFormulaTree(element.rightChild, variables, lists)
         element.additionalChildren?.forEach { collectEntitiesFromFormulaTree(it, variables, lists) }
@@ -584,7 +564,7 @@ object KoveModelConverter {
             for (field in clazz.declaredFields) {
                 if (field.name.equals("broadcastMessage", ignoreCase = true) || field.name.equals("message", ignoreCase = true)) {
                     field.isAccessible = true
-                    try { return field.get(brick) as? String } catch (ignored: Exception) {}
+                    try { return field.get(brick) as? String } catch (_: Exception) {}
                 }
             }
             clazz = clazz.superclass
@@ -598,7 +578,7 @@ object KoveModelConverter {
             for (field in clazz.declaredFields) {
                 if (UserVariable::class.java.isAssignableFrom(field.type)) {
                     field.isAccessible = true
-                    try { return field.get(brick) as? UserVariable } catch (ignored: Exception) {}
+                    try { return field.get(brick) as? UserVariable } catch (_: Exception) {}
                 }
             }
             clazz = clazz.superclass
@@ -612,7 +592,7 @@ object KoveModelConverter {
             for (field in clazz.declaredFields) {
                 if (UserList::class.java.isAssignableFrom(field.type)) {
                     field.isAccessible = true
-                    try { return field.get(brick) as? UserList } catch (ignored: Exception) {}
+                    try { return field.get(brick) as? UserList } catch (_: Exception) {}
                 }
             }
             clazz = clazz.superclass
@@ -622,23 +602,14 @@ object KoveModelConverter {
 
     private fun setFormulaOnBrick(brick: Brick, field: Brick.BrickField, formula: Formula): Boolean {
         if (brick is FormulaBrick) {
-            try {
-                brick.setFormulaWithBrickField(field, formula)
-                return true
-            } catch (e: Exception) {
-                Log.w(TAG, "Cannot set formula $field directly on ${brick.javaClass.simpleName}: ${e.message}")
-            }
+            try { brick.setFormulaWithBrickField(field, formula); return true } catch (_: Exception) {}
         }
-
         var clazz: Class<*>? = brick.javaClass
         while (clazz != null && clazz.name.startsWith("org.catrobat.catroid")) {
             for (method in clazz.declaredMethods) {
                 if (method.name == "setFormulaWithBrickField" && method.parameterCount == 2) {
                     method.isAccessible = true
-                    try {
-                        method.invoke(brick, field, formula)
-                        return true
-                    } catch (ignored: Exception) {}
+                    try { method.invoke(brick, field, formula); return true } catch (_: Exception) {}
                 }
             }
             clazz = clazz.superclass
@@ -652,13 +623,7 @@ object KoveModelConverter {
             for (field in clazz.declaredFields) {
                 if (LookData::class.java.isAssignableFrom(field.type)) {
                     field.isAccessible = true
-                    try { field.set(brick, look); return } catch (ignored: Exception) {}
-                }
-            }
-            for (method in clazz.declaredMethods) {
-                if (method.parameterCount == 1 && LookData::class.java.isAssignableFrom(method.parameterTypes[0])) {
-                    method.isAccessible = true
-                    try { method.invoke(brick, look); return } catch (ignored: Exception) {}
+                    try { field.set(brick, look); return } catch (_: Exception) {}
                 }
             }
             clazz = clazz.superclass
@@ -671,85 +636,32 @@ object KoveModelConverter {
             for (field in clazz.declaredFields) {
                 if (SoundInfo::class.java.isAssignableFrom(field.type)) {
                     field.isAccessible = true
-                    try { field.set(brick, sound); return } catch (ignored: Exception) {}
-                }
-            }
-            for (method in clazz.declaredMethods) {
-                if (method.parameterCount == 1 && SoundInfo::class.java.isAssignableFrom(method.parameterTypes[0])) {
-                    method.isAccessible = true
-                    try { method.invoke(brick, sound); return } catch (ignored: Exception) {}
+                    try { field.set(brick, sound); return } catch (_: Exception) {}
                 }
             }
             clazz = clazz.superclass
         }
     }
 
-    fun extractUserVariableName(brick: Brick): String {
-        return extractUserVariableFromBrick(brick)?.name ?: ""
-    }
+    fun extractUserVariableName(brick: Brick): String = extractUserVariableFromBrick(brick)?.name ?: ""
 
     private fun applySmartDefaults(brick: Brick, sprite: Sprite) {
-        if (brick is FormulaBrick) {
-            val formulas = brick.allFormulaFieldsWithFormulas ?: return
-            for ((field, formula) in formulas) {
-                if (isFormulaZeroOrEmpty(formula)) {
-                    val defaultFormula = getSmartDefaultFormulaForField(field, brick, sprite)
-                    if (defaultFormula != null) {
-                        setFormulaOnBrick(brick, field, defaultFormula)
-                    }
-                }
-            }
-        }
-
         val currentVarName = extractUserVariableName(brick)
-        if (currentVarName.isEmpty()) {
-            val brickName = brick.javaClass.simpleName
-            if (brickName.contains("Variable", ignoreCase = true)) {
-                bindVariableToBrick(brick, "", sprite)
-            }
+        if (currentVarName.isEmpty() && brick.javaClass.simpleName.contains("Variable", ignoreCase = true)) {
+            bindVariableToBrick(brick, "", sprite)
         }
-
         val currentList = extractUserListFromBrick(brick)
-        if (currentList == null || currentList.name.isNullOrEmpty()) {
-            val brickName = brick.javaClass.simpleName
-            if (brickName.contains("List", ignoreCase = true) && !brickName.contains("ListItem")) {
-                bindListToBrick(brick, "", sprite)
-            }
-        }
-    }
-
-    private fun isFormulaZeroOrEmpty(formula: Formula?): Boolean {
-        if (formula == null) return true
-        val tree = formula.formulaTree ?: return true
-        if (tree.elementType == FormulaElement.ElementType.NUMBER && (tree.value == "0" || tree.value == "0.0" || tree.value.isNullOrEmpty())) {
-            return true
-        }
-        return false
-    }
-
-    private fun getSmartDefaultFormulaForField(field: Brick.BrickField, brick: Brick, sprite: Sprite): Formula? {
-        val project = ProjectManager.getInstance().currentProject
-
-        return when (field) {
-            Brick.BrickField.SIZE, Brick.BrickField.TEXTSIZE -> Formula(100)
-            Brick.BrickField.TIME_TO_WAIT_IN_SECONDS, Brick.BrickField.DURATION_IN_SECONDS -> Formula(1.0)
-            Brick.BrickField.VARIABLE_CHANGE -> Formula(1)
-            Brick.BrickField.COLOR, Brick.BrickField.TEXTCOLOR -> Formula("#FFFFFF")
-            Brick.BrickField.STRING, Brick.BrickField.TEXT -> {
-                val activeVar = project?.userVariables?.firstOrNull()?.name ?: "1"
-                Formula(FormulaElement(FormulaElement.ElementType.USER_VARIABLE, activeVar, null))
-            }
-            Brick.BrickField.X_POSITION, Brick.BrickField.Y_POSITION -> Formula(0)
-            Brick.BrickField.STEPS -> Formula(10)
-            Brick.BrickField.DEGREES -> Formula(15)
-            else -> null
+        if ((currentList == null || currentList.name.isNullOrEmpty()) &&
+            brick.javaClass.simpleName.contains("List", ignoreCase = true) &&
+            !brick.javaClass.simpleName.contains("ListItem")
+        ) {
+            bindListToBrick(brick, "", sprite)
         }
     }
 
     private fun setPrimitiveFieldOnBrick(brick: Brick, fieldName: String, value: Any, sprite: Sprite) {
         val cleanTarget = fieldName.replace("_", "").lowercase()
         var clazz: Class<*>? = brick.javaClass
-
         while (clazz != null && clazz.name.startsWith("org.catrobat.catroid")) {
             for (field in clazz.declaredFields) {
                 if (field.name.replace("_", "").equals(cleanTarget, ignoreCase = true)) {
@@ -760,7 +672,7 @@ object KoveModelConverter {
                             field.set(brick, converted)
                             return
                         }
-                    } catch (ignored: Exception) {}
+                    } catch (_: Exception) {}
                 }
             }
             clazz = clazz.superclass
@@ -774,44 +686,30 @@ object KoveModelConverter {
                 type == Int::class.javaPrimitiveType || type == Int::class.java -> str.toDouble().toInt()
                 type == Double::class.javaPrimitiveType || type == Double::class.java -> str.toDouble()
                 type == Float::class.javaPrimitiveType || type == Float::class.java -> str.toFloat()
-                type == Boolean::class.javaPrimitiveType || type == Boolean::class.java -> str.toBoolean()
+                type == Long::class.javaPrimitiveType || type == Long::class.java -> str.toDouble().toLong()
+                type == Boolean::class.javaPrimitiveType || type == Boolean::class.java -> str.equals("true", ignoreCase = true) || str == "1"
                 type == String::class.java -> str
                 type.isEnum -> {
                     val constants = type.enumConstants
                     constants?.firstOrNull { it.toString().equals(str, ignoreCase = true) }
-                        ?: if (str.toIntOrNull() != null) constants?.getOrNull(str.toInt()) else constants?.firstOrNull()
+                        ?: str.toDoubleOrNull()?.toInt()?.let { constants?.getOrNull(it) }
+                        ?: constants?.firstOrNull()
                 }
-                type.name.contains("LookData") -> sprite.lookList.find { it.name.equals(str, ignoreCase = true) } ?: sprite.lookList.firstOrNull()
-                type.name.contains("SoundInfo") -> sprite.soundList.find { it.name.equals(str, ignoreCase = true) } ?: sprite.soundList.firstOrNull()
+                LookData::class.java.isAssignableFrom(type) -> sprite.lookList.find { it.name.equals(str, ignoreCase = true) } ?: sprite.lookList.firstOrNull()
+                SoundInfo::class.java.isAssignableFrom(type) -> sprite.soundList.find { it.name.equals(str, ignoreCase = true) } ?: sprite.soundList.firstOrNull()
                 else -> null
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
 
-    private fun addNestedBricksToComposite(composite: CompositeBrick, bricks: List<Brick>, secondary: Boolean) {
-        for (b in bricks) {
-            b.setParent(composite)
-        }
-
-        val methodName = if (secondary) "addSecondaryBrick" else "addBrick"
-        try {
-            val method = composite.javaClass.getMethod(methodName, Brick::class.java)
-            for (b in bricks) {
-                method.invoke(composite, b)
-            }
-            return
-        } catch (ignored: Exception) {}
-
-        val targetList = if (secondary) composite.secondaryNestedBricks else composite.nestedBricks
-        (targetList as? MutableList<Brick>)?.addAll(bricks)
-    }
-
     private fun extractConstantFromFormula(parsed: ParsedFormulaElement): Any? {
-        if (parsed.type == FormulaElementType.NUMBER) return parsed.value
-        if (parsed.type == FormulaElementType.STRING) return parsed.value
-        return null
+        return when (parsed.type) {
+            FormulaElementType.NUMBER, FormulaElementType.STRING -> parsed.value
+            FormulaElementType.FUNCTION -> if (parsed.value == "TRUE" || parsed.value == "FALSE") parsed.value.lowercase() else null
+            else -> null
+        }
     }
 
     private fun getShortParamName(fieldName: String): String {

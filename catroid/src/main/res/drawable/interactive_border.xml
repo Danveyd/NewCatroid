@@ -2,5 +2,5 @@
     android:shape="rectangle">
     <stroke
         android:width="2dp"
-        android:color="#42A5F5" /> <!-- Яркий синий цвет -->
+        android:color="#42A5F5" />
 </shape>

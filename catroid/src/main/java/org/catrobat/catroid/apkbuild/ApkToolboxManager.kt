@@ -316,7 +316,7 @@ object ApkToolboxManager {
                         toRemove.add(name)
                         return@forEach
                     }
-                    if (name.contains("libpython3.12.so") || name.contains("libopenblas.so") || name.contains("libllm.so")) {
+                    if (name.contains("libpython3.12.so") || name.contains("libopenblas.so")|| name.contains("libcatroid_python.so")) {
                         toRemove.add(name)
                         return@forEach
                     }
@@ -345,7 +345,7 @@ object ApkToolboxManager {
                 }
 
                 if (excludeOnnx) {
-                    if (name.contains("libonnxruntime.so") || name.contains("libonnxruntime4j_jni.so")) {
+                    if (name.contains("libonnxruntime.so") || name.contains("libonnxruntime4j_jni.so") || name.contains("libcatroid_onnx.so")) {
                         toRemove.add(name)
                         return@forEach
                     }
@@ -354,7 +354,8 @@ object ApkToolboxManager {
                 if (excludeMnn) {
                     val mnnLibs = listOf(
                         "libMNN.so", "libMNN_CL.so", "libMNN_Express.so",
-                        "libMNN_Vulkan.so", "libMNNAudio.so", "libmnncore.so", "libMNNOpenCV.so"
+                        "libMNN_Vulkan.so", "libMNNAudio.so", "libmnncore.so", "libMNNOpenCV.so", "libllm.so",
+                        "libcatroid_mnn"
                     )
                     if (mnnLibs.any { name.contains(it) }) {
                         toRemove.add(name)

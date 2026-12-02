@@ -40,7 +40,7 @@ object ScriptExecutor {
         } catch (e: Exception) { e.printStackTrace() }
     }
 
-    private fun runD8(
+    fun runD8(
         context: Context,
         inputFiles: List<File>,
         libraries: List<File>,

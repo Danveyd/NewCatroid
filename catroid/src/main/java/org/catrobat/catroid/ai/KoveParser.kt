@@ -2,7 +2,7 @@ package org.catrobat.catroid.ai
 
 enum class TokenType {
     IDENTIFIER, NUMBER, STRING,
-    PLUS, MINUS, MULT, DIV, MOD, POW,
+    PLUS, MINUS, MULT, DIV, MOD, POW, CONCAT,
     EQUAL_SINGLE, EQUAL_DOUBLE, NOT_EQUAL,
     GREATER, GREATER_EQUAL, LESS, LESS_EQUAL,
     AND, OR, NOT,
@@ -74,6 +74,10 @@ class KoveLexer(private val input: String) {
                 char == '@' -> { tokens.add(Token(TokenType.AT, "@", line, col)); idx++ }
                 char == '+' -> { tokens.add(Token(TokenType.PLUS, "+", line, col)); idx++ }
                 char == '-' -> { tokens.add(Token(TokenType.MINUS, "-", line, col)); idx++ }
+                char == '.' && idx + 1 < len && text[idx + 1] == '.' -> {
+                    tokens.add(Token(TokenType.CONCAT, "..", line, col))
+                    idx += 2
+                }
                 char == '*' -> {
                     if (idx + 1 < len && text[idx + 1] == '*') {
                         tokens.add(Token(TokenType.POW, "**", line, col))
@@ -134,7 +138,7 @@ class KoveLexer(private val input: String) {
                 }
                 char.isDigit() -> {
                     val sb = StringBuilder()
-                    while (idx < len && (text[idx].isDigit() || text[idx] == '.')) {
+                    while (idx < len && (text[idx].isDigit() || (text[idx] == '.' && !(idx + 1 < len && text[idx + 1] == '.')))) {
                         sb.append(text[idx])
                         idx++
                     }
@@ -251,15 +255,20 @@ class KoveParser(private val tokens: List<Token>) {
 
     private fun termExpr(): ParsedFormulaElement {
         var expr = factorExpr()
-        while (match(TokenType.PLUS, TokenType.MINUS)) {
-            val op = if (previous().type == TokenType.PLUS) "PLUS" else "MINUS"
+        while (match(TokenType.PLUS, TokenType.MINUS, TokenType.CONCAT)) {
+            val op = when (previous().type) {
+                TokenType.PLUS -> "PLUS"
+                TokenType.MINUS -> "MINUS"
+                TokenType.CONCAT -> "CONCAT"
+                else -> ""
+            }
             expr = ParsedFormulaElement(FormulaElementType.OPERATOR, op, expr, factorExpr())
         }
         return expr
     }
 
     private fun factorExpr(): ParsedFormulaElement {
-        var expr = unaryExpr()
+        var expr = powerExpr()
         while (match(TokenType.MULT, TokenType.DIV, TokenType.MOD)) {
             val op = when (previous().type) {
                 TokenType.MULT -> "MULT"
@@ -267,7 +276,15 @@ class KoveParser(private val tokens: List<Token>) {
                 TokenType.MOD -> "MOD"
                 else -> ""
             }
-            expr = ParsedFormulaElement(FormulaElementType.OPERATOR, op, expr, unaryExpr())
+            expr = ParsedFormulaElement(FormulaElementType.OPERATOR, op, expr, powerExpr())
+        }
+        return expr
+    }
+
+    private fun powerExpr(): ParsedFormulaElement {
+        var expr = unaryExpr()
+        while (match(TokenType.POW)) {
+            expr = ParsedFormulaElement(FormulaElementType.OPERATOR, "POW", expr, unaryExpr())
         }
         return expr
     }
@@ -301,6 +318,9 @@ class KoveParser(private val tokens: List<Token>) {
                 }
                 consume(TokenType.RPAREN, "Expected ')'")
                 return mapSpecialFunction(name, args)
+            }
+            if (name == "True" || name == "False") {
+                return ParsedFormulaElement(FormulaElementType.FUNCTION, name.uppercase())
             }
             return ParsedFormulaElement(FormulaElementType.USER_VARIABLE, name)
         }
@@ -413,7 +433,14 @@ class KoveParser(private val tokens: List<Token>) {
 
             if (match(TokenType.EXCEPT)) {
                 if (match(TokenType.LPAREN)) {
-                    if (match(TokenType.IDENTIFIER)) {
+                    // Поддерживаем except(var="err"):, except("err"): и except(err):
+                    if (check(TokenType.IDENTIFIER) && peekNext().type == TokenType.EQUAL_SINGLE) {
+                        advance()
+                        advance()
+                        if (match(TokenType.STRING, TokenType.IDENTIFIER)) {
+                            catchVar = previous().value
+                        }
+                    } else if (match(TokenType.STRING, TokenType.IDENTIFIER)) {
                         catchVar = previous().value
                     }
                     consume(TokenType.RPAREN, "Expected ')' after except argument")

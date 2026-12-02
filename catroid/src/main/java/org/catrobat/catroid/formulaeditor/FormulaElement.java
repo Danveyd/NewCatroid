@@ -548,7 +548,17 @@ public class FormulaElement implements Serializable {
                 for (int i = 0; i < additionalChildren.size(); i++) {
                     actualArguments.add(tryInterpretRecursive(additionalChildren.get(i), scope));
                 }
-                return interpretCustomLunoFunction(customFormula, actualArguments, scope);
+
+                if (customFormula.isJavaExtension()) {
+                    Object result = org.catrobat.catroid.extensions.ExtensionRuntime.INSTANCE.invokeMethod(
+                            customFormula.getOwnerLibraryId(),
+                            customFormula.getJavaMethodName(),
+                            actualArguments
+                    );
+                    return result != null ? result : Conversions.FALSE;
+                } else {
+                    return interpretCustomLunoFunction(customFormula, actualArguments, scope);
+                }
             } else {
                 return FALSE;
             }

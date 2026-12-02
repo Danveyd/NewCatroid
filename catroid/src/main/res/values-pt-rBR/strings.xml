@@ -23,6 +23,75 @@
   -->
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <string name="modules_downloading_progress" formatted="false">Baixando e descompactando: %d%%</string>
+
+    <string name="modules_first_launch_title">Módulos Opcionais</string>
+    <string name="modules_settings_title">Gerenciar Módulos (Python, QEMU, IA)</string>
+    <string name="modules_settings_desc">Baixar ou remover motores extras para economizar espaço</string>
+    <string name="module_status_installed">Instalado</string>
+    <string name="button_apply">Aplicar</string>
+    <string name="modules_skip_btn">Mais tarde</string>
+    <string name="modules_updated_toast">Módulos atualizados</string>
+    <string name="modules_downloading_title">Baixando módulos…</string>
+    <string name="modules_download_success">Módulos instalados com sucesso!</string>
+    <string name="modules_missing_for_project_title">Módulos Necessários</string>
+    <string name="modules_missing_for_project_msg" formatted="false">Este projeto usa blocos que requerem os seguintes módulos:\n\n%s\n\nDeseja baixá-los agora?</string>
+    <string name="modules_run_anyway_btn">Executar mesmo assim</string>
+
+    <string name="module_python_title">Python 3.12</string>
+    <string name="module_python_desc">Executar scripts Python, pip e bibliotecas científicas</string>
+    <string name="module_qemu_title">QEMU (x86_64)</string>
+    <string name="module_qemu_desc">Emulação de máquina virtual e tela VNC</string>
+    <string name="module_onnx_title">ONNX Runtime</string>
+    <string name="module_onnx_desc">Executar modelos de rede neural .onnx</string>
+    <string name="module_mnn_title">Motor MNN</string>
+    <string name="module_mnn_desc">Necessário para o autocompletar de IA Kove</string>
+    <string name="module_compiler_title">Compilador Java/DEX</string>
+    <string name="module_compiler_desc">Bibliotecas SDK para compilação Java em tempo de execução</string>
+
+    <string name="project_options_extensions">Extensões</string>
+    <string name="extensions_title">Extensões do Projeto</string>
+    <string name="extensions_empty">Nenhuma extensão instalada</string>
+    <string name="extensions_add_button">Adicionar Extensão</string>
+    <string name="extensions_create_title">Nova Extensão</string>
+    <string name="extensions_id_label">ID da extensão (ex: myutils)</string>
+    <string name="extensions_name_label">Nome de exibição</string>
+    <string name="extensions_color_label">Cor HEX (ex: #9C27B0)</string>
+    <string name="extensions_maven_label">Dependência Maven (opcional)</string>
+    <string name="extensions_status_ready">Compilado</string>
+    <string name="extensions_status_need_compile">Requer compilação</string>
+    <string name="extensions_compile">Compilar</string>
+    <string name="extensions_compiling">Compilando extensão...</string>
+    <string name="extensions_compile_success">Compilado com sucesso!</string>
+    <string name="extensions_compile_error">Falha na compilação:\n%1$s</string>
+    <string name="extensions_delete_title">Excluir extensão</string>
+    <string name="extensions_delete_message">Tem certeza de que deseja excluir \"%1$s\"?</string>
+    <string name="extensions_bricks_count">%1$d blocos</string>
+    <string name="extensions_formulas_count">%1$d fórmulas</string>
+    <string name="extensions_edit">Editar Código</string>
+    <string name="extensions_editor_title">Editar Extensão: %1$s</string>
+    <string name="extensions_save_and_compile">Salvar e Compilar</string>
+    <string name="extensions_import">Importar (.catroid-ext)</string>
+    <string name="extensions_export">Exportar</string>
+    <string name="extensions_export_title">Exportar extensão: %1$s</string>
+    <string name="extensions_import_success">Extensão \"%1$s\" importada!</string>
+    <string name="extensions_import_error">Erro de importação: %1$s</string>
+    <string name="extensions_recursive_deps">Dependências recursivas do Maven</string>
+    <string name="extensions_deps_count">Dependências: %1$d</string>
+    <string name="ai_extension_button_short">IA</string>
+    <string name="ai_extension_dialog_title">Assistente de IA: %1$s</string>
+    <string name="ai_extension_prompt_hint">Descreva blocos ou fórmulas para adicionar/corrigir...</string>
+    <string name="ai_extension_prompt_empty">Por favor, insira um prompt</string>
+    <string name="ai_extension_status_thinking">A IA está escrevendo o código...</string>
+    <string name="ai_extension_status_merging">Mesclando alterações...</string>
+    <string name="ai_extension_status_compiling">Compilando com ECJ...</string>
+    <string name="ai_extension_status_success">Extensão atualizada com sucesso!</string>
+    <string name="ai_extension_status_compilation_error">Erro de compilação: %1$s</string>
+    <string name="ai_extension_status_failure">Erro da IA: %1$s</string>
+    <string name="ai_extension_btn_submit">Gerar</string>
+    <string name="extensions_change_icon">Alterar Ícone</string>
+    <string name="extensions_icon_updated">Ícone atualizado!</string>
+
     <string name="component_audio">Fonte de Áudio</string>
     <string name="editor_3d_audio_clip">Clipe de Áudio</string>
     <string name="editor_3d_audio_no_clip">Nenhum áudio selecionado</string>

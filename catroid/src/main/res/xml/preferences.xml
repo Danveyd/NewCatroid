@@ -298,6 +298,12 @@
             android:summary="@string/plugins_desc"
             android:icon="@android:drawable/ic_menu_add" />
 
+        <Preference
+            android:key="setting_manage_modules"
+            android:title="@string/modules_settings_title"
+            android:summary="@string/modules_settings_desc"
+            android:icon="@android:drawable/stat_sys_download_done" />
+
         <PreferenceScreen
             android:key="setting_ide_screen"
             android:title="IDE"
@@ -331,6 +337,12 @@
             android:title="@string/pref_ai_autocomplete_title"
             android:summary="@string/pref_ai_autocomplete_summary" />
     </PreferenceScreen>
+
+    <PreferenceScreen
+        android:key="setting_llm_screen"
+        android:title="Нейросети и генерация (LLM)"
+        android:summary="Настройка провайдеров Gemini, DeepSeek, OpenAI и скриптов"
+        android:icon="@drawable/ic_ai_sparkle" />
 
 
     <PreferenceCategory android:title="@string/recovery">

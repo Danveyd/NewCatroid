@@ -20,6 +20,7 @@ import org.catrobat.catroid.R
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sign
+import android.os.Build
 
 class KoveSwipeContainer @JvmOverloads constructor(
     context: Context,
@@ -129,9 +130,20 @@ class KoveSwipeContainer @JvmOverloads constructor(
                 val threshold = getSnapThreshold()
 
                 if (abs(dampedX) >= threshold && !hasTriggeredSnapHaptic) {
-                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    val snapHaptic = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
+                    } else {
+                        HapticFeedbackConstants.VIRTUAL_KEY
+                    }
+                    performHapticFeedback(snapHaptic, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
                     hasTriggeredSnapHaptic = true
-                } else if (abs(dampedX) < threshold) {
+                } else if (abs(dampedX) < threshold && hasTriggeredSnapHaptic) {
+                    val cancelHaptic = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        HapticFeedbackConstants.GESTURE_THRESHOLD_DEACTIVATE
+                    } else {
+                        HapticFeedbackConstants.CLOCK_TICK
+                    }
+                    performHapticFeedback(cancelHaptic, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
                     hasTriggeredSnapHaptic = false
                 }
 
@@ -253,6 +265,28 @@ class KoveSwipeContainer @JvmOverloads constructor(
             icon.colorFilter = PorterDuffColorFilter(if (isAccept) greenColor else redColor, PorterDuff.Mode.SRC_IN)
             icon.alpha = (progress * 255).toInt()
             icon.draw(canvas)
+        }
+    }
+
+    fun triggerAcceptAnimation() {
+        val targetCard = getChildAt(0) ?: run {
+            swipeListener?.onAccepted()
+            return
+        }
+        performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        animateFlyOffAndCollapse(targetCard, width.toFloat().coerceAtLeast(600f)) {
+            swipeListener?.onAccepted()
+        }
+    }
+
+    fun triggerDismissAnimation() {
+        val targetCard = getChildAt(0) ?: run {
+            swipeListener?.onDismissed()
+            return
+        }
+        performHapticFeedback(HapticFeedbackConstants.REJECT)
+        animateFlyOffAndCollapse(targetCard, -width.toFloat().coerceAtLeast(600f)) {
+            swipeListener?.onDismissed()
         }
     }
 }

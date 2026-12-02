@@ -4,16 +4,13 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import org.catrobat.catroid.content.UserVarsManager
+import org.catrobat.catroid.utils.ModuleManager
 import org.catrobat.catroid.utils.NativeLibraryManager
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
 
 class PythonEngine(private val context: Context) {
-
-    private data class PythonTask2(val script: String, val variableName: String? = null)
 
     private data class PythonTask(
         val script: String,
@@ -22,32 +19,11 @@ class PythonEngine(private val context: Context) {
 
     private val taskQueue = ConcurrentLinkedQueue<PythonTask>()
     private var workerThread: Thread? = null
-
     private val loadedNativeLibs = mutableSetOf<String>()
 
-    private var isSupportedArchitecture = false
+    private var isSupportedArchitecture = Build.SUPPORTED_ABIS.contains("arm64-v8a")
 
-    init {
-        Log.d("PythonEngine", "Initializing engine...")
-
-        val supportedAbi = "arm64-v8a"
-        if (Build.SUPPORTED_ABIS.contains(supportedAbi)) {
-            isSupportedArchitecture = true
-            Log.d("PythonEngine", "Architecture is supported ($supportedAbi). Loading native libraries...")
-
-            val supportedAbi = "arm64-v8a"
-            isSupportedArchitecture = Build.SUPPORTED_ABIS.contains(supportedAbi)
-
-            if (!isSupportedArchitecture || !NativeLibraryManager.isLoaded(NativeLibraryManager.Feature.PYTHON)) {
-                Log.e("PythonEngine", "Python feature is not available. Either unsupported architecture or missing libraries.")
-                isSupportedArchitecture = false
-            }
-        } else {
-            isSupportedArchitecture = false
-            Log.w("PythonEngine", "!!! WARNING: Unsupported CPU architecture found: ${Build.SUPPORTED_ABIS.joinToString()}. Python functionality will be disabled. !!!")
-        }
-    }
-
+    @Volatile
     var isInitialized = false
 
     private external fun nativeInitPython(modulePaths: Array<String>)
@@ -76,15 +52,37 @@ class PythonEngine(private val context: Context) {
         print("--- Python Environment has been reset ---")
     """.trimIndent()
 
+    @Synchronized
     fun initialize() {
         if (!isSupportedArchitecture || isInitialized) return
 
+        if (!NativeLibraryManager.isLoaded(NativeLibraryManager.Feature.PYTHON)) {
+            if (!ModuleManager.isModuleInstalled(context, ModuleManager.Module.PYTHON) ||
+                !NativeLibraryManager.loadModuleLibraries(context, ModuleManager.Module.PYTHON)) {
+                Log.w("PythonEngine", "Python module is not installed yet. Skipping initialization.")
+                return
+            }
+        }
+
         workerThread = Thread {
             Log.i("PythonWorker", "Worker thread started.")
-            val pythonHome = File(context.filesDir, "python3.12")
-            if (!pythonHome.exists()) copyAssets("python3.12", pythonHome)
-            val defaultLibsDir = File(context.filesDir, "default_pylibs")
-            copyAssets("default_pylibs", defaultLibsDir)
+            val moduleAssets = ModuleManager.getModuleAssetsDir(context, ModuleManager.Module.PYTHON)
+            val dlPythonHome = File(moduleAssets, "python3.12")
+            val dlDefaultLibs = File(moduleAssets, "default_pylibs")
+
+            val pythonHome: File
+            val defaultLibsDir: File
+
+            if (dlPythonHome.exists()) {
+                pythonHome = dlPythonHome
+                defaultLibsDir = dlDefaultLibs
+            } else {
+                pythonHome = File(context.filesDir, "python3.12")
+                if (!pythonHome.exists()) copyAssets("python3.12", pythonHome)
+                defaultLibsDir = File(context.filesDir, "default_pylibs")
+                if (!defaultLibsDir.exists()) copyAssets("default_pylibs", defaultLibsDir)
+            }
+
             val dynloadDir = File(pythonHome, "lib-dynload")
             val modulePaths = arrayOf(
                 pythonHome.absolutePath,
@@ -95,7 +93,6 @@ class PythonEngine(private val context: Context) {
             Log.i("PythonWorker", "Python interpreter initialized in worker thread.")
 
             nativeRunScript(cleanSlateScript)
-            Log.i("PythonWorker", "Initial Python state recorded.")
 
             try {
                 while (!Thread.currentThread().isInterrupted) {
@@ -124,35 +121,31 @@ class PythonEngine(private val context: Context) {
     fun runScriptAsync(script: String, onComplete: ((output: String) -> Unit)? = null) {
         if (!isSupportedArchitecture) return
         if (!isInitialized) {
-            Log.w("PythonEngine", "Python was not initialized. Initializing now...")
             initialize()
+        }
+        if (!isInitialized) {
+            onComplete?.invoke("Error: Python module is not installed.")
+            return
         }
         taskQueue.add(PythonTask(script, onComplete))
     }
 
     fun clearEnvironment() {
         if (!isInitialized) return
-        Log.i("PythonEngine", "Clearing environment: stopping script and queueing reset task...")
-
         nativeForceStopPythonScript()
-
         runScriptAsync(cleanSlateScript)
     }
 
     fun shutdown() {
         if (!isInitialized || workerThread == null) return
-
-        Log.i("PythonEngine", "Shutdown sequence initiated...")
         workerThread?.interrupt()
         try {
             workerThread?.join(1000)
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
         }
-
         workerThread = null
         isInitialized = false
-        Log.i("PythonEngine", "Python Engine has been shut down.")
     }
 
     private fun copyAssets(assetPath: String, destDir: File) {
@@ -160,20 +153,14 @@ class PythonEngine(private val context: Context) {
             val assetManager = context.assets
             val assets = assetManager.list(assetPath)
             if (assets.isNullOrEmpty()) {
-                if (!destDir.exists()) {
-                    destDir.mkdirs()
-                }
+                if (!destDir.exists()) destDir.mkdirs()
                 return
             }
-
-            if (!destDir.exists()) {
-                destDir.mkdirs()
-            }
+            if (!destDir.exists()) destDir.mkdirs()
 
             for (assetName in assets) {
                 val sourcePath = if (assetPath.isEmpty()) assetName else "$assetPath/$assetName"
                 val destFile = File(destDir, assetName)
-
                 val isDir = assetManager.list(sourcePath)?.isNotEmpty() == true
 
                 if (isDir) {
@@ -181,36 +168,29 @@ class PythonEngine(private val context: Context) {
                     copyAssets(sourcePath, destFile)
                 } else {
                     assetManager.open(sourcePath).use { inputStream ->
-                        java.io.FileOutputStream(destFile).use { outputStream ->
+                        FileOutputStream(destFile).use { outputStream ->
                             inputStream.copyTo(outputStream)
                         }
                     }
                 }
             }
         } catch (e: Exception) {
-            Log.e("PythonEngine", "FATAL ERROR in copyAssets for path: $assetPath", e)
+            Log.e("PythonEngine", "Error in copyAssets for path: $assetPath", e)
         }
     }
 
     @SuppressLint("UnsafeDynamicallyLoadedCode")
     fun loadNativeModule(filePath: String): Boolean {
-        if (!isSupportedArchitecture) {
-            Log.w("PythonEngine", "Cannot load native module on unsupported architecture.")
-            return false
-        }
+        if (!isSupportedArchitecture) return false
         if (loadedNativeLibs.add(filePath)) {
-            try {
-                Log.d("PythonEngine", "Dynamically loading native module: $filePath")
+            return try {
                 System.load(filePath)
-                return true
+                true
             } catch (e: UnsatisfiedLinkError) {
-                Log.e("PythonEngine", "Failed to load native module: $filePath", e)
                 loadedNativeLibs.remove(filePath)
-                return false
+                false
             }
-        } else {
-            Log.d("PythonEngine", "Native module already loaded: $filePath")
-            return true
         }
+        return true
     }
 }

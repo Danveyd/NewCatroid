@@ -23,6 +23,75 @@
   -->
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <string name="modules_downloading_progress" formatted="false">Скачивание и распаковка: %d%%</string>
+
+    <string name="modules_first_launch_title">Дополнительные модули</string>
+    <string name="modules_settings_title">Управление модулями (Python, QEMU, ИИ)</string>
+    <string name="modules_settings_desc">Скачивание и удаление тяжелых компонентов</string>
+    <string name="module_status_installed">Установлено</string>
+    <string name="button_apply">Применить</string>
+    <string name="modules_skip_btn">Позже</string>
+    <string name="modules_updated_toast">Список модулей обновлен</string>
+    <string name="modules_downloading_title">Загрузка модулей…</string>
+    <string name="modules_download_success">Модули успешно установлены!</string>
+    <string name="modules_missing_for_project_title">Требуются модули</string>
+    <string name="modules_missing_for_project_msg" formatted="false">В этом проекте используются блоки, для работы которых нужны следующие модули:\n\n%s\n\nСкачать их сейчас?</string>
+    <string name="modules_run_anyway_btn">Запустить без них</string>
+
+    <string name="module_python_title">Python 3.12</string>
+    <string name="module_python_desc">Запуск скриптов Python, pip и научные библиотеки</string>
+    <string name="module_qemu_title">QEMU (x86_64)</string>
+    <string name="module_qemu_desc">Эмуляция виртуальных машин и VNC-экран</string>
+    <string name="module_onnx_title">ONNX Runtime</string>
+    <string name="module_onnx_desc">Запуск нейросетевых моделей формата .onnx</string>
+    <string name="module_mnn_title">Движок MNN</string>
+    <string name="module_mnn_desc">Необходим для работы ИИ-автодополнения Kove</string>
+    <string name="module_compiler_title">Компилятор Java/DEX</string>
+    <string name="module_compiler_desc">SDK-библиотеки для компиляции Java в рантайме</string>
+
+    <string name="project_options_extensions">Расширения</string>
+    <string name="extensions_title">Расширения проекта</string>
+    <string name="extensions_empty">Расширения пока не установлены</string>
+    <string name="extensions_add_button">Добавить расширение</string>
+    <string name="extensions_create_title">Новое расширение</string>
+    <string name="extensions_id_label">ID расширения (например, myutils)</string>
+    <string name="extensions_name_label">Отображаемое имя</string>
+    <string name="extensions_color_label">Цвет HEX (например, #9C27B0)</string>
+    <string name="extensions_maven_label">Maven зависимость (необязательно)</string>
+    <string name="extensions_status_ready">Скомпилировано</string>
+    <string name="extensions_status_need_compile">Требуется сборка</string>
+    <string name="extensions_compile">Собрать</string>
+    <string name="extensions_compiling">Сборка расширения...</string>
+    <string name="extensions_compile_success">Успешно скомпилировано!</string>
+    <string name="extensions_compile_error">Ошибка компиляции:\n%1$s</string>
+    <string name="extensions_delete_title">Удаление расширения</string>
+    <string name="extensions_delete_message">Удалить расширение \"%1$s\"?</string>
+    <string name="extensions_bricks_count">Блоков: %1$d</string>
+    <string name="extensions_formulas_count">Формул: %1$d</string>
+    <string name="extensions_edit">Редактировать</string>
+    <string name="extensions_editor_title">Редактор: %1$s</string>
+    <string name="extensions_save_and_compile">Сохранить и собрать</string>
+    <string name="extensions_import">Импорт (.catroid-ext)</string>
+    <string name="extensions_export">Экспорт</string>
+    <string name="extensions_export_title">Экспорт расширения: %1$s</string>
+    <string name="extensions_import_success">Расширение \"%1$s\" импортировано!</string>
+    <string name="extensions_import_error">Ошибка импорта: %1$s</string>
+    <string name="extensions_recursive_deps">Рекурсивные Maven зависимости</string>
+    <string name="extensions_deps_count">Зависимостей: %1$d</string>
+    <string name="ai_extension_button_short">ИИ</string>
+    <string name="ai_extension_dialog_title">ИИ Ассистент: %1$s</string>
+    <string name="ai_extension_prompt_hint">Опишите блоки или формулы для добавления/исправления...</string>
+    <string name="ai_extension_prompt_empty">Пожалуйста, введите запрос</string>
+    <string name="ai_extension_status_thinking">ИИ пишет код...</string>
+    <string name="ai_extension_status_merging">Слияние изменений...</string>
+    <string name="ai_extension_status_compiling">Компиляция через ECJ...</string>
+    <string name="ai_extension_status_success">Расширение успешно обновлено!</string>
+    <string name="ai_extension_status_compilation_error">Ошибка компиляции: %1$s</string>
+    <string name="ai_extension_status_failure">Сбой ИИ: %1$s</string>
+    <string name="ai_extension_btn_submit">Сгенерировать</string>
+    <string name="extensions_change_icon">Сменить иконку</string>
+    <string name="extensions_icon_updated">Иконка обновлена!</string>
+
     <string name="component_audio">Источник звука</string>
     <string name="editor_3d_audio_clip">Аудиоклип</string>
     <string name="editor_3d_audio_no_clip">Аудиоклип не выбран</string>

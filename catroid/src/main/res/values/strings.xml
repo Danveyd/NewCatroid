@@ -23,6 +23,75 @@
   -->
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <string name="modules_downloading_progress" formatted="false">Downloading and unpacking: %d%%</string>
+
+    <string name="modules_first_launch_title">Optional Modules</string>
+    <string name="modules_settings_title">Manage Modules (Python, QEMU, AI)</string>
+    <string name="modules_settings_desc">Download or remove additional engines to save space</string>
+    <string name="module_status_installed">Installed</string>
+    <string name="button_apply">Apply</string>
+    <string name="modules_skip_btn">Later</string>
+    <string name="modules_updated_toast">Modules configuration updated</string>
+    <string name="modules_downloading_title">Downloading modules…</string>
+    <string name="modules_download_success">Modules installed successfully!</string>
+    <string name="modules_missing_for_project_title">Additional Modules Required</string>
+    <string name="modules_missing_for_project_msg" formatted="false">This project uses blocks that require the following modules:\n\n%s\n\nWould you like to download them now?</string>
+    <string name="modules_run_anyway_btn">Run anyway</string>
+
+    <string name="module_python_title">Python 3.12</string>
+    <string name="module_python_desc">Run Python scripts, pip and scientific libraries</string>
+    <string name="module_qemu_title">QEMU (x86_64)</string>
+    <string name="module_qemu_desc">Virtual machine emulation and VNC display</string>
+    <string name="module_onnx_title">ONNX Runtime</string>
+    <string name="module_onnx_desc">Run imported .onnx neural network models</string>
+    <string name="module_mnn_title">MNN Engine</string>
+    <string name="module_mnn_desc">Required for Kove AI code autocomplete</string>
+    <string name="module_compiler_title">Java/DEX Compiler</string>
+    <string name="module_compiler_desc">SDK libraries for runtime Java compilation</string>
+
+    <string name="project_options_extensions">Extensions</string>
+    <string name="extensions_title">Project Extensions</string>
+    <string name="extensions_empty">No extensions installed</string>
+    <string name="extensions_add_button">Add Extension</string>
+    <string name="extensions_create_title">New Extension</string>
+    <string name="extensions_id_label">Extension ID (e.g. myutils)</string>
+    <string name="extensions_name_label">Display Name</string>
+    <string name="extensions_color_label">Color HEX (e.g. #9C27B0)</string>
+    <string name="extensions_maven_label">Maven Dependency (optional)</string>
+    <string name="extensions_status_ready">Compiled</string>
+    <string name="extensions_status_need_compile">Needs compilation</string>
+    <string name="extensions_compile">Compile</string>
+    <string name="extensions_compiling">Compiling extension...</string>
+    <string name="extensions_compile_success">Compiled successfully!</string>
+    <string name="extensions_compile_error">Compilation failed:\n%1$s</string>
+    <string name="extensions_delete_title">Delete extension</string>
+    <string name="extensions_delete_message">Are you sure you want to delete \"%1$s\"?</string>
+    <string name="extensions_bricks_count">%1$d bricks</string>
+    <string name="extensions_formulas_count">%1$d formulas</string>
+    <string name="extensions_edit">Edit Code</string>
+    <string name="extensions_editor_title">Edit Extension: %1$s</string>
+    <string name="extensions_save_and_compile">Save &amp; Compile</string>
+    <string name="extensions_import">Import (.catroid-ext)</string>
+    <string name="extensions_export">Export</string>
+    <string name="extensions_export_title">Export Extension: %1$s</string>
+    <string name="extensions_import_success">Extension \"%1$s\" imported!</string>
+    <string name="extensions_import_error">Import error: %1$s</string>
+    <string name="extensions_recursive_deps">Recursive Maven dependencies</string>
+    <string name="extensions_deps_count">Dependencies: %1$d</string>
+    <string name="ai_extension_button_short">AI</string>
+    <string name="ai_extension_dialog_title">AI Assistant: %1$s</string>
+    <string name="ai_extension_prompt_hint">Describe blocks or formulas to add or fix...</string>
+    <string name="ai_extension_prompt_empty">Please enter a prompt</string>
+    <string name="ai_extension_status_thinking">AI is writing code...</string>
+    <string name="ai_extension_status_merging">Merging changes...</string>
+    <string name="ai_extension_status_compiling">Compiling with ECJ...</string>
+    <string name="ai_extension_status_success">Extension updated successfully!</string>
+    <string name="ai_extension_status_compilation_error">Compilation error: %1$s</string>
+    <string name="ai_extension_status_failure">AI error: %1$s</string>
+    <string name="ai_extension_btn_submit">Generate</string>
+    <string name="extensions_change_icon">Change Icon</string>
+    <string name="extensions_icon_updated">Icon updated!</string>
+
     <string name="component_audio">Audio Source</string>
     <string name="editor_3d_audio_clip">Audio Clip</string>
     <string name="editor_3d_audio_no_clip">No Audio Clip Selected</string>

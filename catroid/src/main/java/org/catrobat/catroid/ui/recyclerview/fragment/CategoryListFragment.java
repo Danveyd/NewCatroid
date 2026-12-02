@@ -1191,18 +1191,40 @@ public class CategoryListFragment extends Fragment implements CategoryListRVAdap
 
 		List<CustomFormula> customFormulas = CustomFormulaManager.INSTANCE.getFormulas();
 		if (!customFormulas.isEmpty()) {
-			List<CategoryListItem> customFunctionItems = new ArrayList<>();
+			java.util.Map<String, List<CategoryListItem>> extensionGroups = new java.util.LinkedHashMap<>();
+
 			for (CustomFormula cf : customFormulas) {
+				String displayTitle = cf.getDisplayName();
+				if (displayTitle == null || displayTitle.isEmpty() || displayTitle.equals(cf.getUniqueName())) {
+					if (cf.getDefaultParamValues() != null && !cf.getDefaultParamValues().isEmpty()) {
+						displayTitle = cf.getUniqueName() + "('" + String.join("', '", cf.getDefaultParamValues()) + "')";
+					} else {
+						displayTitle = cf.getUniqueName();
+					}
+				}
+
 				CategoryListItem item = new CategoryListItem(
 						0,
-						cf.getDisplayName(),
+						displayTitle,
 						CategoryListRVAdapter.DEFAULT
 				);
 				item.isCustomFunction = true;
 				item.customFunctionName = cf.getUniqueName();
-				customFunctionItems.add(item);
+
+				String groupName = cf.getCategoryName();
+				if (groupName == null || groupName.isEmpty()) {
+					groupName = getString(R.string.formula_editor_custom_functions_header);
+				}
+
+				if (!extensionGroups.containsKey(groupName)) {
+					extensionGroups.put(groupName, new ArrayList<>());
+				}
+				extensionGroups.get(groupName).add(item);
 			}
-			result.addAll(addHeader(customFunctionItems, getString(R.string.formula_editor_custom_functions_header)));
+
+			for (java.util.Map.Entry<String, List<CategoryListItem>> entry : extensionGroups.entrySet()) {
+				result.addAll(addHeader(entry.getValue(), entry.getKey()));
+			}
 		}
 		return result;
 	}
@@ -1568,9 +1590,13 @@ public class CategoryListFragment extends Fragment implements CategoryListRVAdap
     }
 
     private String getItemHeaderString(CategoryListItem item) {
-        if (item.isCustomFunction && item.customFunctionName != null) {
-            return getString(R.string.formula_editor_custom_functions_header);
-        }
+		if (item.isCustomFunction && item.customFunctionName != null) {
+			CustomFormula cf = CustomFormulaManager.INSTANCE.getFormulaByUniqueName(item.customFunctionName);
+			if (cf != null && cf.getCategoryName() != null && !cf.getCategoryName().isEmpty()) {
+				return cf.getCategoryName();
+			}
+			return getString(R.string.formula_editor_custom_functions_header);
+		}
         int id = item.nameResId;
         if (MATH_FUNCTIONS.contains(id)) return getString(R.string.formula_editor_functions_maths);
         if (STRING_FUNCTIONS.contains(id)) return getString(R.string.formula_editor_functions_strings);

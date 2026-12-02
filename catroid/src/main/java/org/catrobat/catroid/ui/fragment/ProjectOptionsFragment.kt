@@ -185,6 +185,7 @@ class ProjectOptionsFragment : Fragment() {
         setupProjectMoreDetails()
         setupProjectOptionDelete()
         setupMishkFrede()
+        setupExtensionsButton()
 
         setupGitButtons()
         setupBakeOption()
@@ -201,6 +202,16 @@ class ProjectOptionsFragment : Fragment() {
         activeDialogView = null
         _binding = null
         super.onDestroyView()
+    }
+
+    private fun setupExtensionsButton() {
+        binding.projectOptionsExtensions.setOnClickListener {
+            val fragment = ProjectExtensionsFragment()
+            requireActivity().supportFragmentManager.beginTransaction()
+                .replace(R.id.fragment_container, fragment, ProjectExtensionsFragment.TAG)
+                .addToBackStack(ProjectExtensionsFragment.TAG)
+                .commit()
+        }
     }
 
     private fun setupDisableScientificNotation() {

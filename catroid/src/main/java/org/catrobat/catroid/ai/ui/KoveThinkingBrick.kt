@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.view.View
 import org.catrobat.catroid.R
+import org.catrobat.catroid.ai.KoveAutocompleteController
 import org.catrobat.catroid.content.Script
 import org.catrobat.catroid.content.Sprite
 import org.catrobat.catroid.content.actions.ScriptSequenceAction
@@ -29,6 +30,10 @@ class KoveThinkingBrick(
         super.getView(context)
 
         val thinkingView = KoveThinkingView(context)
+        thinkingView.setOnClickListener {
+            KoveAutocompleteController.getInstance().cancelActiveJob()
+            KoveAutocompleteController.getInstance().dismissSuggestions()
+        }
         this.view = thinkingView
         this.cachedView = thinkingView
         return thinkingView

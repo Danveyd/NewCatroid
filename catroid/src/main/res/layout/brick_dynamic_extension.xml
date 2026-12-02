@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <CheckBox
+        android:id="@+id/brick_checkbox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
+    <org.catrobat.catroid.ui.BrickLayout
+        android:id="@+id/brick_dynamic_layout"
+        style="@style/BrickContainer.Libs.Medium"
+        android:background="@drawable/brick_white_1h">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/ivBrickIcon"
+                style="@style/CategoryIconStyle"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_your_brick_pos" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/brick_dynamic_title"
+            style="@style/BrickText.SingleLine"
+            android:layout_gravity="center_vertical"
+            android:text="" />
+
+    </org.catrobat.catroid.ui.BrickLayout>
+</LinearLayout>

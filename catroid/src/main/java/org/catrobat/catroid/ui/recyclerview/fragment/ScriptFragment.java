@@ -521,15 +521,6 @@ public class ScriptFragment extends ListFragment implements
     @Override
     public void onScriptChanged() {
         runCodeAnalysis();
-
-        if (BuildConfig.FEATURE_AI_ASSIST_ENABLED && listView != null && !listView.isCurrentlyMoving()) {
-            Sprite sprite = ProjectManager.getInstance().getCurrentSprite();
-            if (sprite != null && lastInteractedBrick != null) {
-                Brick target = lastInteractedBrick;
-                lastInteractedBrick = null;
-                triggerKoveUnderBrick(target, sprite, adapter);
-            }
-        }
     }
 
 
@@ -946,28 +937,28 @@ public class ScriptFragment extends ListFragment implements
     public void addBrick(Brick brick, Sprite sprite, BrickAdapter brickAdapter, BrickListView brickListView) {
         this.lastInteractedBrick = brick;
 
-        if (brickAdapter.getCount() == 0) {
-            if (brick instanceof ScriptBrick) {
-                sprite.addScript(brick.getScript());
-            } else {
-                Script script = new StartScript();
-                script.addBrick(brick);
-                sprite.addScript(script);
-            }
-            brickAdapter.updateItems(sprite);
-            triggerKoveUnderBrick(brick, sprite, brickAdapter);
-        } else if (brickAdapter.getCount() == 1 && !(brick instanceof ScriptBrick)) {
-            sprite.getScriptList().get(0).addBrick(brick);
-            brickAdapter.updateItems(sprite);
-            triggerKoveUnderBrick(brick, sprite, brickAdapter);
-        } else {
-            int firstVisibleBrick = brickListView.getFirstVisiblePosition();
-            int lastVisibleBrick = brickListView.getLastVisiblePosition();
-            int position = (1 + lastVisibleBrick - firstVisibleBrick) / 2;
-            position += firstVisibleBrick;
-            brickAdapter.addItem(position, brick);
-            brickListView.startMoving(brick);
-        }
+		if (brickAdapter.getCount() == 0) {
+			if (brick instanceof ScriptBrick) {
+				sprite.addScript(brick.getScript());
+			} else {
+				Script script = new StartScript();
+				script.addBrick(brick);
+				sprite.addScript(script);
+			}
+			brickAdapter.updateItems(sprite);
+			triggerKoveUnderBrick(brick, sprite, brickAdapter);
+		} else if (brickAdapter.getCount() == 1 && !(brick instanceof ScriptBrick)) {
+			sprite.getScriptList().get(0).addBrick(brick);
+			brickAdapter.updateItems(sprite);
+			triggerKoveUnderBrick(brick, sprite, brickAdapter);
+		} else {
+			int firstVisibleBrick = brickListView.getFirstVisiblePosition();
+			int lastVisibleBrick = brickListView.getLastVisiblePosition();
+			int position = (1 + lastVisibleBrick - firstVisibleBrick) / 2;
+			position += firstVisibleBrick;
+			brickAdapter.addItem(position, brick);
+			brickListView.startMoving(brick);
+		}
     }
 
     private void triggerKoveUnderBrick(Brick brick, Sprite sprite, BrickAdapter brickAdapter) {
@@ -1071,9 +1062,9 @@ public class ScriptFragment extends ListFragment implements
 		List<Integer> items = new ArrayList<>();
 
         Context context = brick.getScript() != null ? ProjectManager.getInstance().getCurrentProject() != null ? CatroidApplication.getAppContext() : null : null;
-        if (context != null && PreferenceManager.getDefaultSharedPreferences(context).getBoolean("setting_kove_ai_autocomplete", false)) {
-            items.add(R.string.brick_context_dialog_kove_autocomplete);
-        }
+		if (context != null && org.catrobat.catroid.ai.KoveManager.isKoveEnabledAndReady(context)) {
+			items.add(R.string.brick_context_dialog_kove_autocomplete);
+		}
 
         if (brick instanceof org.catrobat.catroid.content.bricks.CompositeBrick) {
             if (org.catrobat.catroid.utils.BrickCollapseManager.INSTANCE.isCollapsed(brick)) {
@@ -1249,11 +1240,9 @@ public class ScriptFragment extends ListFragment implements
 		}
 	}
 
-    private boolean isKoveAiEnabled() {
-        if (getContext() == null) return false;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
-        return prefs.getBoolean("setting_kove_ai_autocomplete", false);
-    }
+	private boolean isKoveAiEnabled() {
+		return org.catrobat.catroid.ai.KoveManager.isKoveEnabledAndReady(getContext());
+	}
 
     private void pasteBricksBelow(List<Brick> originalBricks, Brick targetBrick) {
         if (originalBricks == null || originalBricks.isEmpty()) return;
@@ -1344,6 +1333,8 @@ public class ScriptFragment extends ListFragment implements
 
 	@Override
 	public boolean onBrickLongClick(Brick brick, int position) {
+		KoveAutocompleteController.getInstance().cancelActiveJob();
+		KoveAutocompleteController.getInstance().dismissSuggestions();
 		showUndo(false);
 		if (listView.isCurrentlyHighlighted()) {
 			listView.cancelHighlighting();

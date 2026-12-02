@@ -47,7 +47,7 @@ abstract class GPTAction : Action(), WebRequestListener {
     var scope: Scope? = null
     var prompt: String? = null
     var system: String? = null
-    var url: String? = "https://text.pollinations.ai"
+    var url: String? = "https://gen.pollinations.ai/text/"
 
     enum class RequestStatus {
         NOT_SENT, WAITING, FINISHED
@@ -67,7 +67,7 @@ abstract class GPTAction : Action(), WebRequestListener {
             val systemEnc = URLEncoder.encode(system, StandardCharsets.UTF_8.toString())
             val seed = Random.nextInt(0, 999999999)
 
-            url = "https://text.pollinations.ai/$promptEnc?private=true&system=$systemEnc&seed=$seed"
+            url = "https://gen.pollinations.ai/text/$promptEnc?private=true&system=$systemEnc&seed=$seed"
             Log.d("GPTAction", "url: " + url)
             return true
         } catch (e: Exception) {

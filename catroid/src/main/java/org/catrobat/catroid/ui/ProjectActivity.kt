@@ -223,12 +223,27 @@ class ProjectActivity : BaseCastActivity() {
             Log.i(ProjectListFragment.TAG, "Проект '${loadedProject.name}' загружен, запускаю синхронизацию библиотек...")
             LibraryManager.syncAndLoadLibraries(loadedProject)
 
+            org.catrobat.catroid.extensions.ExtensionManager.loadAllExtensions(
+                this,
+                loadedProject.directory.absolutePath
+            )
+
             if (projectManager.isNeedsPhysicsCacheWarning) {
                 showPhysicsCacheWarningDialog()
                 projectManager.isNeedsPhysicsCacheWarning = false
             }
         } else {
             Log.w(ProjectListFragment.TAG, "Проект успешно загружен, но projectManager.currentProject равен null. Синхронизация пропущена.")
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        projectManager.currentProject?.let { proj ->
+            org.catrobat.catroid.extensions.ExtensionManager.loadAllExtensions(
+                this,
+                proj.directory.absolutePath
+            )
         }
     }
 

@@ -7,75 +7,66 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include_directories(onnx)
 include_directories(include)
 
-add_library(onnxruntime SHARED IMPORTED)
+find_library(log-lib log)
+find_library(android-lib android)
+find_library(dl-lib dl)
 
+add_library(catroid SHARED
+        catroid_core.cpp
+        pocketensor.cpp
+        qemu_bridge.cpp
+        mesh_lod_generator.cpp
+)
+
+target_link_libraries(catroid
+        ${log-lib}
+        ${android-lib}
+        ${dl-lib}
+        unwind
+)
+
+add_library(onnxruntime SHARED IMPORTED)
 set_target_properties(onnxruntime PROPERTIES IMPORTED_LOCATION
         ${CMAKE_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}/libonnxruntime.so)
 
+add_library(catroid_onnx SHARED onnx_bridge.cpp)
+target_link_options(catroid_onnx PRIVATE "-Wl,-rpath,\$ORIGIN")
+target_link_libraries(catroid_onnx onnxruntime ${log-lib})
+
 if(ANDROID_ABI STREQUAL "arm64-v8a")
-    message(STATUS "Python Support: ENABLED for ${ANDROID_ABI}")
     include_directories(src/main/cpp/include)
+
     add_library(libpython SHARED IMPORTED)
     set_target_properties(libpython PROPERTIES IMPORTED_LOCATION
             ${CMAKE_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}/libpython3.12.so)
-    set(PYTHON_LINK_LIBS libpython)
 
-    message(STATUS "MNN Support: ENABLED for ${ANDROID_ABI}")
+    add_library(catroid_python SHARED python_bridge.cpp)
+    target_link_options(catroid_python PRIVATE "-Wl,-rpath,\$ORIGIN")
+    target_link_libraries(catroid_python libpython ${log-lib})
+
     set(MNN_DIR ${CMAKE_SOURCE_DIR}/mnn)
     include_directories(${MNN_DIR}/include)
 
     add_library(MNN SHARED IMPORTED)
     set_target_properties(MNN PROPERTIES IMPORTED_LOCATION
             ${CMAKE_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}/libMNN.so)
-    set(MNN_LINK_LIBS MNN)
+
+    add_library(MNN_Express SHARED IMPORTED)
+    set_target_properties(MNN_Express PROPERTIES IMPORTED_LOCATION
+            ${CMAKE_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}/libMNN_Express.so)
 
     add_library(llm SHARED IMPORTED)
     set_target_properties(llm PROPERTIES IMPORTED_LOCATION
             ${CMAKE_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}/libllm.so)
 
-    set(LLM_LINK_LIBS llm)
-
-    add_compile_definitions(USE_MNN=1)
+    add_library(catroid_mnn SHARED mnn_bridge.cpp)
+    target_compile_definitions(catroid_mnn PRIVATE USE_MNN=1)
+    target_link_options(catroid_mnn PRIVATE "-Wl,-rpath,\$ORIGIN")
+    target_link_libraries(catroid_mnn MNN MNN_Express llm ${log-lib})
 else()
-    message(STATUS "Python and MNN Support: DISABLED for ${ANDROID_ABI}")
-    set(PYTHON_LINK_LIBS "")
-    set(MNN_LINK_LIBS "")
-    set(LLM_LINK_LIBS "")
+    add_library(catroid_python SHARED python_bridge.cpp)
+    target_link_libraries(catroid_python ${log-lib})
+
+    add_library(catroid_mnn SHARED mnn_bridge.cpp)
+    target_link_libraries(catroid_mnn ${log-lib})
 endif()
-
-find_library(log-lib log)
-find_library(android-lib android)
-find_library(dl-lib dl)
-find_library(egl-lib EGL)
-find_library(glesv2-lib GLESv2)
-
-add_library(
-        example_core
-        SHARED
-        example_core.cpp
-)
-
-add_library(${CMAKE_PROJECT_NAME} SHARED
-        catroid.cpp
-        mesh_lod_generator.cpp
-)
-
-target_link_libraries(
-        ${CMAKE_PROJECT_NAME}
-        onnxruntime
-        ${PYTHON_LINK_LIBS}
-        ${log-lib}
-        ${android-lib}
-        ${dl-lib}
-        unwind
-        ${MNN_LINK_LIBS}
-        ${LLM_LINK_LIBS}
-)
-
-target_link_libraries(
-        example_core
-        log
-        android
-        EGL
-        GLESv2
-)

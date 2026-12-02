@@ -66,32 +66,37 @@ class CompileJavaToDexAction : Action() {
                     }
                 }
 
+                val compilerAssetsDir = org.catrobat.catroid.utils.ModuleManager.getModuleAssetsDir(
+                    context, org.catrobat.catroid.utils.ModuleManager.Module.COMPILER
+                )
+
                 val targetApi = 34
                 val androidJar = IdeSettings.getAndroidJar(context, targetApi)
-                val lambdaStubs = File(context.filesDir, "core-lambda-stubs.jar")
-
+                var lambdaStubs = File(compilerAssetsDir, "core-lambda-stubs.jar")
                 if (!lambdaStubs.exists()) {
-                    context.assets.open("core-lambda-stubs.jar").use { input ->
-                        lambdaStubs.outputStream().use { output -> input.copyTo(output) }
+                    lambdaStubs = File(context.filesDir, "core-lambda-stubs.jar")
+                    if (!lambdaStubs.exists()) {
+                        context.assets.open("core-lambda-stubs.jar").use { input ->
+                            lambdaStubs.outputStream().use { output -> input.copyTo(output) }
+                        }
                     }
                 }
 
                 val libraries = mutableListOf(androidJar)
                 val jarNames = listOf(
-                    "app-classes.jar",
-                    "gdx.jar",
-                    "xstream.jar",
-                    "koin-core.jar",
-                    "fragment.jar",
-                    "activity.jar",
-                    "core.jar"
+                    "app-classes.jar", "gdx.jar", "xstream.jar",
+                    "koin-core.jar", "fragment.jar", "activity.jar", "core.jar"
                 )
                 for (jarName in jarNames) {
-                    val jarFile = File(context.filesDir, jarName)
-                    if (jarFile.exists()) {
-                        libraries.add(jarFile)
+                    val modJar = File(compilerAssetsDir, jarName)
+                    val localJar = File(context.filesDir, jarName)
+                    if (modJar.exists()) {
+                        libraries.add(modJar)
+                    } else if (localJar.exists()) {
+                        libraries.add(localJar)
                     }
                 }
+
 
                 val projectLibsDir = File(projectDir, "libs")
                 if (projectLibsDir.exists()) {

@@ -367,6 +367,10 @@
             tools:replace="android:theme" />
 
         <activity
+            android:name="org.catrobat.catroid.ui.AiScriptEditorActivity"
+            android:configChanges="orientation|screenSize" />
+
+        <activity
             android:name=".utils.git.AuthCallbackActivity"
             android:exported="true"
             android:launchMode="singleTask">

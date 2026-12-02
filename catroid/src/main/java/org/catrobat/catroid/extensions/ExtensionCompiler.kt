@@ -1,0 +1,134 @@
+package org.catrobat.catroid.extensions
+
+import android.content.Context
+import android.util.Log
+import org.catrobat.catroid.ide.AndroidECJ
+import org.catrobat.catroid.ide.DependencyManager
+import org.catrobat.catroid.ide.IdeSettings
+import org.catrobat.catroid.ide.ProjectManager as IdeProjectManager
+import org.catrobat.catroid.ide.ScriptExecutor
+import java.io.File
+
+object ExtensionCompiler {
+
+    private const val TAG = "ExtensionCompiler"
+
+    fun getBridgeSourceFile(extDir: File, extensionId: String): File {
+        val pkgDir = File(extDir, "src/org/catrobat/catroid/generated/$extensionId")
+        pkgDir.mkdirs()
+        return File(pkgDir, "Bridge.java")
+    }
+
+    fun compile(
+        context: Context,
+        projectPath: String,
+        extensionId: String
+    ): CompilationResult {
+        val extDir = File(projectPath, "extensions/$extensionId")
+        val srcDir = File(extDir, "src")
+        val bridgeFile = getBridgeSourceFile(extDir, extensionId)
+        val dexOutFile = File(extDir, "classes.dex")
+
+        Log.i(TAG, "================ [КОМПИЛЯЦИЯ РАСШИРЕНИЯ $extensionId] ================")
+
+        if (!bridgeFile.exists()) {
+            val err = "Bridge.java не найден в ${bridgeFile.absolutePath}"
+            Log.e(TAG, err)
+            return CompilationResult.Error(err)
+        }
+
+        val targetSdk = try {
+            val config = IdeProjectManager.loadConfig(projectPath)
+            config.targetSdk
+        } catch (e: Exception) {
+            33
+        }
+
+        var bootJar = IdeSettings.getAndroidJar(context, targetSdk)
+        if (!bootJar.exists()) {
+            val candidateApis = listOf(34, 33, 32, 31, 30, 29, 28, 26, 24, 21)
+            for (api in candidateApis) {
+                val candidate = IdeSettings.getAndroidJar(context, api)
+                if (candidate.exists()) {
+                    bootJar = candidate
+                    break
+                }
+            }
+        }
+
+        if (!bootJar.exists()) {
+            val err = "android.jar не найден! Скачайте SDK в настройках."
+            Log.e(TAG, err)
+            return CompilationResult.Error(err)
+        }
+
+        val sdkClasspathJars = PluginSdkManager.getSdkClasspathJars(context)
+        Log.i(TAG, "Подключено SDK библиотек: ${sdkClasspathJars.size}")
+        sdkClasspathJars.forEach { Log.i(TAG, " -> SDK: ${it.name} (${it.length()} байт)") }
+
+        val userMavenLibs = DependencyManager.getLibraries(projectPath)
+        Log.i(TAG, "Подключено Maven библиотек: ${userMavenLibs.size}")
+
+        val allEcjClasspath = mutableListOf<File>().apply {
+            addAll(sdkClasspathJars)
+            addAll(userMavenLibs)
+        }
+
+        val stubsJar = sdkClasspathJars.firstOrNull { it.name == "core-lambda-stubs.jar" } ?: bootJar
+        val classesDir = File(context.codeCacheDir, "ecj_ext_${extensionId}_${System.currentTimeMillis()}").apply { mkdirs() }
+
+        try {
+            Log.i(TAG, "Запуск ECJ с полным Catroid & LibGDX classpath...")
+            val classBytesMap = AndroidECJ.compileDirectory(srcDir, allEcjClasspath, bootJar, stubsJar)
+
+            Log.i(TAG, "ECJ скомпилировал классов: ${classBytesMap.size}")
+            for ((relPath, bytes) in classBytesMap) {
+                val classFile = File(classesDir, relPath)
+                classFile.parentFile?.mkdirs()
+                classFile.writeBytes(bytes)
+            }
+
+            val tempDexDir = File(context.codeCacheDir, "d8_ext_${extensionId}_${System.currentTimeMillis()}").apply { mkdirs() }
+            val classFiles = classesDir.walkTopDown().filter { it.extension == "class" }.toList()
+
+            val d8ProgramFiles = mutableListOf<File>().apply {
+                addAll(classFiles)
+                addAll(userMavenLibs.filter { it.exists() && it.extension == "jar" })
+            }
+
+            Log.i(TAG, "Запуск D8...")
+            ScriptExecutor.runD8(
+                context = context,
+                inputFiles = d8ProgramFiles,
+                libraries = sdkClasspathJars,
+                outputFolder = tempDexDir,
+                minApi = 26,
+                isRelease = false,
+                targetApi = targetSdk
+            )
+
+            val generatedDex = File(tempDexDir, "classes.dex")
+            if (!generatedDex.exists()) {
+                return CompilationResult.Error("D8 не сгенерировал classes.dex")
+            }
+
+            generatedDex.copyTo(dexOutFile, overwrite = true)
+            tempDexDir.deleteRecursively()
+
+            Log.i(TAG, "Сборка успешна! classes.dex готов (${dexOutFile.length()} байт)")
+            return CompilationResult.Success(dexOutFile)
+
+        } catch (e: Throwable) {
+            val errorDetails = e.message ?: e.toString()
+            Log.e(TAG, "Ошибка компиляции: $errorDetails", e)
+            return CompilationResult.Error(errorDetails)
+        } finally {
+            classesDir.deleteRecursively()
+        }
+    }
+
+    sealed class CompilationResult {
+        data class Success(val dexFile: File) : CompilationResult()
+        data class Error(val message: String) : CompilationResult()
+    }
+}

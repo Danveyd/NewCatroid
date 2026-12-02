@@ -25,7 +25,7 @@ interface KoveCallback {
 
 object KoveManager {
     private const val TAG = "KoveManager"
-    private const val MODEL_URL = "https://github.com/Danveyd/Kove/releases/download/v2/kove-v2.zip"
+    private const val MODEL_URL = "https://github.com/Danveyd/Kove/releases/download/v3/kove-v3.zip"
     private const val MODEL_DIR_NAME = "kove_model"
 
     private val inferenceMutex = Mutex()
@@ -45,6 +45,15 @@ object KoveManager {
     @JvmStatic
     external fun nativeCompleteKove(prompt: String, temperature: Float): String
 
+    @JvmStatic
+    fun isKoveEnabledAndReady(context: Context?): Boolean {
+        if (context == null) return false
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val devMode = prefs.getBoolean("setting_developer_mode_enabled", false)
+        val aiEnabled = prefs.getBoolean("setting_kove_ai_autocomplete", false)
+        return devMode && aiEnabled && isModelDownloaded(context)
+    }
+
     suspend fun getAutocompleteSuggestion(prefix: String, suffix: String, temperature: Float = 0.18f): String = inferenceMutex.withLock {
         withContext(Dispatchers.IO) {
             val context = CatroidApplication.getAppContext()
@@ -52,12 +61,23 @@ object KoveManager {
                 return@withContext "ERROR: Model not downloaded"
             }
 
+            if (!org.catrobat.catroid.utils.NativeLibraryManager.isLoaded(org.catrobat.catroid.utils.NativeLibraryManager.Feature.MNN)) {
+                val loaded = org.catrobat.catroid.utils.NativeLibraryManager.loadModuleLibraries(
+                    context,
+                    org.catrobat.catroid.utils.ModuleManager.Module.MNN
+                )
+                if (!loaded) {
+                    return@withContext "ERROR: MNN native libraries not loaded"
+                }
+                nativeInitKove(getModelDirectory(context).absolutePath)
+            }
+
             val prompt = "<|fim_prefix|>$prefix<|fim_suffix|>$suffix<|fim_middle|>"
 
             return@withContext try {
                 nativeCompleteKove(prompt, temperature)
-            } catch (e: Exception) {
-                Log.e(TAG, "Native inference failed", e)
+            } catch (t: Throwable) {
+                Log.e(TAG, "Native inference failed", t)
                 "ERROR: Inference crashed"
             }
         }
@@ -69,6 +89,9 @@ object KoveManager {
 
     @JvmStatic
     fun isModelDownloaded(context: Context): Boolean {
+        if (!org.catrobat.catroid.utils.ModuleManager.isModuleInstalled(context, org.catrobat.catroid.utils.ModuleManager.Module.MNN)) {
+            return false
+        }
         val dir = getModelDirectory(context)
         val mnnModel = File(dir, "llm.mnn")
         val mnnWeight = File(dir, "llm.mnn.weight")
@@ -84,6 +107,16 @@ object KoveManager {
         val aiEnabled = prefs.getBoolean("setting_kove_ai_autocomplete", false)
 
         if (devMode && aiEnabled && isModelDownloaded(context)) {
+            if (!org.catrobat.catroid.utils.NativeLibraryManager.isLoaded(org.catrobat.catroid.utils.NativeLibraryManager.Feature.MNN)) {
+                val loaded = org.catrobat.catroid.utils.NativeLibraryManager.loadModuleLibraries(
+                    context,
+                    org.catrobat.catroid.utils.ModuleManager.Module.MNN
+                )
+                if (!loaded) {
+                    Log.e(TAG, "Cannot init Kove: MNN native libraries failed to load.")
+                    return
+                }
+            }
             val modelPath = getModelDirectory(context).absolutePath
             Thread {
                 val success = nativeInitKove(modelPath)
@@ -123,6 +156,18 @@ object KoveManager {
         }
 
         Thread {
+            if (!org.catrobat.catroid.utils.ModuleManager.isModuleInstalled(context, org.catrobat.catroid.utils.ModuleManager.Module.MNN)) {
+                kotlinx.coroutines.runBlocking {
+                    org.catrobat.catroid.utils.ModuleManager.downloadAndInstallModules(
+                        context,
+                        listOf(org.catrobat.catroid.utils.ModuleManager.Module.MNN)
+                    ) { p ->
+                        (context as? android.app.Activity)?.runOnUiThread {
+                            progressDialog.progress = p / 2
+                        }
+                    }
+                }
+            }
             val success = downloadAndExtractModel(context, progressDialog)
             progressDialog.dismiss()
 

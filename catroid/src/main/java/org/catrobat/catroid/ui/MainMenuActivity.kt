@@ -284,7 +284,7 @@ class MainMenuActivity : BaseCastActivity(), ProjectLoadListener {
     }
 
     private fun heavyInitialization() {
-        NativeLibraryManager.initialize()
+        NativeLibraryManager.initialize(applicationContext)
         PreferenceManager.setDefaultValues(this, R.xml.preferences, true)
         PreferenceManager.setDefaultValues(this, R.xml.nxt_preferences, true)
         PreferenceManager.setDefaultValues(this, R.xml.ev3_preferences, true)
@@ -321,6 +321,8 @@ class MainMenuActivity : BaseCastActivity(), ProjectLoadListener {
         surveyCampaign?.showSurvey(this)
 
         PluginEventBus.getInstance().dispatch("Activity.onShow", "MainMenuActivity")
+
+        org.catrobat.catroid.utils.ModuleDialogHelper.showFirstLaunchDialogIfNeeded(this)
     }
 
     private fun showTermsOfUseDialog() {
@@ -645,6 +647,7 @@ class MainMenuActivity : BaseCastActivity(), ProjectLoadListener {
             //        Uri.parse(CATROBAT_HELP_URL)
             //    )
             //)
+            // Да, многострочные комментарии боялись меня :D
             else -> return super.onOptionsItemSelected(item)
         }
         return true

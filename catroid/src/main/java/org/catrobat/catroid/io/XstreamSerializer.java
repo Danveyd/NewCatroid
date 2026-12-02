@@ -881,6 +881,7 @@ public final class XstreamSerializer {
         xstream.alias("brick", StopParticleInstanceBrick.class);
         xstream.alias("brick", UpdateScreenBrick.class);
         xstream.alias("brick", ApplyShaderBrick.class);
+		xstream.alias("brick", org.catrobat.catroid.content.bricks.DynamicExtensionBrick.class);
 
 
         xstream.alias("brick", org.catrobat.catroid.content.bricks.UnknownBrick.class);

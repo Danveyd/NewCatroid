@@ -722,6 +722,11 @@ open class CategoryBricksFactory {
             else -> emptyList()
         }
 
+        val dynamicBricks = org.catrobat.catroid.extensions.ExtensionManager.getBricksForExtension(category)
+        if (dynamicBricks.isNotEmpty()) {
+            return dynamicBricks
+        }
+
         val prefKey = getPreferenceKeyForCategory(category, context)
         if (prefKey != null) {
             val defaultValue = category == context.getString(R.string.category_threed)

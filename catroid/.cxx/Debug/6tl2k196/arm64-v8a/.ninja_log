@@ -1,6 +1,0 @@
-# ninja log v5
-21	1518	8114053474024513	CMakeFiles/catroid.dir/mesh_lod_generator.cpp.o	72131e4e6490a65b
-1	3064	8114053488869814	CMakeFiles/example_core.dir/example_core.cpp.o	18529a55399c6fa6
-3064	3573	8114053494425099	E:/Disk D/Catroid-develop/catroid/build/intermediates/cxx/Debug/6tl2k196/obj/arm64-v8a/libexample_core.so	811d92216ee728a3
-11	12093	8114053578464769	CMakeFiles/catroid.dir/catroid.cpp.o	35152a8f47cf3ec0
-12096	12880	8114053584614788	E:/Disk D/Catroid-develop/catroid/build/intermediates/cxx/Debug/6tl2k196/obj/arm64-v8a/libcatroid.so	32a940ba80900ee5

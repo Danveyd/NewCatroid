@@ -11,8 +11,12 @@ data class CustomFormula(
     val defaultParamValues: List<String>,
     val defaultParamTypes: List<InternTokenType>,
 
-    val lunoFunctionName: String,
-    val ownerLibraryId: String
+    val lunoFunctionName: String = "",
+    val ownerLibraryId: String,
+
+    val isJavaExtension: Boolean = false,
+    val javaMethodName: String = "",
+    val categoryName: String = ownerLibraryId
 ) {
     init {
         require(defaultParamValues.size == paramCount) {

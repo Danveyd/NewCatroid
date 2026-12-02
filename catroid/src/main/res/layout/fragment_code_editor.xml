@@ -3,9 +3,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
-    android:background="#2B2B2B"> <!-- Темный фон для всего редактора -->
+    android:background="#2B2B2B">
 
-    <!-- TextView для номеров строк -->
     <TextView
         android:id="@+id/line_numbers_view"
         android:layout_width="wrap_content"
@@ -19,9 +18,8 @@
         android:textSize="14sp"
         android:fontFamily="monospace"
         android:background="@color/toolbar_background"
-        android:tag="toolbar_background"/> <!-- Чуть другой фон для номеров -->
+        android:tag="toolbar_background"/>
 
-    <!-- Ваш ScrollView с EditText -->
     <ScrollView
         android:layout_width="0dp"
         android:layout_height="match_parent"
@@ -39,7 +37,7 @@
             android:fontFamily="monospace"
             android:background="@color/app_background"
             android:tag="app_background"
-            android:textColor="#A9B7C6"/> <!-- Цвет текста для лучшей читаемости на темном фоне -->
+            android:textColor="#A9B7C6"/>
     </ScrollView>
 
 </LinearLayout>

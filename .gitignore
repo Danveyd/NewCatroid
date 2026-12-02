@@ -73,10 +73,20 @@ fastlane/*
 !fastlane/staticContent/
 Gemfile
 
+# CMake / NDK build cache
+.cxx/
+**/.cxx/
+
+# Web / Node dependencies & builds
+newcatroid-studio
+
+# Kove local training artifacts
+tools/dataset_v2/
+tools/newcatroid_spec.json
+tools/peek_report.txt
+run.sh
 
 # Не коммитить личную жизнь (все равно равно нет после этого апдейта)
 *.personal_life
 # Не коммитить здравый смысл, пж
 /sanity_logic/
-/catroid/.cxx/Debug
-/vncclient/.cxx/Debug

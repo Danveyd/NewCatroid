@@ -64,9 +64,6 @@ object ProjectScanner {
                     if (line.contains("LoadNNBrick") || line.contains("PredictNNBrick")) {
                         hasOnnx = true
                     }
-                    if (line.contains("PtSetTrainingBrick") || line.contains("PtCreateTensorBrick")) {
-                        hasMnn = true
-                    }
 
                     if (line.contains("Multiplayer", ignoreCase = true) ||
                         line.contains("Http", ignoreCase = true) || line.contains("Download", ignoreCase = true) || line.contains("Network", ignoreCase = true) ||

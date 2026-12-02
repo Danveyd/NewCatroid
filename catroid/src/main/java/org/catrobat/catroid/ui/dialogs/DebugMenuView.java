@@ -629,7 +629,6 @@ public class DebugMenuView extends FrameLayout {
     }
 
     private void setupLogcatButton() {
-        // Находим нашу кнопку как ImageButton
         android.widget.ImageButton btnRecord = findViewById(R.id.btn_record_logs);
         if (btnRecord == null) return;
 

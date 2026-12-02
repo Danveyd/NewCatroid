@@ -25,7 +25,12 @@ package org.catrobat.catroid.ui.fragment
 
 import android.preference.PreferenceManager
 import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import com.danvexteam.lunoscript_annotations.LunoClass
 import org.catrobat.catroid.ProjectManager
 import org.catrobat.catroid.R
@@ -33,6 +38,7 @@ import org.catrobat.catroid.ui.adapter.BrickCategoryAdapter
 import org.catrobat.catroid.ui.settingsfragments.AccessibilityProfile
 import org.catrobat.catroid.ui.settingsfragments.RaspberryPiSettingsFragment
 import org.catrobat.catroid.ui.settingsfragments.SettingsFragment
+import java.io.File
 
 @LunoClass
 class BrickCategoryListBuilder(private val activity: FragmentActivity) {
@@ -119,6 +125,52 @@ class BrickCategoryListBuilder(private val activity: FragmentActivity) {
             categories.add(inflater.inflate(R.layout.brick_category_assert, null))
         }
 
+        val currentProject = ProjectManager.getInstance().currentProject
+        for (ext in org.catrobat.catroid.extensions.ExtensionManager.getExtensions()) {
+            val categoryLayout = inflater.inflate(R.layout.item_brick_category_extension, null) as LinearLayout
+
+            val tvName = categoryLayout.findViewById<TextView>(R.id.tvCategoryName)
+            tvName.text = ext.name
+
+            val ivIcon = categoryLayout.findViewById<ImageView>(R.id.ivCategoryIcon)
+            val iconFile = File(currentProject?.directory, "extensions/${ext.id}/${ext.icon}")
+            if (iconFile.exists()) {
+                val bitmap = getScaledIcon(iconFile)
+                ivIcon.setImageBitmap(bitmap)
+            } else {
+                ivIcon.setImageResource(R.drawable.sdk_24px)
+            }
+
+            try {
+                val color = android.graphics.Color.parseColor(ext.color)
+                categoryLayout.background?.mutate()?.setColorFilter(
+                    color,
+                    android.graphics.PorterDuff.Mode.SRC_ATOP
+                )
+            } catch (ignored: Exception) {}
+
+            val btnAi = categoryLayout.findViewById<View>(R.id.btnCategoryAi)
+            btnAi.setOnClickListener {
+                val appCompatActivity = activity as? AppCompatActivity ?: return@setOnClickListener
+                val projDir = currentProject?.directory ?: return@setOnClickListener
+
+                org.catrobat.catroid.extensions.ai.ExtensionAiDialog.show(
+                    context = appCompatActivity,
+                    scope = (appCompatActivity as androidx.lifecycle.LifecycleOwner).lifecycleScope,
+                    projectDir = projDir,
+                    manifest = ext,
+                    onSuccess = {
+                        org.catrobat.catroid.extensions.ExtensionManager.loadAllExtensions(
+                            appCompatActivity,
+                            projDir.absolutePath
+                        )
+                    }
+                )
+            }
+
+            categories.add(categoryLayout)
+        }
+
         return categories
     }
 
@@ -131,5 +183,25 @@ class BrickCategoryListBuilder(private val activity: FragmentActivity) {
         }
 
         return categoryNames
+    }
+
+    fun getScaledIcon(file: File, maxDim: Int = 128): android.graphics.Bitmap? {
+        if (!file.exists()) return null
+        try {
+            val options = android.graphics.BitmapFactory.Options()
+            options.inJustDecodeBounds = true
+            android.graphics.BitmapFactory.decodeFile(file.absolutePath, options)
+
+            var scale = 1
+            while (options.outWidth / scale / 2 >= maxDim && options.outHeight / scale / 2 >= maxDim) {
+                scale *= 2
+            }
+
+            val decodeOptions = android.graphics.BitmapFactory.Options()
+            decodeOptions.inSampleSize = scale
+            return android.graphics.BitmapFactory.decodeFile(file.absolutePath, decodeOptions)
+        } catch (e: Exception) {
+            return null
+        }
     }
 }

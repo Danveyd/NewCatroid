@@ -165,6 +165,8 @@ public class SettingsFragment extends PreferenceFragment {
 	private static final String GITHUB_REDIRECT_URI = "newcatroid://github-callback";
     public static final String SETTINGS_RECOVER_PROJECTS = "setting_recover_projects";
 
+	public static final String LLM_SCREEN_KEY = "setting_llm_screen";
+
 	private Preference githubPreference;
 
     private Preference communityPreference;
@@ -394,6 +396,14 @@ public class SettingsFragment extends PreferenceFragment {
                 }
             });
         }
+
+		Preference manageModulesPref = findPreference("setting_manage_modules");
+		if (manageModulesPref != null) {
+			manageModulesPref.setOnPreferenceClickListener(preference -> {
+				org.catrobat.catroid.utils.ModuleDialogHelper.showModulesSelectionDialog(getActivity(), false);
+				return true;
+			});
+		}
 	}
 
 	@Override
@@ -619,6 +629,13 @@ public class SettingsFragment extends PreferenceFragment {
                 Intent intent2 = new Intent(getActivity(), IdeDashboardActivity.class);
                 startActivity(intent2);
                 break;
+			case LLM_SCREEN_KEY:
+				getFragmentManager().beginTransaction()
+						.replace(R.id.content_frame, new org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment(),
+								org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment.TAG)
+						.addToBackStack(org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment.TAG)
+						.commit();
+				break;
 		}
 		return super.onPreferenceTreeClick(preferenceScreen, preference);
 	}

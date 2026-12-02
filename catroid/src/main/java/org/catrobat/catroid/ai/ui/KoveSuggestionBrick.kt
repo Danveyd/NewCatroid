@@ -17,6 +17,7 @@ class KoveSuggestionBrick(
 ) : BrickBaseType() {
 
     private var cachedView: View? = null
+    private var glassCardView: KoveGlassCardView? = null
 
     init {
         isPhantom = true
@@ -33,6 +34,7 @@ class KoveSuggestionBrick(
 
         val swipeContainer = KoveSwipeContainer(context)
         val glassCard = KoveGlassCardView(context)
+        this.glassCardView = glassCard
 
         glassCard.bindBricks(suggestedBricks)
 
@@ -57,6 +59,10 @@ class KoveSuggestionBrick(
         this.view = swipeContainer
         this.cachedView = swipeContainer
         return swipeContainer
+    }
+
+    fun detachPreviewViews() {
+        glassCardView?.clearPreviewViews()
     }
 
     override fun getPrototypeView(context: Context): View = getView(context)

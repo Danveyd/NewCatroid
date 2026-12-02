@@ -2,12 +2,15 @@ package org.catrobat.catroid.ai
 
 import android.util.Log
 import kotlinx.coroutines.*
+import org.catrobat.catroid.CatroidApplication
 import org.catrobat.catroid.ai.ui.KoveSuggestionBrick
 import org.catrobat.catroid.ai.ui.KoveThinkingBrick
 import org.catrobat.catroid.content.Script
 import org.catrobat.catroid.content.Sprite
 import org.catrobat.catroid.content.bricks.Brick
 import org.catrobat.catroid.content.bricks.CompositeBrick
+import org.catrobat.catroid.content.bricks.EndBrick
+import org.catrobat.catroid.content.bricks.FormulaBrick
 import org.catrobat.catroid.content.bricks.IfLogicBeginBrick
 import org.catrobat.catroid.content.bricks.TryCatchFinallyBrick
 import org.catrobat.catroid.ui.recyclerview.adapter.BrickAdapter
@@ -49,12 +52,27 @@ class KoveAutocompleteController private constructor() {
         script: Script,
         brickIndex: Int,
         adapter: BrickAdapter,
-        delayMs: Long = 100L,
+        delayMs: Long = 220L,
         clickedBrick: Brick? = null
     ) {
-        cancelActiveJob()
+        if (!KoveManager.isKoveEnabledAndReady(CatroidApplication.getAppContext())) {
+            cancelActiveJob()
+            dismissSuggestions()
+            return
+        }
 
-        dismissSuggestions()
+        if (clickedBrick is EndBrick) return
+
+        if (clickedBrick?.javaClass?.simpleName == "NoteBrick" && clickedBrick is FormulaBrick) {
+            val noteText = clickedBrick.allFormulaFieldsWithFormulas
+                ?.get(Brick.BrickField.NOTE)?.formulaTree?.value?.trim('"', '\'', ' ')
+            if (noteText.isNullOrEmpty()) return
+        }
+
+        cancelActiveJob()
+        purgeAllKoveBricks(sprite)
+        currentThinkingBrick = null
+        currentSuggestionBrick = null
 
         this.activeSprite = sprite
         this.activeScript = script
@@ -63,22 +81,25 @@ class KoveAutocompleteController private constructor() {
         this.targetBrick = clickedBrick
         this.alternativeVariantIndex = 0
 
-        this.targetBrickList = if (clickedBrick != null) {
-            findContainingList(script, clickedBrick) ?: script.brickList
-        } else {
-            script.brickList
+        this.targetBrickList = when {
+            clickedBrick is CompositeBrick && clickedBrick.nestedBricks.none { !it.isPhantom } ->
+                clickedBrick.nestedBricks as? MutableList<Brick> ?: script.brickList
+            clickedBrick != null ->
+                findContainingList(script, clickedBrick) ?: script.brickList
+            else -> script.brickList
         }
 
         autocompleteJob = scope.launch {
             if (delayMs > 0) delay(delayMs)
+            if (!isActive) return@launch
+
+            purgeAllKoveBricks(sprite)
 
             val list = targetBrickList ?: script.brickList
             val thinkingBrick = KoveThinkingBrick(script)
             currentThinkingBrick = thinkingBrick
 
-            val curIndex = if (clickedBrick != null) list.indexOf(clickedBrick) else selectedIndex
-            val insertPos = (curIndex + 1).coerceIn(0, list.size)
-
+            val insertPos = computeInsertPos(list, targetBrick, selectedIndex)
             list.add(insertPos, thinkingBrick)
             adapter.updateItems(sprite)
 
@@ -87,6 +108,8 @@ class KoveAutocompleteController private constructor() {
     }
 
     fun regenerateSuggestion() {
+        if (!KoveManager.isKoveEnabledAndReady(CatroidApplication.getAppContext())) return
+
         val sprite = activeSprite ?: return
         val script = activeScript ?: return
         val currentAdapter = adapter ?: return
@@ -94,7 +117,9 @@ class KoveAutocompleteController private constructor() {
         val savedTargetList = targetBrickList
 
         cancelActiveJob()
-        dismissSuggestions()
+        purgeAllKoveBricks(sprite)
+        currentThinkingBrick = null
+        currentSuggestionBrick = null
 
         this.targetBrick = savedTarget
         this.targetBrickList = savedTargetList ?: if (savedTarget != null) findContainingList(script, savedTarget) else script.brickList
@@ -105,14 +130,56 @@ class KoveAutocompleteController private constructor() {
             val thinkingBrick = KoveThinkingBrick(script)
             currentThinkingBrick = thinkingBrick
 
-            val curIndex = if (targetBrick != null) list.indexOf(targetBrick) else selectedIndex
-            val insertPos = (curIndex + 1).coerceIn(0, list.size)
-
+            val insertPos = computeInsertPos(list, targetBrick, selectedIndex)
             list.add(insertPos, thinkingBrick)
             currentAdapter.updateItems(sprite)
 
             triggerInference(isAlternative = true)
         }
+    }
+
+    private fun computeInsertPos(list: List<Brick>, target: Brick?, fallbackIdx: Int): Int {
+        if (target == null) return (fallbackIdx + 1).coerceIn(0, list.size)
+        if (target is CompositeBrick && list === target.nestedBricks) {
+            return 0
+        }
+        val idx = list.indexOf(target)
+        return if (idx != -1) (idx + 1).coerceIn(0, list.size) else list.size
+    }
+
+    private fun purgeAllKoveBricks(sprite: Sprite): Boolean {
+        var removedAny = false
+
+        fun cleanList(list: MutableList<Brick>?) {
+            if (list == null) return
+            val it = list.iterator()
+            while (it.hasNext()) {
+                val b = it.next()
+                if (b is KoveThinkingBrick || b is KoveSuggestionBrick) {
+                    if (b is KoveSuggestionBrick) b.detachPreviewViews()
+                    it.remove()
+                    removedAny = true
+                } else if (b is CompositeBrick) {
+                    cleanList(b.nestedBricks as? MutableList<Brick>)
+                    if (b.hasSecondaryList()) {
+                        cleanList(b.secondaryNestedBricks as? MutableList<Brick>)
+                    }
+                    if (b is IfLogicBeginBrick) {
+                        for (br in b.elseIfBranches) {
+                            cleanList(br.branchBricks as? MutableList<Brick>)
+                        }
+                    }
+                    if (b is TryCatchFinallyBrick) {
+                        cleanList(b.thirdNestedBricks as? MutableList<Brick>)
+                    }
+                }
+            }
+        }
+
+        for (sc in sprite.scriptList) {
+            cleanList(sc.brickList)
+        }
+        return removedAny
     }
 
     private fun findContainingList(script: Script, target: Brick): MutableList<Brick>? {
@@ -123,10 +190,7 @@ class KoveAutocompleteController private constructor() {
             if (nested != null) {
                 if (nested.contains(target)) return nested
                 for (b in nested) {
-                    if (b is CompositeBrick) {
-                        val found = searchInComposite(b)
-                        if (found != null) return found
-                    }
+                    if (b is CompositeBrick) searchInComposite(b)?.let { return it }
                 }
             }
 
@@ -135,10 +199,7 @@ class KoveAutocompleteController private constructor() {
                 if (secondary != null) {
                     if (secondary.contains(target)) return secondary
                     for (b in secondary) {
-                        if (b is CompositeBrick) {
-                            val found = searchInComposite(b)
-                            if (found != null) return found
-                        }
+                        if (b is CompositeBrick) searchInComposite(b)?.let { return it }
                     }
                 }
             }
@@ -149,10 +210,7 @@ class KoveAutocompleteController private constructor() {
                     if (branchList != null) {
                         if (branchList.contains(target)) return branchList
                         for (b in branchList) {
-                            if (b is CompositeBrick) {
-                                val found = searchInComposite(b)
-                                if (found != null) return found
-                            }
+                            if (b is CompositeBrick) searchInComposite(b)?.let { return it }
                         }
                     }
                 }
@@ -163,10 +221,7 @@ class KoveAutocompleteController private constructor() {
                 if (third != null) {
                     if (third.contains(target)) return third
                     for (b in third) {
-                        if (b is CompositeBrick) {
-                            val found = searchInComposite(b)
-                            if (found != null) return found
-                        }
+                        if (b is CompositeBrick) searchInComposite(b)?.let { return it }
                     }
                 }
             }
@@ -175,16 +230,8 @@ class KoveAutocompleteController private constructor() {
         }
 
         for (brick in script.brickList) {
-            if (brick is CompositeBrick) {
-                val found = searchInComposite(brick)
-                if (found != null) return found
-            }
+            if (brick is CompositeBrick) searchInComposite(brick)?.let { return it }
         }
-
-        if (target is CompositeBrick) {
-            return target.nestedBricks as? MutableList<Brick>
-        }
-
         return null
     }
 
@@ -207,8 +254,8 @@ class KoveAutocompleteController private constructor() {
 
             if (!coroutineContext.isActive) return
 
-            val targetTemperature = if (isAlternative) 0.50f else 0.20f
-            Log.d(TAG, "Inference started (targetBrick=${targetBrick?.javaClass?.simpleName}, listSize=${targetBrickList?.size}, temp=$targetTemperature)")
+            val targetTemperature = if (isAlternative) 0.32f else 0.15f
+            Log.d(TAG, "Inference started (targetBrick=${targetBrick?.javaClass?.simpleName}, temp=$targetTemperature)")
 
             var resultRaw = withContext(Dispatchers.Default) {
                 KoveManager.getAutocompleteSuggestion(prefix, suffix, targetTemperature)
@@ -227,7 +274,7 @@ class KoveAutocompleteController private constructor() {
                 suffix = newContext.second
 
                 resultRaw = withContext(Dispatchers.Default) {
-                    KoveManager.getAutocompleteSuggestion(prefix, suffix, 0.55f)
+                    KoveManager.getAutocompleteSuggestion(prefix, suffix, 0.38f)
                 }
                 if (!coroutineContext.isActive) return
                 processedResult = processModelOutput(resultRaw, suffix)
@@ -235,10 +282,8 @@ class KoveAutocompleteController private constructor() {
 
             Log.i("KOVE_DEBUG", "==================== KOVE RAW OUTPUT ====================\n$resultRaw")
             Log.i("KOVE_DEBUG", "==================== KOVE CLEANED DSL ====================\n${processedResult.dsl}")
-            Log.i("KOVE_DEBUG", "Offset from cursor: +${processedResult.offsetFromCursor} blocks")
 
             if (processedResult.dsl.isEmpty() || processedResult.dsl.startsWith("ERROR")) {
-                Log.w(TAG, "DSL is empty, safely removing thinking indicator.")
                 removeThinkingIndicator()
                 return
             }
@@ -248,38 +293,28 @@ class KoveAutocompleteController private constructor() {
                 val tokens = lexer.tokenize()
                 val parser = KoveParser(tokens)
                 val parsedBricks = parser.parseBricks()
-
                 KoveModelConverter.buildBricks(parsedBricks, sprite)
             }
 
-            Log.i("KOVE_DEBUG", "Parsed bricks count: ${newBricks.size}")
-
             if (!coroutineContext.isActive || newBricks.isEmpty()) {
-                Log.w(TAG, "No valid bricks built from DSL, removing thinking indicator.")
                 removeThinkingIndicator()
                 return
             }
 
             lastSuggestedDsl = processedResult.dsl
 
-            val thinking = currentThinkingBrick
+            purgeAllKoveBricks(sprite)
+            currentThinkingBrick = null
+
             val list = targetBrickList ?: script.brickList
-
-            if (thinking != null) {
-                removeBrickEverywhere(script, thinking)
-                currentThinkingBrick = null
-            }
-
-            val curIndex = if (targetBrick != null) list.indexOf(targetBrick) else selectedIndex
-            val targetPos = (curIndex + 1 + processedResult.offsetFromCursor).coerceIn(0, list.size)
+            val basePos = computeInsertPos(list, targetBrick, selectedIndex)
+            val targetPos = (basePos + processedResult.offsetFromCursor).coerceIn(0, list.size)
 
             val suggestionBrick = KoveSuggestionBrick(newBricks, script)
             currentSuggestionBrick = suggestionBrick
             list.add(targetPos, suggestionBrick)
 
             currentAdapter.updateItems(sprite)
-            Log.i(TAG, "Suggestion displayed inside target list at index $targetPos (count: ${newBricks.size})")
-
         } catch (e: Exception) {
             Log.e(TAG, "Error in autocomplete pipeline", e)
             removeThinkingIndicator()
@@ -292,74 +327,56 @@ class KoveAutocompleteController private constructor() {
         val stopMarkers = listOf(
             "<|fim_prefix|>", "<|fim_suffix|>", "<|fim_middle|>", "<|endoftext|>",
             "<|file_sep|>", "<|im_start|>", "<|im_end|>", "@Sprite",
-            "@StartScript", "@WhenScript", "@WhenConditionScript", "@BroadcastScript",
-            "class ", "# end of"
+            "@StartScript", "@When", "@BroadcastScript", "class ", "def ", "# Scene:"
         )
-
         for (marker in stopMarkers) {
             if (clean.contains(marker)) {
                 clean = clean.substringBefore(marker)
             }
         }
 
-        val rawLines = clean.lines()
         val validLines = mutableListOf<String>()
-        var lastAddedLine = ""
+        var lastAddedTrimmed = ""
 
-        for (line in rawLines) {
+        for (line in clean.lines()) {
             var trimmed = line.trim()
             if (trimmed.isEmpty()) continue
             if (trimmed.startsWith("#") || trimmed == "pass") continue
             if (trimmed.startsWith("def ") || trimmed.startsWith("@") || trimmed.startsWith("class ")) continue
             if (trimmed.contains("var(var(")) continue
+            if (trimmed == lastAddedTrimmed) continue
 
-            val quoteCount = trimmed.count { it == '"' }
-            if (quoteCount % 2 != 0) continue
-
-            if (trimmed == lastAddedLine) continue
-            lastAddedLine = trimmed
-
-            trimmed = trimmed.replace(Regex("set_var\\(var\\(\"([^\"]+)\"\\s*,"), "set_var(var=\"$1\",")
-            trimmed = trimmed.replace(Regex("change_var\\(var\\(\"([^\"]+)\"\\s*,"), "change_var(var=\"$1\",")
-
-            val anyOp = "(\\+|\\-|\\*\\*|\\*|\\/|%|==|!=|>=|<=|>|<|and|or)"
-            trimmed = trimmed.replace(Regex("\\)\\s*\\)\\s*$anyOp"), ") $1")
-            trimmed = trimmed.replace(Regex("var\\(\"([^\"]+)\"\\)\\)+\\s*$anyOp"), "var(\"$1\") $2")
-            trimmed = trimmed.replace(Regex("sensor\\(\"([^\"]+)\"\\)\\)+\\s*$anyOp"), "sensor(\"$1\") $2")
-            trimmed = trimmed.replace(Regex("list\\(\"([^\"]+)\"\\)\\)+\\s*$anyOp"), "list(\"$1\") $2")
-
-            trimmed = trimmed.replace(Regex("\\)\"\\)"), "))")
-            trimmed = trimmed.replace(Regex("\\)\"\\s*$"), ")")
-            trimmed = trimmed.replace(Regex("\"\\s*\\)+\\s*\"\\s*\\)"), "\"))")
-
-            trimmed = trimmed.replace(Regex("\\),(\\s*[a-zA-Z0-9_]+\\s*=)"), ",$1")
-            trimmed = trimmed.replace(Regex("\\)+\\s*:"), "):")
-            trimmed = trimmed.replace(Regex("\\)+\\s*=="), ") ==")
-            trimmed = trimmed.replace(Regex("\\)+\\s*$"), ")")
-            trimmed = trimmed.replace(Regex("var\\(\"([^\"]+)\",\\s*val=([^\\)]+)\\)\\)"), "$2")
-
-            val openCount = trimmed.count { it == '(' }
-            var closeCount = trimmed.count { it == ')' }
-
-            while (closeCount > openCount && trimmed.endsWith(")")) {
-                trimmed = trimmed.substring(0, trimmed.length - 1).trimEnd()
-                closeCount--
+            var inStr = false
+            var esc = false
+            var openParens = 0
+            for (ch in trimmed) {
+                if (inStr) {
+                    if (esc) esc = false
+                    else if (ch == '\\') esc = true
+                    else if (ch == '"') inStr = false
+                } else {
+                    when (ch) {
+                        '"' -> inStr = true
+                        '(' -> openParens++
+                        ')' -> openParens--
+                    }
+                }
+            }
+            if (inStr || openParens < 0) continue
+            if (openParens > 0) {
+                trimmed += ")".repeat(openParens)
             }
 
-            if (openCount > closeCount) {
-                trimmed += ")".repeat(openCount - closeCount)
-            }
-
-            val leadingSpaces = line.takeWhile { it.isWhitespace() }
+            lastAddedTrimmed = trimmed
+            val leadingSpaces = line.takeWhile { it == ' ' }
             validLines.add(leadingSpaces + trimmed)
         }
 
-        if (validLines.isEmpty()) {
-            return ProcessedDslResult("", 0)
-        }
+        if (validLines.isEmpty()) return ProcessedDslResult("", 0)
 
-        val minIndent = validLines.filter { it.trim().isNotEmpty() }
-            .minOfOrNull { it.indexOfFirst { char -> !char.isWhitespace() }.let { idx -> if (idx == -1) 0 else idx } } ?: 0
+        val minIndent = validLines.minOfOrNull { line ->
+            line.indexOfFirst { it != ' ' }.let { if (it == -1) 0 else it }
+        } ?: 0
 
         val normalizedLines = validLines.map { line ->
             if (line.length >= minIndent) line.substring(minIndent) else line.trimStart()
@@ -367,20 +384,17 @@ class KoveAutocompleteController private constructor() {
 
         val suffixLines = suffix.lines()
             .map { it.trim() }
-            .filter { it.isNotEmpty() && !it.startsWith("#") && !it.startsWith("@") && it != "pass" && !it.startsWith("class ") && !it.startsWith("def ") }
+            .filter { it.isNotEmpty() && !it.startsWith("#") && !it.startsWith("@") && it != "pass" }
 
         var leadingSuffixMatches = 0
         while (leadingSuffixMatches < suffixLines.size &&
             leadingSuffixMatches < normalizedLines.size &&
-            isDslLineMatching(normalizedLines[leadingSuffixMatches], suffixLines[leadingSuffixMatches])) {
+            isDslLineMatching(normalizedLines[leadingSuffixMatches], suffixLines[leadingSuffixMatches])
+        ) {
             leadingSuffixMatches++
         }
 
-        var linesToKeep = if (leadingSuffixMatches > 0) {
-            normalizedLines.drop(leadingSuffixMatches)
-        } else {
-            normalizedLines
-        }
+        var linesToKeep = if (leadingSuffixMatches > 0) normalizedLines.drop(leadingSuffixMatches) else normalizedLines
 
         if (suffixLines.isNotEmpty() && linesToKeep.isNotEmpty()) {
             val firstTargetSuffix = suffixLines[0]
@@ -390,12 +404,8 @@ class KoveAutocompleteController private constructor() {
             }
         }
 
-        if (linesToKeep.isEmpty()) {
-            return ProcessedDslResult("", 0)
-        }
-
-        val finalDsl = linesToKeep.joinToString("\n")
-        return ProcessedDslResult(finalDsl, leadingSuffixMatches)
+        if (linesToKeep.isEmpty()) return ProcessedDslResult("", 0)
+        return ProcessedDslResult(linesToKeep.joinToString("\n"), leadingSuffixMatches)
     }
 
     private fun isDslLineMatching(lineA: String, lineB: String): Boolean {
@@ -412,22 +422,10 @@ class KoveAutocompleteController private constructor() {
     }
 
     private fun removeThinkingIndicator() {
-        val script = activeScript ?: return
         val sprite = activeSprite ?: return
-        val thinking = currentThinkingBrick ?: return
-
         currentThinkingBrick = null
-        removeBrickEverywhere(script, thinking)
-        adapter?.updateItems(sprite)
-    }
-
-    private fun removeBrickEverywhere(script: Script, brick: Brick) {
-        targetBrickList?.remove(brick)
-        script.brickList.remove(brick)
-        for (b in script.brickList) {
-            if (b is CompositeBrick) {
-                b.removeChild(brick)
-            }
+        if (purgeAllKoveBricks(sprite)) {
+            adapter?.updateItems(sprite)
         }
     }
 
@@ -438,15 +436,21 @@ class KoveAutocompleteController private constructor() {
         val list = targetBrickList ?: script.brickList
         val project = org.catrobat.catroid.ProjectManager.getInstance().currentProject
 
+        suggestion.detachPreviewViews()
+
         val insertPos = list.indexOf(suggestion)
-        list.remove(suggestion)
-
         val acceptedList = ArrayList(suggestion.suggestedBricks)
-        if (insertPos != -1) {
-            list.addAll(insertPos, acceptedList)
-        }
 
-        val containerParent = targetBrick?.parent ?: script.scriptBrick
+        purgeAllKoveBricks(sprite)
+
+        val safePos = if (insertPos != -1) insertPos.coerceIn(0, list.size) else list.size
+        list.addAll(safePos, acceptedList)
+
+        val containerParent = if (targetBrick is CompositeBrick && list === (targetBrick as CompositeBrick).nestedBricks) {
+            targetBrick
+        } else {
+            targetBrick?.parent ?: script.scriptBrick
+        }
         for (b in acceptedList) {
             b.parent = containerParent
         }
@@ -456,6 +460,7 @@ class KoveAutocompleteController private constructor() {
         }
 
         currentSuggestionBrick = null
+        currentThinkingBrick = null
         targetBrick = null
         targetBrickList = null
         adapter?.updateItems(sprite)
@@ -465,24 +470,12 @@ class KoveAutocompleteController private constructor() {
 
     fun dismissSuggestions() {
         val sprite = activeSprite ?: return
-        val script = activeScript ?: return
-
-        var changed = false
-        currentThinkingBrick?.let {
-            removeBrickEverywhere(script, it)
-            currentThinkingBrick = null
-            changed = true
-        }
-        currentSuggestionBrick?.let {
-            removeBrickEverywhere(script, it)
-            currentSuggestionBrick = null
-            changed = true
-        }
-
+        currentThinkingBrick = null
+        currentSuggestionBrick = null
         targetBrick = null
         targetBrickList = null
 
-        if (changed) {
+        if (purgeAllKoveBricks(sprite)) {
             adapter?.updateItems(sprite)
         }
     }

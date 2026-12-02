@@ -200,6 +200,24 @@ class BrickAdapter(private val sprite: Sprite) :
         scriptChangedListener?.onScriptChanged()
     }
 
+    fun updateItemsSilently(sprite: Sprite?) {
+        sprite?.scriptList?.let { scripts = it }
+        items.clear()
+        sprite?.removeAllEmptyScriptBricks()
+
+        val tempItems = ArrayList<Brick>()
+        for (script in scripts) {
+            script.setParents()
+            script.addToFlatList(tempItems)
+        }
+        for (brick in tempItems) {
+            if (isBrickVisibleInCollapsedHierarchy(brick)) {
+                items.add(brick)
+            }
+        }
+        notifyDataSetChanged()
+    }
+
     private fun isBrickVisibleInCollapsedHierarchy(brick: Brick): Boolean {
         var currentParent = brick.parent
         while (currentParent != null) {
@@ -298,11 +316,20 @@ class BrickAdapter(private val sprite: Sprite) :
         if (holder.lastIsCommentedOutOrEmpty != isCommentedOutOrEmpty) {
             val background = brickViewContainer.background
             if (isCommentedOutOrEmpty) {
-                colorAsCommentedOut(background)
+                if (item is org.catrobat.catroid.content.bricks.DynamicExtensionBrick) {
+                    item.applyCustomColor(brickViewContainer)
+                } else {
+                    colorAsCommentedOut(background)
+                }
             } else {
                 background.clearColorFilter()
+                if (item is org.catrobat.catroid.content.bricks.DynamicExtensionBrick) {
+                    item.applyCustomColor(brickViewContainer)
+                }
             }
             holder.lastIsCommentedOutOrEmpty = isCommentedOutOrEmpty
+        } else if (item is org.catrobat.catroid.content.bricks.DynamicExtensionBrick) {
+            item.applyCustomColor(brickViewContainer)
         }
 
         if (item is CompositeBrick) {
@@ -533,7 +560,12 @@ class BrickAdapter(private val sprite: Sprite) :
         if (checkBoxMode == NONE) {
             val item = items[position]
 
-            if (item.isPhantom) {
+            if (item is KoveThinkingBrick) {
+                KoveAutocompleteController.getInstance().cancelActiveJob()
+                KoveAutocompleteController.getInstance().dismissSuggestions()
+                return
+            }
+            if (item is KoveSuggestionBrick || item.isPhantom) {
                 KoveAutocompleteController.getInstance().acceptSuggestions()
                 return
             }
@@ -893,15 +925,18 @@ class BrickAdapter(private val sprite: Sprite) :
         }
         updateItemsFromCurrentScripts()
 
-        itemToMove?.script?.let { targetScript ->
-            val posInScript = targetScript.brickList.indexOf(itemToMove)
-            KoveAutocompleteController.getInstance().triggerAutocomplete(
-                sprite,
-                targetScript,
-                posInScript,
-                this,
-                120L
-            )
+        if (itemToMove != null && org.catrobat.catroid.ai.KoveManager.isKoveEnabledAndReady(org.catrobat.catroid.CatroidApplication.getAppContext())) {
+            itemToMove.script?.let { targetScript ->
+                val posInScript = targetScript.brickList.indexOf(itemToMove)
+                KoveAutocompleteController.getInstance().triggerAutocomplete(
+                    sprite,
+                    targetScript,
+                    posInScript,
+                    this,
+                    220L,
+                    clickedBrick = itemToMove
+                )
+            }
         }
     }
 

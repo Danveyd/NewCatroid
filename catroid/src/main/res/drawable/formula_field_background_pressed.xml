@@ -2,10 +2,8 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
 
-    <!-- Цвет фона чуть темнее, чтобы показать нажатие -->
     <solid android:color="#E0E0E0" />
 
-    <!-- Углы и обводка такие же, чтобы форма не менялась -->
     <corners android:radius="8dp" />
 
     <stroke

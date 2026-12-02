@@ -30,11 +30,6 @@ object VirtualMachineManager {
 
     private val outputBuffers = ConcurrentHashMap<String, StringBuilder>()
 
-    /**
-     * Готовит исполняемый файл QEMU и его библиотеки к запуску.
-     * Копирует всю папку qemu_x86_64 из assets в приватную директорию приложения.
-     * @return Путь к исполняемому файлу QEMU или null в случае ошибки.
-     */
     private fun copyAssetFolder(context: Context, srcAssetPath: String, dstPath: String) {
         val assetManager = context.assets
         val files = assetManager.list(srcAssetPath) ?: return
@@ -59,32 +54,38 @@ object VirtualMachineManager {
         nativeSendInputToVM(vmName, input)
     }
 
-    private fun prepareQemuEnvironment(context: Context): String? {
+    fun prepareQemuEnvironment(context: Context): String? {
         if (!isWorking) return null
+        val downloadedQemuDir = File(
+            org.catrobat.catroid.utils.ModuleManager.getModuleAssetsDir(context, org.catrobat.catroid.utils.ModuleManager.Module.QEMU),
+            "qemu_x86_64"
+        )
+        val dlQemuSystem = File(downloadedQemuDir, "qemu-system-x86_64")
+        val dlQemuImg = File(downloadedQemuDir, "qemu-img")
+
+        if (dlQemuSystem.exists() && dlQemuImg.exists()) {
+            dlQemuSystem.setExecutable(true, false)
+            dlQemuImg.setExecutable(true, false)
+            return downloadedQemuDir.absolutePath
+        }
+
         val assetDirName = "qemu_x86_64"
         val targetDir = File(context.filesDir, assetDirName)
         val qemuSystem = File(targetDir, "qemu-system-x86_64")
         val qemuImg = File(targetDir, "qemu-img")
 
-        try {
+        return try {
             if (!qemuSystem.exists() || !qemuImg.exists()) {
-                Log.i("VMManager", "QEMU environment not found. Extracting from assets...")
                 if (targetDir.exists()) targetDir.deleteRecursively()
                 copyAssetFolder(context, assetDirName, targetDir.absolutePath)
-                Log.i("VMManager", "Extraction complete.")
             }
-
-            if (!qemuSystem.canExecute()) {
-                qemuSystem.setExecutable(true, true)
-            }
-            if (!qemuImg.canExecute()) {
-                qemuImg.setExecutable(true, true)
-            }
-            return targetDir.absolutePath
+            if (!qemuSystem.exists()) return null
+            qemuSystem.setExecutable(true, false)
+            qemuImg.setExecutable(true, false)
+            targetDir.absolutePath
         } catch (e: Exception) {
             Log.e("VMManager", "Failed to prepare QEMU environment", e)
-            isWorking = false
-            return null
+            null
         }
     }
 
@@ -205,9 +206,6 @@ object VirtualMachineManager {
         createVM(context, vmName, args, "", "")
     }
 
-    /**
-     * Останавливает виртуальную машину.
-     */
     fun stopVM(vmName: String) {
         if (!isWorking) return
         if (!NativeLibraryManager.isLoaded(NativeLibraryManager.Feature.CORE)) {

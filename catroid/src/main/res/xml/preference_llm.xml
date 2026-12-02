@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ListPreference
+        android:key="pref_ai_provider"
+        android:title="ИИ Провайдер"
+        android:dialogTitle="Выберите ИИ Провайдера" />
+
+    <Preference
+        android:key="pref_ai_open_script_editor"
+        android:title="Открыть редактор скрипта ИИ"
+        android:summary="Собрать алгоритм ИИ из блоков NewCatroid" />
+
+    <Preference
+        android:key="pref_ai_help_link"
+        android:title="Получить ключ"
+        android:summary="Открыть сайт для создания API ключа" />
+
+    <EditTextPreference
+        android:key="pref_ai_api_key"
+        android:title="API Ключ"
+        android:dialogTitle="Введите API Ключ"
+        android:password="true"
+        android:singleLine="true" />
+
+    <EditTextPreference
+        android:key="pref_ai_base_url"
+        android:title="Base URL"
+        android:dialogTitle="Базовый URL эндпоинта"
+        android:singleLine="true" />
+
+    <EditTextPreference
+        android:key="pref_ai_model"
+        android:title="Модель"
+        android:dialogTitle="Название модели"
+        android:singleLine="true" />
+
+</PreferenceScreen>

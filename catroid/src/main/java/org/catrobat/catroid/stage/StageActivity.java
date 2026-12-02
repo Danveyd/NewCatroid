@@ -651,7 +651,8 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 		if (diskName == null || diskName.isEmpty() || diskSize == null || diskSize.isEmpty()) return;
 
 
-		String qemuBaseDir = new File(getFilesDir(), "qemu_x86_64").getAbsolutePath();
+		String qemuBaseDir = VirtualMachineManager.INSTANCE.prepareQemuEnvironment(this);
+		if (qemuBaseDir == null) return;
 		File disksDir = ProjectManager.getInstance().getCurrentProject().getFilesDir();
 		if (!disksDir.exists()) disksDir.mkdirs();
 		String diskPath = new File(disksDir, diskName).getAbsolutePath();
@@ -1190,7 +1191,7 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 					if (maxLength > 0) {
 						editText.setFilters(new InputFilter[] { new InputFilter.LengthFilter(maxLength) });
 					}
-				} catch (NumberFormatException e) { /* Игнорируем */ }
+				} catch (NumberFormatException e) { /* Ignore */ }
 			}
 
 
@@ -2220,29 +2221,32 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 	}
 
 	private static void launchProject(ProjectManager projectManager, final Activity activity) {
-        Project project = projectManager.getCurrentProject();
-        if (project == null) return;
+		Project project = projectManager.getCurrentProject();
+		if (project == null) return;
 
-        Scene currentScene = projectManager.getCurrentlyEditedScene();
-        Scene defaultScene = project.getDefaultScene();
+		org.catrobat.catroid.utils.ModuleDialogHelper.checkProjectAndPromptDownload(
+				activity,
+				project.getDirectory(),
+				() -> {
+					Scene currentScene = projectManager.getCurrentlyEditedScene();
+					Scene defaultScene = project.getDefaultScene();
+					if (currentScene == null || defaultScene == null) return;
 
-        if (currentScene == null || defaultScene == null) {
-            return;
-        }
-
-		if (currentScene.getName().equals(defaultScene.getName())) {
-			projectManager.setCurrentlyPlayingScene(defaultScene);
-			projectManager.setStartScene(defaultScene);
-			startStageActivity(activity);
-		} else {
-			new PlaySceneDialog.Builder(activity)
-					.setPositiveButton(R.string.play, (dialog, which) -> startStageActivity(activity))
-					.create()
-					.show();
-		}
+					if (currentScene.getName().equals(defaultScene.getName())) {
+						projectManager.setCurrentlyPlayingScene(defaultScene);
+						projectManager.setStartScene(defaultScene);
+						startStageActivity(activity);
+					} else {
+						new PlaySceneDialog.Builder(activity)
+								.setPositiveButton(R.string.play, (dialog, which) -> startStageActivity(activity))
+								.create()
+								.show();
+					}
+				}
+		);
 	}
 
-    public static void handleAiButton() {
+	public static void handleAiButton() {
         StageActivity stageActivity = activeStageActivity.get();
         if (stageActivity == null || stageActivity.isFinishing()) {
             return;

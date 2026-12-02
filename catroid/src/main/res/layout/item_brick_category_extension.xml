@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/BrickCategory.Libs"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/brick_category_height"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="21dp"
+    android:paddingEnd="0dp">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
+
+        <ImageView
+            android:id="@+id/ivCategoryIcon"
+            style="@style/CategoryIconStyle"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_your_brick_pos" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvCategoryName"
+        style="@style/BrickCategoryText"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:gravity="start|center_vertical"
+        android:text="Extension Name" />
+
+    <View
+        android:layout_width="1dp"
+        android:layout_height="22dp"
+        android:layout_gravity="center_vertical"
+        android:background="#33FFFFFF" />
+
+    <FrameLayout
+        android:id="@+id/btnCategoryAi"
+        android:layout_width="44dp"
+        android:layout_height="match_parent"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="false"
+        android:focusableInTouchMode="false">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_ai_sparkle"
+            app:tint="@color/solid_white" />
+    </FrameLayout>
+
+</LinearLayout>

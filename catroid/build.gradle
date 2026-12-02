@@ -460,6 +460,53 @@ android {
             pickFirsts += "META-INF/*.kotlin_module"
         }
     }
+
+    applicationVariants.all { variant ->
+        if (variant.flavorName != 'apktemplate') {
+            variant.mergeAssetsProvider.configure {
+                doLast {
+                    def outDir = outputDir.get().asFile
+                    delete(fileTree(dir: outDir, includes: [
+                            "python3.12/**",
+                            "default_pylibs/**",
+                            "qemu_x86_64/**",
+                            "mlkit_odt_default_classifier/**",
+                            "mlkit_odt_localizer/**",
+                            "mlkit_pose/**",
+                            "kpms-mlkit/**",
+                            "*.jar",
+                            "*.aar"
+                    ]))
+                }
+            }
+        }
+    }
+
+    androidComponents {
+        onVariants(selector().all()) { variant ->
+            if (variant.flavorName != "apktemplate") {
+                variant.packaging.jniLibs.excludes.addAll([
+                        // Python & QEMU shared
+                        "**/libpython3.12.so",
+                        "**/libopenblas.so",
+                        "**/libcrypto.so",
+                        "**/libssl.so",
+                        "**/libz.so",
+                        "**/libexpat.so",
+                        "**/libjpeg.so",
+                        "**/libpng.so",
+                        "**/libnative-vnc.so",
+                        // ONNX
+                        "**/libonnxruntime.so",
+                        "**/libonnxruntime4j_jni.so",
+                        // MNN & LLM
+                        "**/libMNN*.so",
+                        "**/libmnncore.so",
+                        "**/libllm.so"
+                ])
+            }
+        }
+    }
 }
 
 configurations {

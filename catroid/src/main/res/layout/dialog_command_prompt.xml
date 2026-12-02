@@ -4,9 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/app_background"> <!-- Темно-синий фон NewCatroid -->
+    android:background="@color/app_background">
 
-    <!-- Область вывода текста -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollView"
         android:layout_width="match_parent"
@@ -14,7 +13,6 @@
         android:layout_weight="1"
         android:fillViewport="true">
 
-        <!-- Горизонтальный скролл полезен для длинных логов ошибок/git -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
@@ -48,7 +46,6 @@
         android:layout_height="1dp"
         android:background="@color/surface_card" />
 
-    <!-- Панель ввода -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -84,7 +81,6 @@
             android:textColor="@color/solid_white"
             android:textSize="14sp" />
 
-        <!-- Кнопки истории (Стрелки вверх/вниз) -->
         <ImageButton
             android:id="@+id/btnHistoryUp"
             android:layout_width="36dp"
