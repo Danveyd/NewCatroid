@@ -23,13 +23,16 @@
 package org.catrobat.catroid.formulaeditor;
 
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
+import org.catrobat.catroid.common.Constants;
 import org.catrobat.catroid.soundrecorder.SoundRecorder;
 
+import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import androidx.annotation.VisibleForTesting;
 
@@ -38,21 +41,53 @@ public class SensorLoudness {
 	private static final double SCALE_RANGE = 100d;
 	private static final double MAX_AMP_VALUE = 32767d;
 	private static final String TAG = SensorLoudness.class.getSimpleName();
-	private List<SensorCustomEventListener> listenerList = new ArrayList<>();
+	private final List<SensorCustomEventListener> listenerList = new CopyOnWriteArrayList<>();
 
+	private final String recorderPath;
 	private SoundRecorder recorder;
 	private final Handler handler;
 	private Double lastValue = 0.0;
 
 	public SensorLoudness() {
-		handler = new Handler();
-		recorder = new SoundRecorder("/dev/null");
+		handler = new Handler(Looper.getMainLooper());
+		recorderPath = createRecorderPath();
+		recorder = new SoundRecorder(recorderPath);
+	}
+
+	private static String createRecorderPath() {
+		File cacheDir = Constants.SOUND_RECORDER_CACHE_DIRECTORY;
+		if (!cacheDir.exists() && !cacheDir.mkdirs()) {
+			Log.d(TAG, "Could not create recorder cache directory " + cacheDir.getAbsolutePath());
+		}
+		File[] staleFiles = cacheDir.listFiles((dir, name) -> name.startsWith("loudness_sensor_") && name.endsWith(".m4a"));
+		if (staleFiles != null) {
+			for (File stale : staleFiles) {
+				if (!stale.delete()) {
+					Log.d(TAG, "Could not delete stale recorder file " + stale.getAbsolutePath());
+				}
+			}
+		}
+		return new File(cacheDir, "loudness_sensor_" + System.nanoTime() + ".m4a").getAbsolutePath();
+	}
+
+	private void cleanupRecorderFile() {
+		File file = new File(recorderPath);
+		if (file.exists() && !file.delete()) {
+			Log.d(TAG, "Could not delete recorder file " + recorderPath);
+		}
 	}
 
 	Runnable statusChecker = new Runnable() {
 		@Override
 		public void run() {
-			Double loudness = ((SCALE_RANGE / MAX_AMP_VALUE) * recorder.getMaxAmplitude());
+			int maxAmplitude;
+			synchronized (SensorLoudness.this) {
+				if (!recorder.isRecording()) {
+					return;
+				}
+				maxAmplitude = recorder.getMaxAmplitude();
+			}
+			Double loudness = ((SCALE_RANGE / MAX_AMP_VALUE) * maxAmplitude);
 			if (!loudness.equals(lastValue) && !loudness.equals(0.0)) {
 				lastValue = loudness;
 				SensorCustomEvent event = new SensorCustomEvent(Sensors.LOUDNESS, loudness);
@@ -73,16 +108,12 @@ public class SensorLoudness {
 		if (!recorder.isRecording()) {
 			try {
 				recorder.start();
-				statusChecker.run();
-			} catch (IOException ioException) {
-				Log.d(TAG, "Could not start recorder", ioException);
+				handler.post(statusChecker);
+			} catch (IOException | RuntimeException e) {
+				Log.d(TAG, "Could not start recorder", e);
 				listenerList.remove(listener);
-				recorder = new SoundRecorder("/dev/null");
-				return false;
-			} catch (RuntimeException runtimeException) {
-				Log.d(TAG, "Could not start recorder", runtimeException);
-				listenerList.remove(listener);
-				recorder = new SoundRecorder("/dev/null");
+				cleanupRecorderFile();
+				recorder = new SoundRecorder(recorderPath);
 				return false;
 			}
 		}
@@ -92,16 +123,16 @@ public class SensorLoudness {
 	public synchronized void unregisterListener(SensorCustomEventListener listener) {
 		if (listenerList.contains(listener)) {
 			listenerList.remove(listener);
-			if (listenerList.size() == 0) {
+			if (listenerList.isEmpty()) {
 				handler.removeCallbacks(statusChecker);
 				if (recorder.isRecording()) {
 					try {
 						recorder.stop();
-					} catch (IOException ioException) {
-						// ignored, nothing we can do
-						Log.d(TAG, "Could not stop recorder", ioException);
+					} catch (IOException | RuntimeException e) {
+						Log.d(TAG, "Could not stop recorder", e);
 					}
-					recorder = new SoundRecorder("/dev/null");
+					cleanupRecorderFile();
+					recorder = new SoundRecorder(recorderPath);
 				}
 				lastValue = 0.0;
 			}
@@ -109,12 +140,12 @@ public class SensorLoudness {
 	}
 
 	@VisibleForTesting
-	public void setSoundRecorder(SoundRecorder soundRecorder) {
+	public synchronized void setSoundRecorder(SoundRecorder soundRecorder) {
 		recorder = soundRecorder;
 	}
 
 	@VisibleForTesting
-	public SoundRecorder getSoundRecorder() {
+	public synchronized SoundRecorder getSoundRecorder() {
 		return recorder;
 	}
 }

@@ -42,24 +42,31 @@ public class ProjectMetaDataParser {
 	}
 
 	public ProjectData getProjectMetaData() throws IOException {
-		if (!xmlFile.exists()) {
-			throw new FileNotFoundException(xmlFile.getAbsolutePath() + " does not exist.");
+		if (xmlFile == null || !xmlFile.exists()) {
+			throw new FileNotFoundException((xmlFile != null ? xmlFile.getAbsolutePath() : "null") + " does not exist.");
 		}
-		XStream xstream = new XStream();
-		xstream.allowTypesByWildcard(new String[] {"org.catrobat.catroid.**"});
-		xstream.processAnnotations(ProjectMetaData.class);
-		xstream.ignoreUnknownElements();
-		ProjectMetaData metaData;
 		try {
-			metaData = (ProjectMetaData) xstream.fromXML(xmlFile);
-		} catch (Exception e) {
+			XStream xstream = new XStream();
+			xstream.allowTypesByWildcard(new String[] {"org.catrobat.catroid.**"});
+			xstream.processAnnotations(ProjectMetaData.class);
+			xstream.ignoreUnknownElements();
+
+			ProjectMetaData metaData = (ProjectMetaData) xstream.fromXML(xmlFile);
+			if (metaData == null
+					|| metaData.header == null
+					|| metaData.header.programName == null
+					|| metaData.header.programName.trim().isEmpty()) {
+				throw new IOException("Project metadata invalid");
+			}
+
+			metaData.setFile(xmlFile);
+			return new ProjectData(metaData.getName(),
+					metaData.getDirectory(),
+					metaData.getLanguageVersion(),
+					metaData.hasScenes());
+		} catch (RuntimeException e) {
 			throw new IOException("Project metadata invalid", e);
 		}
-		metaData.setFile(xmlFile);
-		return new ProjectData(metaData.getName(),
-				metaData.getDirectory(),
-				metaData.getLanguageVersion(),
-				metaData.hasScenes());
 	}
 
 	@XStreamAlias("program")

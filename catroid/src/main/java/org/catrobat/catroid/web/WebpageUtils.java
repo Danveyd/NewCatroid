@@ -33,7 +33,7 @@ public final class WebpageUtils {
 	private WebpageUtils() {
 	}
 
-	private static final String REGEX_WIKI = "https://catrob.at/regex";
+	private static final String REGEX_WIKI = "https://docs.oracle.com/javase/8/docs/api/java/util/regex/Pattern.html";
 
 	public static void openWikiPage(Context context) {
 		startActivity(context, new Intent(Intent.ACTION_VIEW,

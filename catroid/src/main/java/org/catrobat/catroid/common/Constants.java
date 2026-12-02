@@ -130,7 +130,7 @@ public final class Constants {
 
 	// Web:
 	private static final String MAIN_URL_PRODUCTION = "https://t.me/NewCatroidDevs";
-	public static final String UPLOAD_URL = "https://upload.catrob.at";
+	public static final String UPLOAD_URL = "https://share.catrobat.org";
 	private static final String WEB_TEST_URL = BuildConfig.WEB_TEST_URL;
 	public static final String MAIN_URL_HTTPS = BuildConfig.WEB_TEST_FLAG ? WEB_TEST_URL : MAIN_URL_PRODUCTION;
 
@@ -141,8 +141,8 @@ public final class Constants {
 
 	public static final String CATROBAT_ABOUT_URL = "https://t.me/NewCatroidDevs";
 	public static final String CATROBAT_FORMULA_WIKI_URL = "https://wiki.catrobat.org/bin/view/Documentation/FormulaEditor";
-	public static final String ABOUT_POCKETCODE_LICENSE_URL = "https://catrob.at/licenses";
-	public static final String WEB_REQUEST_WIKI_URL = "https://catrob.at/webbricks";
+	public static final String ABOUT_POCKETCODE_LICENSE_URL = "https://developer.catrobat.org/pages/legal/licenses/";
+	public static final String WEB_REQUEST_WIKI_URL = "https://catrobat.org/docs/brickdocumentation/data/send-web-request-to-and-store-answer-in/";
 
 	public static final String CATROBAT_TERMS_OF_USE_URL = BASE_URL_HTTPS + "termsOfUse";
 	public static final String CATROBAT_FUNCTIONS_WIKI_URL = CATROBAT_FORMULA_WIKI_URL + "/Functions/";
@@ -155,12 +155,12 @@ public final class Constants {
 	public static final int CATROBAT_TERMS_OF_USE_ACCEPTED = 1;
 
 	public static final String PLAY_STORE_PAGE_LINK = "https://play.google.com/store/apps/details?id=";
-	public static final String HUAWEI_APP_GALLERY_LINK = "https://catrob.at/HuaweiAppGallery";
+	public static final String HUAWEI_APP_GALLERY_LINK = "appmarket://details?id=org.catrobat.catroid";
 
 	public static final String USERNAME_COOKIE_NAME = "CATRO_LOGIN_USER";
 	public static final String TOKEN_COOKIE_NAME = "CATRO_LOGIN_TOKEN";
 
-	public static final String USER_AGENT = "Mozilla/5.0 (compatible; Catrobatbot/1.0; +https://catrob.at/bot)";
+	public static final String USER_AGENT = "Mozilla/5.0 (compatible; Catrobatbot/1.0; +https://catrobat.org/about/)";
 
 	// HTTP status codes:
 	public static final int ERROR_BAD_REQUEST = 400;
@@ -214,7 +214,7 @@ public final class Constants {
 	// Scratch Converter
 	public static final long INVALID_SCRATCH_PROGRAM_ID = 0;
 
-	public static final String SCRATCH_CONVERTER_HOST = "scratch2.catrob.at";
+	public static final String SCRATCH_CONVERTER_HOST = "scratch2.catrobat.org";
 	public static final String SCRATCH_SEARCH_URL = "https://api.scratch.mit.edu/search/projects";
 	public static final int SCRATCH_CONVERTER_MAX_NUMBER_OF_JOBS_PER_CLIENT = 3;
 	public static final String SCRATCH_CONVERTER_WEB_SOCKET = "wss://" + SCRATCH_CONVERTER_HOST + "/convertersocket";
