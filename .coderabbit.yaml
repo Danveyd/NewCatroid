@@ -1,0 +1,27 @@
+language: "ru-RU"
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "main"
+  path_instructions:
+    - path: "**/*.{java,kt}"
+      instructions: |
+        Apply strict NewCatroid review standards:
+        1. Stability & cross-device safety (Android 8-16 / API 26-36): flag null-pointer risks, out-of-bounds indices, race conditions, and bare Fragment.getString()/resources calls inside async, coroutine, IO, or exception paths (prefer CatroidApplication.getAppContext()).
+        2. Minimal comments policy: flag unnecessary, obvious, or AI-generated comments and Javadocs. Only allow comments in critical, non-obvious places.
+        3. XStream serialization: flag any alias removal/rename that could break loading existing user projects, duplicate aliases, or Action classes mistakenly registered as brick aliases.
+        4. Rendering & LibGDX/OpenGL: flag GPU resource leaks, missing GL context-loss handling, or GLES 3.0+ assumptions without fallback.
+        5. Formula lists: verify parallel lists in CategoryListFragment (*_FUNCTIONS vs *_PARAMS) have identical lengths and alignment.
+    - path: "**/res/**/*.xml"
+      instructions: |
+        Verify Android XML validity, escaped apostrophes, duplicate keys, format specifier (%s/%d/%f) parity across EN/RU/PT-BR strings.xml, and layout/insets compatibility on tablets and Android 15/16 navigation bars.
+chat:
+  auto_reply: true
