@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       feature_name:
-        description: 'What's new?'
+        description: 'What\'s new?'
         required: true
         default: 'My-pretty-feautures'
 
