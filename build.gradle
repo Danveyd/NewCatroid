@@ -51,8 +51,14 @@ allprojects {
     repositories {
         mavenLocal()
         google()
+        maven { url "https://googleapis.com" }
         mavenCentral()
         maven { url "https://developer.huawei.com/repo/" }
-        maven { url 'https://jitpack.io' }
+        maven {
+            url 'https://jitpack.io'
+            content {
+                includeGroupByRegex "com\\.github\\..*"
+            }
+        }
     }
 }

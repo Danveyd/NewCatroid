@@ -44,7 +44,7 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Компилируем APK (Danvex Debug)
-        run: ./gradlew assembleDanvexDebug --build-cache --parallel -x lint -x test --stacktrace
+        run: ./gradlew assembleDanvexDebug -x lint -x test --stacktrace
 
       - name: Загружаем готовый APK в Artifacts
         uses: actions/upload-artifact@v4
