@@ -60,5 +60,4 @@ jobs:
         with:
           name: NewCatroid-${{ github.event.inputs.feature_name }}
           path: catroid/build/outputs/apk/danvex/debug/*.apk
-          compression-level: 0
           retention-days: 7
