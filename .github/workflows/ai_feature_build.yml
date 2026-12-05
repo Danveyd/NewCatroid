@@ -29,14 +29,6 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
-      - name: Cache Android SDK (NDK & CMake)
-        uses: actions/cache@v4
-        with:
-          path: |
-            /usr/local/lib/android/sdk/ndk
-            /usr/local/lib/android/sdk/cmake
-          key: android-sdk-ndk-cmake-${{ hashFiles('catroid/build.gradle') }}
-
       - name: Cache C++ Native Build
         uses: actions/cache@v4
         with:
@@ -62,10 +54,15 @@ jobs:
       - name: Компилируем APK (Danvex Debug)
         run: ./gradlew assembleDanvexDebug -Pandroid.injected.build.abi=arm64-v8a -x lint -x test --stacktrace
 
+      - name: Ищем, куда сохранился APK
+        run: find . -name "*.apk"
+
       - name: Загружаем готовый APK в Artifacts
         uses: actions/upload-artifact@v4
         if: success()
         with:
           name: NewCatroid-${{ github.event.inputs.feature_name }}
-          path: '**/build/outputs/apk/danvex/debug/*.apk'
+          path: |
+            **/*.apk
+            !**/build/intermediates/**
           retention-days: 7
