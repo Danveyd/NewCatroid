@@ -52,22 +52,12 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Компилируем APK (Danvex Debug)
-        run: ./gradlew assembleDanvexDebug -Pandroid.injected.build.abi=arm64-v8a -x lint -x test --stacktrace
-
-      - name: Подписываем APK (Debug)
-        run: |
-          APKSIGNER=$(find /usr/local/lib/android/sdk/build-tools -name "apksigner" | sort -V | tail -n 1)
-          KEYSTORE="$HOME/.android/debug.keystore"
-          if [ ! -f "$KEYSTORE" ]; then
-            mkdir -p "$HOME/.android"
-            keytool -genkey -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android catroid/build/intermediates/apk/danvex/debug/catroid-danvex-debug.apk
+        run: ./gradlew assembleDanvexDebug -x lint -x test --stacktrace
 
       - name: Загружаем готовый APK в Artifacts
         uses: actions/upload-artifact@v4
         if: success()
         with:
           name: NewCatroid-${{ github.event.inputs.feature_name }}
-          path: catroid/build/intermediates/apk/danvex/debug/*.apk
+          path: catroid/build/outputs/apk/danvex/debug/*.apk
           retention-days: 7
