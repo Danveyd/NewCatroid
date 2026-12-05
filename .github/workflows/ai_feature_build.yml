@@ -29,6 +29,22 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
+      - name: Cache Android SDK (NDK & CMake)
+        uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/ndk
+            /usr/local/lib/android/sdk/cmake
+          key: android-sdk-ndk-cmake-${{ hashFiles('catroid/build.gradle') }}
+
+      - name: Cache C++ Native Build
+        uses: actions/cache@v4
+        with:
+          path: catroid/.cxx
+          key: cxx-cache-${{ github.sha }}
+          restore-keys: |
+            cxx-cache-
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -51,5 +67,5 @@ jobs:
         if: success()
         with:
           name: NewCatroid-${{ github.event.inputs.feature_name }}
-          path: '**/build/outputs/apk/danvex/debug/*.apk'
+          path: '**/outputs/apk/**/*.apk'
           retention-days: 7
