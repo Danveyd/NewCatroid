@@ -229,6 +229,12 @@ android {
                 cppFlags ''
             }
         }
+
+        if (project.hasProperty('targetAbi')) {
+            ndk {
+                abiFilters project.property('targetAbi').split(',')
+            }
+        }
     }
 
     aaptOptions {
