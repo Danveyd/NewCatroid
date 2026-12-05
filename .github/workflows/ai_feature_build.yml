@@ -67,5 +67,5 @@ jobs:
         if: success()
         with:
           name: NewCatroid-${{ github.event.inputs.feature_name }}
-          path: '**/outputs/apk/**/*.apk'
+          path: '**/build/outputs/apk/danvex/debug/*.apk'
           retention-days: 7
