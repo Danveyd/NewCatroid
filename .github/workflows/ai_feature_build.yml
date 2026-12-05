@@ -8,6 +8,10 @@ on:
         required: true
         default: 'My-pretty-feautures'
 
+permissions:
+  actions: write
+  contents: read
+
 jobs:
   build:
     name: Build APK
@@ -17,6 +21,22 @@ jobs:
       GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:+UseParallelGC -Dorg.gradle.workers.max=4 -Dorg.gradle.parallel=true -Dorg.gradle.caching=true"
     
     steps:
+      - name: Удаляем старые артефакты перед сборкой
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.rest.actions.listArtifactsForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+            });
+            for (const artifact of artifacts.data.artifacts) {
+              await github.rest.actions.deleteArtifact({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                artifact_id: artifact.id,
+              });
+            }
+              
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -60,4 +80,4 @@ jobs:
         with:
           name: NewCatroid-${{ github.event.inputs.feature_name }}
           path: catroid/build/outputs/apk/danvex/debug/*.apk
-          retention-days: 7
+          retention-days: 1
