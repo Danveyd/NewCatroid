@@ -54,15 +54,10 @@ jobs:
       - name: Компилируем APK (Danvex Debug)
         run: ./gradlew assembleDanvexDebug -Pandroid.injected.build.abi=arm64-v8a -x lint -x test --stacktrace
 
-      - name: Ищем, куда сохранился APK
-        run: find . -name "*.apk"
-
       - name: Загружаем готовый APK в Artifacts
         uses: actions/upload-artifact@v4
         if: success()
         with:
           name: NewCatroid-${{ github.event.inputs.feature_name }}
-          path: |
-            **/*.apk
-            !**/build/intermediates/**
+          path: catroid/build/intermediates/apk/danvex/debug/*.apk
           retention-days: 7
