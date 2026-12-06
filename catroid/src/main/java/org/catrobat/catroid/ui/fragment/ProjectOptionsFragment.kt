@@ -2,7 +2,6 @@ package org.catrobat.catroid.ui.fragment
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import org.catrobat.catroid.ui.design.DynamicIslandManager
 import org.catrobat.catroid.ui.design.applySpringTouch
 import android.Manifest.permission
 import android.app.Activity
