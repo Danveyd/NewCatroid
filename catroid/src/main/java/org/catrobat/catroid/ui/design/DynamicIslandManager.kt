@@ -1,9 +1,12 @@
 package org.catrobat.catroid.ui.design
 
 import android.app.Activity
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +37,6 @@ object DynamicIslandManager {
         if (activity.isFinishing || activity.isDestroyed) return
         currentActivityRef = WeakReference(activity)
 
-        // Крепим к decorView (поверх Toolbar, Fragment-анимаций и с реальными systemBars инсетами)
         val decorRoot = activity.window?.decorView as? ViewGroup ?: return
         var host = decorRoot.findViewById<FrameLayout>(R.id.nc_dynamic_island_host)
 
@@ -86,7 +88,6 @@ object DynamicIslandManager {
             }
         }
 
-        // Мгновенно восстанавливаем ровно тот же режим и угол без перелёта и перезапуска анимации
         activeIslandView?.restorePersistedState(buildSnapshot(), savedMode, savedDockCorner)
     }
 
@@ -95,21 +96,20 @@ object DynamicIslandManager {
         if (currentActivityRef?.get() === activity) {
             activeIslandView?.let {
                 savedDockCorner = it.getCurrentDockCorner()
-                // Прячем у старой Activity, чтобы не двоилось во время переключения окон
-                it.visibility = android.view.View.GONE
+                it.visibility = View.GONE
             }
             currentActivityRef = null
             activeIslandView = null
         }
     }
 
-    private fun applySystemInsetsToIsland(host: android.view.View, island: DynamicIslandView) {
+    private fun applySystemInsetsToIsland(host: View, island: DynamicIslandView) {
         val rootInsets = host.rootWindowInsets ?: return
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val bars = rootInsets.getInsets(
-                android.view.WindowInsets.Type.systemBars()
-                    or android.view.WindowInsets.Type.displayCutout()
-                    or android.view.WindowInsets.Type.ime()
+                WindowInsets.Type.systemBars()
+                    or WindowInsets.Type.displayCutout()
+                    or WindowInsets.Type.ime()
             )
             island.updateInsets(bars.left, bars.top, bars.right, bars.bottom)
         } else {
@@ -121,16 +121,6 @@ object DynamicIslandManager {
                 rootInsets.systemWindowInsetBottom
             )
         }
-    }
-
-    private fun buildSnapshot(): IslandSnapshot = IslandSnapshot(
-        tasks = tasks.values.toList(),
-        activeToast = activeToast,
-        aggregateProgress = computeAggregateProgress()
-    )
-
-    private fun pushSnapshot() {
-        activeIslandView?.applySnapshot(buildSnapshot())
     }
 
     // ==================== MULTI-TASK API ====================
@@ -248,7 +238,7 @@ object DynamicIslandManager {
         }
     }
 
-    // ==================== LEGACY / SIMPLE API (100% совместимость) ====================
+    // ==================== LEGACY / SIMPLE API ====================
 
     @JvmStatic
     @JvmOverloads
@@ -337,10 +327,6 @@ object DynamicIslandManager {
         toastDismissRunnable = null
     }
 
-    /**
-     * Общий прогресс по всем активным + завершённым в текущей пачке задачам
-     * (доходит до 100%, когда завершаются ВСЕ задачи).
-     */
     private fun computeAggregateProgress(): Int {
         val activeList = tasks.values.filter { it.type == IslandType.PROGRESS }
         if (activeList.isEmpty()) return -1
@@ -356,13 +342,14 @@ object DynamicIslandManager {
         return (sum / totalSlots).coerceIn(0, 100)
     }
 
+    private fun buildSnapshot(): IslandSnapshot = IslandSnapshot(
+        tasks = tasks.values.toList(),
+        activeToast = activeToast,
+        aggregateProgress = computeAggregateProgress()
+    )
+
     private fun pushSnapshot() {
-        val snap = IslandSnapshot(
-            tasks = tasks.values.toList(),
-            activeToast = activeToast,
-            aggregateProgress = computeAggregateProgress()
-        )
-        activeIslandView?.applySnapshot(snap, savedDockCorner)
+        activeIslandView?.applySnapshot(buildSnapshot())
     }
 
     private fun runOnMain(block: () -> Unit) {
@@ -373,6 +360,7 @@ object DynamicIslandManager {
         }
     }
 
+    // ==================== DEBUG DEMO ====================
 
     @JvmStatic
     fun runDebugMultiTaskDemo() {
@@ -400,7 +388,6 @@ object DynamicIslandManager {
             }
             mainHandler.postDelayed({ tick1() }, 450L)
 
-            // Через 2 сек добавляется вторая задача
             mainHandler.postDelayed({
                 if (cancelled2) return@postDelayed
                 startTask("demo_2", "Импорт 3D-модели", "hero_rigged.glb", 0) {
@@ -420,7 +407,6 @@ object DynamicIslandManager {
                 mainHandler.postDelayed({ tick2() }, 500L)
             }, 2000L)
 
-            // Через 4 сек — третья (неопределённый прогресс)
             mainHandler.postDelayed({
                 if (cancelled3) return@postDelayed
                 startTask("demo_3", "Компиляция шейдеров", "Обработка ассетов...", -1) {
