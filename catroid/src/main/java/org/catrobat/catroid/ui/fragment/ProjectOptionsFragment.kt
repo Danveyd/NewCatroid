@@ -202,13 +202,12 @@ class ProjectOptionsFragment : Fragment() {
 
         hideBottomBar(requireActivity())
 
-        listOf(
-            binding.projectOptionsUpload,
-            binding.projectOptionsBuildApk,
-            binding.projectOptionsDelete,
-            binding.projectOptionsSaveExternal,
-            binding.projectOptionsExtensions
-        ).forEach { it.applySpringTouch() }
+        org.catrobat.catroid.ui.design.MotionKit.applyExpressiveGroup(binding.groupSwitches)
+        org.catrobat.catroid.ui.design.MotionKit.applyExpressiveGroup(binding.groupActions)
+        org.catrobat.catroid.ui.design.MotionKit.applyExpressiveGroup(binding.groupGit)
+
+        binding.projectOptionsDelete.applySpringTouch()
+
     }
 
     override fun onDestroyView() {
@@ -810,57 +809,71 @@ class ProjectOptionsFragment : Fragment() {
         keystorePass: String?,
         allowedPermissions: List<String>
     ) {
-        val context = requireContext()
+                val appContext = requireContext().applicationContext
         val projectDir = project!!.directory
+        val titleBuilding = getString(R.string.apk_builder_title)
+        val txtDownloading = getString(R.string.downloading_template)
+        val txtPreparing = getString(R.string.preparing_project)
+        val txtStructure = getString(R.string.preparing_apk_structure)
+        val txtCustomizing = getString(R.string.customizing_apk)
+        val txtSigning = getString(R.string.signing_apk)
+        val txtSuccess = getString(R.string.success_build)
+        val txtErrDownload = getString(R.string.error_download_template)
+        val txtErrOptimize = getString(R.string.error_build_optimization)
+        val txtErrSign = getString(R.string.error_signing_apk)
 
         activeBuildJob?.cancel()
-        activeBuildJob = lifecycleScope.launch(Dispatchers.Main) {
+        activeBuildJob = DynamicIslandManager.backgroundScope.launch {
             DynamicIslandManager.showProgress(
-                title = getString(R.string.downloading_template),
+                title = txtDownloading,
+                subtitle = template.fileName,
+                progress = 0,
                 onCancel = {
                     activeBuildJob?.cancel()
-                    DynamicIslandManager.showInfo(getString(R.string.cancel))
+                    DynamicIslandManager.showInfo(appContext.getString(R.string.cancel))
                 }
             )
             try {
                 val downloadedTemplateApk = TemplateManager.downloadTemplate(
-                    context, template.downloadUrl, template.fileName
+                    appContext, template.downloadUrl, template.fileName
                 ) { progress ->
-                    updateProgressDialogMessage(getString(R.string.downloading_template_progress, progress))
+                    DynamicIslandManager.updateProgress(
+                        progress = progress,
+                        title = txtDownloading,
+                        subtitle = template.fileName
+                    )
                 }
 
                 if (downloadedTemplateApk == null || !downloadedTemplateApk.exists()) {
-                    hideProgressDialog()
-                    ToastUtil.showError(context, getString(R.string.error_download_template))
+                    DynamicIslandManager.showError(txtErrDownload)
                     return@launch
                 }
 
-                updateProgressDialogMessage(getString(R.string.preparing_project))
+                DynamicIslandManager.updateProgress(progress = -1, title = titleBuilding, subtitle = txtPreparing)
 
                 val projectZipFile = withContext(Dispatchers.IO) {
-                    val file = File(context.cacheDir, "project_clean.zip")
+                    val file = File(appContext.cacheDir, "project_clean.zip")
                     ZipOutputStream(FileOutputStream(file)).use { zos ->
                         zipProjectWithoutSaves(projectDir, zos)
                     }
                     file
                 }
 
-                updateProgressDialogMessage(getString(R.string.preparing_apk_structure))
+                DynamicIslandManager.updateProgress(progress = -1, title = titleBuilding, subtitle = txtStructure)
 
-                val unsignedApkFile = File(context.cacheDir, "build_unsigned.apk")
-                val finalApkFile = File(context.cacheDir, "${appName}_build.apk")
+                val unsignedApkFile = File(appContext.cacheDir, "build_unsigned.apk")
+                val finalApkFile = File(appContext.cacheDir, "${appName}_build.apk")
 
                 withContext(Dispatchers.IO) {
                     downloadedTemplateApk.copyTo(unsignedApkFile, overwrite = true)
                 }
 
-                updateProgressDialogMessage(getString(R.string.customizing_apk))
+                DynamicIslandManager.updateProgress(progress = -1, title = titleBuilding, subtitle = txtCustomizing)
 
                 val rawIconFile = getProjectIconFile(projectDir)
                 var iconFile: File? = null
-
                 if (rawIconFile != null && rawIconFile.exists()) {
-                    val processedIcon = File(context.cacheDir, "processed_icon.png")
+                    val processedIcon = File(appContext.cacheDir, "processed_icon.png")
                     if (processProjectIcon(rawIconFile, processedIcon)) {
                         iconFile = processedIcon
                     }
@@ -882,49 +895,67 @@ class ProjectOptionsFragment : Fragment() {
                 val customizationSuccess = withContext(Dispatchers.IO) {
                     ApkToolboxManager.customizeApk(unsignedApkFile.absolutePath, buildOptions)
                 }
-
                 projectZipFile.delete()
 
                 if (!customizationSuccess) {
-                    hideProgressDialog()
-                    ToastUtil.showError(context, getString(R.string.error_build_optimization))
+                    DynamicIslandManager.showError(txtErrOptimize)
                     unsignedApkFile.delete()
                     return@launch
                 }
 
-                updateProgressDialogMessage(getString(R.string.signing_apk))
+                DynamicIslandManager.updateProgress(progress = -1, title = titleBuilding, subtitle = txtSigning)
 
                 val signSuccess = withContext(Dispatchers.IO) {
                     if (useCustomKeystore && keystoreFile != null) {
                         ApkToolboxManager.signApk(
-                            context,
-                            unsignedApkFile.absolutePath,
-                            finalApkFile.absolutePath,
-                            keystoreFile.absolutePath,
-                            keystoreAlias,
-                            keystorePass
+                            appContext, unsignedApkFile.absolutePath, finalApkFile.absolutePath,
+                            keystoreFile.absolutePath, keystoreAlias, keystorePass
                         )
                     } else {
                         ApkToolboxManager.signApk(
-                            context,
-                            unsignedApkFile.absolutePath,
-                            finalApkFile.absolutePath,
+                            appContext, unsignedApkFile.absolutePath, finalApkFile.absolutePath,
                             null, null, null
                         )
                     }
                 }
-
                 unsignedApkFile.delete()
 
                 if (signSuccess && finalApkFile.exists()) {
-                    DynamicIslandManager.showSuccess(getString(R.string.success_build))
-                    shareApkFile(finalApkFile, appName)
+                    val shareAction = {
+                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                            appContext,
+                            appContext.packageName + ".fileProvider",
+                            finalApkFile
+                        )
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/vnd.android.package-archive"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        val chooser = Intent.createChooser(intent, appContext.getString(R.string.share_apk_title, appName)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        appContext.startActivity(chooser)
+                    }
+
+                    DynamicIslandManager.showSuccess(
+                        title = txtSuccess,
+                        subtitle = finalApkFile.name,
+                        durationMs = 5000L,
+                        actionLabel = "Поделиться",
+                        onAction = shareAction
+                    )
+                    if (isAdded) {
+                        shareAction()
+                    }
                 } else {
-                    DynamicIslandManager.showError(getString(R.string.error_signing_apk))
+                    DynamicIslandManager.showError(txtErrSign)
                     finalApkFile.delete()
                 }
             } catch (_: CancellationException) {
-                
+                DynamicIslandManager.dismiss()
+            } catch (e: Exception) {
+                DynamicIslandManager.showError(txtErrSign, e.localizedMessage)
             }
         }
     }
@@ -1538,6 +1569,7 @@ class ProjectOptionsFragment : Fragment() {
         binding.gitConnectButton.visibility = if (isConnected) View.GONE else View.VISIBLE
         binding.gitPublishButton.visibility = if (isConnected) View.VISIBLE else View.GONE
         //binding.gitUpdateButton.visibility = if (isConnected) View.VISIBLE else View.GONE
+        org.catrobat.catroid.ui.design.MotionKit.applyExpressiveGroup(binding.groupGit)
     }
 
     private fun handleGitConnect() {

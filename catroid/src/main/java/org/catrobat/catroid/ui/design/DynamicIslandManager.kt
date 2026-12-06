@@ -7,10 +7,19 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.catrobat.catroid.R
 import java.lang.ref.WeakReference
 
 object DynamicIslandManager {
+
+    /**
+     * Глобальный scope приложения для фоновых задач (сборка APK, публикация, импорт).
+     * Переживает выход из Fragment, чтобы загрузка не обрывалась и остров не зависал!
+     */
+    val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var currentActivityRef: WeakReference<Activity>? = null
@@ -73,7 +82,6 @@ object DynamicIslandManager {
             activeIslandView = host.getChildAt(0) as? DynamicIslandView
         }
 
-        // Если в фоне уже шла загрузка/статус — сразу продолжаем показывать его на новом экране
         activeState?.let { state ->
             activeIslandView?.render(state, animateEntrance = false)
         }
@@ -95,13 +103,29 @@ object DynamicIslandManager {
 
     @JvmStatic
     @JvmOverloads
-    fun showSuccess(title: String, subtitle: String? = null, durationMs: Long = 2400L) {
-        showTimed(IslandState(IslandType.SUCCESS, title, subtitle, cancellable = true), durationMs)
+    fun showSuccess(
+        title: String,
+        subtitle: String? = null,
+        durationMs: Long = 2800L,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null
+    ) {
+        showTimed(
+            IslandState(
+                type = IslandType.SUCCESS,
+                title = title,
+                subtitle = subtitle,
+                actionLabel = actionLabel,
+                onAction = onAction,
+                cancellable = true
+            ),
+            durationMs
+        )
     }
 
     @JvmStatic
     @JvmOverloads
-    fun showError(title: String, subtitle: String? = null, durationMs: Long = 3400L) {
+    fun showError(title: String, subtitle: String? = null, durationMs: Long = 3600L) {
         showTimed(IslandState(IslandType.ERROR, title, subtitle, cancellable = true), durationMs)
     }
 
@@ -111,7 +135,7 @@ object DynamicIslandManager {
         title: String,
         subtitle: String? = null,
         progress: Int = -1,
-        cancelHint: String = "Отпустить для отмены",
+        cancelLabel: String = "Отменить",
         onCancel: (() -> Unit)? = null
     ) {
         runOnMain {
@@ -121,7 +145,7 @@ object DynamicIslandManager {
                 title = title,
                 subtitle = subtitle,
                 progress = progress,
-                cancelHint = cancelHint,
+                cancelLabel = cancelLabel,
                 cancellable = onCancel != null,
                 onCancel = onCancel
             )

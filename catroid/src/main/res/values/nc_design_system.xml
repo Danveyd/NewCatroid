@@ -3,44 +3,49 @@
     <!-- Internal View Tags -->
     <item name="nc_tag_spring_scale_x" type="id" />
     <item name="nc_tag_spring_scale_y" type="id" />
+    <item name="nc_tag_corner_anim" type="id" />
     <item name="nc_dynamic_island_host" type="id" />
 
-    <!-- NewCatroid Design System Colors -->
-    <color name="nc_bg">#0F1115</color>
-    <color name="nc_surface">#1A1D24</color>
-    <color name="nc_surface_elevated">#222733</color>
-    <color name="nc_outline">#2D323E</color>
-    <color name="nc_accent">#8AB4F8</color>
-    <color name="nc_on_accent">#0F1115</color>
-    <color name="nc_text_primary">#F1F3F4</color>
-    <color name="nc_text_secondary">#9AA0A6</color>
-    <color name="nc_success">#81C995</color>
+    <!-- NewCatroid Tinted Blue-Dark Palette -->
+    <color name="nc_bg">#0B1320</color>
+    <color name="nc_surface">#142033</color>
+    <color name="nc_surface_elevated">#1C2C45</color>
+    <color name="nc_outline">#243652</color>
+    <color name="nc_accent">#7CC4FF</color>
+    <color name="nc_accent_container">#1E3858</color>
+    <color name="nc_on_accent">#081220</color>
+    <color name="nc_text_primary">#F0F5FA</color>
+    <color name="nc_text_secondary">#8FA3BF</color>
+    <color name="nc_success">#7AD9A2</color>
     <color name="nc_danger">#F28B82</color>
-    <color name="nc_danger_container">#332022</color>
-    <color name="nc_island_bg">#1E222B</color>
+    <color name="nc_danger_container">#361E24</color>
+    <color name="nc_island_bg">#16243A</color>
 
-    <!-- Spacing (4dp grid) -->
+    <!-- Spacing -->
     <dimen name="nc_space_xs">4dp</dimen>
     <dimen name="nc_space_s">8dp</dimen>
     <dimen name="nc_space_m">12dp</dimen>
     <dimen name="nc_space_l">16dp</dimen>
     <dimen name="nc_space_xl">24dp</dimen>
+    <dimen name="nc_group_gap">3dp</dimen>
+    <dimen name="nc_content_max_width">640dp</dimen>
 
-    <!-- Corner Radii -->
-    <dimen name="nc_radius_s">10dp</dimen>
-    <dimen name="nc_radius_m">16dp</dimen>
-    <dimen name="nc_radius_l">24dp</dimen>
+    <!-- Corner Radii (Material 3 Expressive) -->
+    <dimen name="nc_radius_inner">4dp</dimen>
+    <dimen name="nc_radius_s">12dp</dimen>
+    <dimen name="nc_radius_m">20dp</dimen>
+    <dimen name="nc_radius_l">28dp</dimen>
     <dimen name="nc_radius_pill">100dp</dimen>
 
-    <!-- Reusable Material 1.2.1 Component Styles -->
+    <!-- Cards (NO grey stroke!) -->
     <style name="Widget.NewCatroid.Card" parent="Widget.MaterialComponents.CardView">
         <item name="cardBackgroundColor">@color/nc_surface</item>
         <item name="cardCornerRadius">@dimen/nc_radius_m</item>
         <item name="cardElevation">0dp</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="strokeColor">@color/nc_outline</item>
+        <item name="strokeWidth">0dp</item>
     </style>
 
+    <!-- Buttons -->
     <style name="Widget.NewCatroid.Button.Primary" parent="Widget.MaterialComponents.Button">
         <item name="backgroundTint">@color/nc_accent</item>
         <item name="android:textColor">@color/nc_on_accent</item>
@@ -51,31 +56,39 @@
         <item name="elevation">0dp</item>
     </style>
 
-    <style name="Widget.NewCatroid.Button.Secondary" parent="Widget.MaterialComponents.Button.OutlinedButton">
+    <style name="Widget.NewCatroid.Button.Secondary" parent="Widget.MaterialComponents.Button.UnelevatedButton">
         <item name="backgroundTint">@color/nc_surface_elevated</item>
         <item name="android:textColor">@color/nc_text_primary</item>
-        <item name="strokeColor">@color/nc_outline</item>
-        <item name="strokeWidth">1dp</item>
         <item name="cornerRadius">@dimen/nc_radius_m</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:minHeight">48dp</item>
     </style>
 
-    <style name="Widget.NewCatroid.Button.Danger" parent="Widget.MaterialComponents.Button.OutlinedButton">
+    <style name="Widget.NewCatroid.Button.Danger" parent="Widget.MaterialComponents.Button.UnelevatedButton">
         <item name="backgroundTint">@color/nc_danger_container</item>
         <item name="android:textColor">@color/nc_danger</item>
-        <item name="strokeColor">@color/nc_danger</item>
-        <item name="strokeWidth">1dp</item>
         <item name="cornerRadius">@dimen/nc_radius_m</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:minHeight">48dp</item>
+        <item name="android:minHeight">52dp</item>
     </style>
 
+    <!-- Borderless at rest, accent stroke only when focused -->
     <style name="Widget.NewCatroid.Input" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxBackgroundColor">@color/nc_bg</item>
-        <item name="boxStrokeColor">@color/nc_accent</item>
+        <item name="boxBackgroundColor">@color/nc_surface</item>
+        <item name="boxStrokeColor">@color/nc_input_stroke</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">1.5dp</item>
         <item name="hintTextColor">@color/nc_accent</item>
         <item name="android:textColorHint">@color/nc_text_secondary</item>
+        <item name="boxCornerRadiusTopStart">@dimen/nc_radius_m</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/nc_radius_m</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/nc_radius_m</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/nc_radius_m</item>
+    </style>
+
+    <!-- Variant for inputs inside dialogs (slightly darker than dialog surface) -->
+    <style name="Widget.NewCatroid.Input.Dialog" parent="Widget.NewCatroid.Input">
+        <item name="boxBackgroundColor">@color/nc_bg</item>
         <item name="boxCornerRadiusTopStart">@dimen/nc_radius_s</item>
         <item name="boxCornerRadiusTopEnd">@dimen/nc_radius_s</item>
         <item name="boxCornerRadiusBottomStart">@dimen/nc_radius_s</item>
