@@ -7,15 +7,43 @@ on:
         description: 'Whats new?'
         required: true
         default: 'My-pretty-feautures'
+      app_name:
+        description: 'App Name (on launcher)'
+        required: true
+        default: 'NewCatroid (Beta)'
+      flavor:
+        description: 'Product Flavor'
+        type: choice
+        required: true
+        default: 'danvex'
+        options:
+          - danvex
+          - apktemplate
+      abi:
+        description: 'Target Architecture (ABI)'
+        type: choice
+        required: true
+        default: 'arm64-v8a'
+        options:
+          - arm64-v8a
+          - all
+      package_name:
+        description: 'Application ID (Package Name)'
+        required: true
+        default: 'org.DanVexTeam.NewCatroid.beta'
+
+permissions:
+  actions: write
+  contents: read
 
 jobs:
   build:
-    name: Build APK
+    name: Build APK (${{ github.event.inputs.flavor }} / ${{ github.event.inputs.abi }})
     runs-on: ubuntu-latest
 
     env:
       GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -XX:+UseParallelGC -Dorg.gradle.workers.max=4 -Dorg.gradle.parallel=true -Dorg.gradle.caching=true"
-    
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,27 +57,118 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
+      - name: Cache C++ Native Build
+        uses: actions/cache@v4
+        with:
+          path: |
+            catroid/.cxx
+            vncclient/.cxx
+          key: cxx-cache-${{ github.event.inputs.abi }}-${{ github.sha }}
+          restore-keys: |
+            cxx-cache-${{ github.event.inputs.abi }}-
+            cxx-cache-
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Setup project (applicationId, Firebase)
+      - name: Setup project (applicationId, App Name, Firebase)
+        env:
+          NEW_PKG: ${{ github.event.inputs.package_name }}
+          NEW_APP_NAME: ${{ github.event.inputs.app_name }}
+          FLAVOR: ${{ github.event.inputs.flavor }}
         run: |
-          sed -i 's/applicationId "org.DanVexTeam.NewCatroid"/applicationId "org.DanVexTeam.NewCatroid.aitest"/g' catroid/build.gradle
-          find . -name "google-services*.json" -exec sed -i 's/"org.DanVexTeam.NewCatroid"/"org.DanVexTeam.NewCatroid.aitest"/g' {} +
-          find catroid/src -type f -name "*.java" -exec sed -i 's/com.pdrogfer.mididroid/com.leff.midi/g' {} +
-          find catroid/src -type f -name "*.java" -exec sed -i 's/com.oliewa92.mididroid/com.leff.midi/g' {} +
-          echo "Пакет и зависимости настроены"
+          python3 - << 'EOF'
+          import os, re, glob, xml.sax.saxutils as saxutils
+
+          new_pkg = os.environ['NEW_PKG']
+          new_name = os.environ['NEW_APP_NAME']
+          flavor = os.environ['FLAVOR']
+
+          with open('catroid/build.gradle', 'r', encoding='utf-8') as f:
+              gradle_txt = f.read()
+
+          groovy_name = new_name.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$')
+
+          if flavor == 'danvex' and new_pkg != 'org.DanVexTeam.NewCatroid':
+              gradle_txt = gradle_txt.replace('applicationId "org.DanVexTeam.NewCatroid"', f'applicationId "{new_pkg}"')
+          elif flavor == 'apktemplate' and new_pkg != 'org.DanVexTeam.NewCatroidApkTemplate':
+              gradle_txt = gradle_txt.replace('applicationId "org.DanVexTeam.NewCatroidApkTemplate"', f'applicationId "{new_pkg}"')
+
+          gradle_txt = re.sub(r'(resValue\s+"string",\s+"app_name",\s+)"[^"]*"', lambda m: f'{m.group(1)}"{groovy_name}"', gradle_txt)
+          gradle_txt = re.sub(r'(appName\s*[:=]\s*)"[^"]*"', lambda m: f'{m.group(1)}"{groovy_name}"', gradle_txt)
+
+          with open('catroid/build.gradle', 'w', encoding='utf-8') as f:
+              f.write(gradle_txt)
+
+          
+          if flavor == 'danvex' and new_pkg != 'org.DanVexTeam.NewCatroid':
+              for path in glob.glob('**/google-services*.json', recursive=True):
+                  with open(path, 'r', encoding='utf-8') as f:
+                      txt = f.read()
+                  with open(path, 'w', encoding='utf-8') as f:
+                      f.write(txt.replace('"org.DanVexTeam.NewCatroid"', f'"{new_pkg}"'))
+
+          xml_name = saxutils.escape(new_name)
+          for path in glob.glob('catroid/src/**/strings.xml', recursive=True):
+              with open(path, 'r', encoding='utf-8') as f:
+                  txt = f.read()
+              new_txt = re.sub(r'(<string name="app_name">)[^<]*(</string>)', lambda m: f'{m.group(1)}{xml_name}{m.group(2)}', txt)
+              if new_txt != txt:
+                  with open(path, 'w', encoding='utf-8') as f:
+                      f.write(new_txt)
+
+          for path in glob.glob('catroid/src/**/*.java', recursive=True):
+              with open(path, 'r', encoding='utf-8') as f:
+                  txt = f.read()
+              new_txt = txt.replace('com.pdrogfer.mididroid', 'com.leff.midi').replace('com.oliewa92.mididroid', 'com.leff.midi')
+              if new_txt != txt:
+                  with open(path, 'w', encoding='utf-8') as f:
+                      f.write(new_txt)
+
+          print(f"Готово: flavor={flavor}, pkg={new_pkg}, name={new_name}")
+          EOF
 
       - name: Даем права на исполнение Gradle
         run: chmod +x ./gradlew
 
-      - name: Компилируем APK (Danvex Debug)
-        run: ./gradlew assembleDanvexDebug -Pandroid.injected.build.abi=arm64-v8a -x lint -x test --stacktrace
+      - name: Компилируем APK (${{ github.event.inputs.flavor }} Debug)
+        env:
+          FLAVOR: ${{ github.event.inputs.flavor }}
+          ABI: ${{ github.event.inputs.abi }}
+        run: |
+          TASK_FLAVOR="$(tr '[:lower:]' '[:upper:]' <<< ${FLAVOR:0:1})${FLAVOR:1}"
+          ABI_FLAG=""
+          if [ "$ABI" != "all" ]; then
+            ABI_FLAG="-PtargetAbi=$ABI"
+          fi
+          ./gradlew "assemble${TASK_FLAVOR}Debug" $ABI_FLAG -x lint -x test --stacktrace
 
       - name: Загружаем готовый APK в Artifacts
+        id: upload_apk
         uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: NewCatroid-${{ github.event.inputs.feature_name }}
-          path: '**/build/outputs/apk/danvex/debug/*.apk'
-          retention-days: 7
+          name: NewCatroid-${{ github.event.inputs.flavor }}-${{ github.event.inputs.feature_name }}
+          path: catroid/build/outputs/apk/${{ github.event.inputs.flavor }}/debug/*.apk
+          retention-days: 1
+
+      - name: Удаляем предыдущие артефакты этого workflow
+        uses: actions/github-script@v7
+        if: success() && steps.upload_apk.outputs.artifact-id != ''
+        with:
+          script: |
+            const currentArtifactId = Number('${{ steps.upload_apk.outputs.artifact-id }}');
+            const artifacts = await github.rest.actions.listArtifactsForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100
+            });
+            for (const artifact of artifacts.data.artifacts) {
+              if (artifact.name.startsWith('NewCatroid-') && artifact.id !== currentArtifactId && !artifact.expired) {
+                await github.rest.actions.deleteArtifact({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  artifact_id: artifact.id,
+                });
+              }
+            }

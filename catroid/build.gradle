@@ -229,6 +229,12 @@ android {
                 cppFlags ''
             }
         }
+
+        if (project.hasProperty('targetAbi')) {
+            ndk {
+                abiFilters project.property('targetAbi').split(',')
+            }
+        }
     }
 
     aaptOptions {
@@ -388,8 +394,10 @@ android {
 
             resConfigs "en"
 
-            ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a"
+            if (!project.hasProperty('targetAbi')) {
+                ndk {
+                    abiFilters "armeabi-v7a", "arm64-v8a"
+                }
             }
 
             resValue "string", "FEATURE_APK_GENERATOR_ENABLED", "true"
