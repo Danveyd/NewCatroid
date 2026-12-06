@@ -58,8 +58,7 @@ object DynamicIslandManager {
 
             @Suppress("DEPRECATION")
             ViewCompat.setOnApplyWindowInsetsListener(host) { _, insets ->
-                island.insetTopPx = insets.systemWindowInsetTop
-                island.insetBottomPx = insets.systemWindowInsetBottom
+                island.updateInsets(insets.systemWindowInsetTop, insets.systemWindowInsetBottom)
                 insets
             }
 
@@ -70,6 +69,7 @@ object DynamicIslandManager {
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
             )
+            ViewCompat.requestApplyInsets(host)
             activeIslandView = island
         } else {
             activeIslandView = host.getChildAt(0) as? DynamicIslandView

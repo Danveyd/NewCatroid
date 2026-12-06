@@ -336,10 +336,9 @@ class ProjectOptionsFragment : Fragment() {
                 this.text = text
                 isClickable = false
                 isCheckable = false
-                setChipBackgroundColorResource(R.color.button_background)
-                setTextColor(context.resources.getColor(R.color.solid_white))
-                setChipStrokeColorResource(R.color.accent)
-                chipStrokeWidth = resources.displayMetrics.density * 1f
+                setChipBackgroundColorResource(R.color.nc_accent_container)
+                setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.nc_accent))
+                chipStrokeWidth = 0f
             }
             cgDetectedPermissions.addView(chip)
         }

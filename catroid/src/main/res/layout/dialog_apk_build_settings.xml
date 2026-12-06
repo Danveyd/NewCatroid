@@ -63,7 +63,7 @@
             app:layout_constraintBottom_toTopOf="@id/buttonDivider"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHeight_default="wrap"
-            app:layout_constraintHeight_max="400dp"
+            app:layout_constraintHeight_max="540dp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/stepProgressIndicator">
 
@@ -85,7 +85,7 @@
                         style="@style/Widget.NewCatroid.Input.Dialog"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/nc_space_m"
+                        android:layout_marginBottom="@dimen/nc_space_s"
                         android:hint="@string/build_app_name">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -100,7 +100,7 @@
                         style="@style/Widget.NewCatroid.Input.Dialog"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/nc_space_m"
+                        android:layout_marginBottom="@dimen/nc_space_s"
                         android:hint="@string/build_package_name">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -113,7 +113,7 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/nc_space_m"
+                        android:layout_marginBottom="@dimen/nc_space_s"
                         android:baselineAligned="false"
                         android:orientation="horizontal">
 
@@ -156,7 +156,7 @@
                         style="@style/Widget.NewCatroid.Dropdown.Dialog"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/nc_space_l"
+                        android:layout_marginBottom="@dimen/nc_space_m"
                         android:hint="@string/build_template"
                         android:textColorHint="@color/nc_text_secondary"
                         app:boxBackgroundColor="@color/nc_bg"
@@ -289,8 +289,7 @@
                         app:cardBackgroundColor="@color/nc_bg"
                         app:cardCornerRadius="@dimen/nc_radius_m"
                         app:cardElevation="0dp"
-                        app:strokeColor="@color/nc_outline"
-                        app:strokeWidth="1dp">
+                        app:strokeWidth="0dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
