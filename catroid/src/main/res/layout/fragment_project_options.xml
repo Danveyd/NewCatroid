@@ -10,11 +10,14 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="90dp"
-        app:layout_constraintStart_toStartOf="parent"
+        android:paddingStart="@dimen/nc_space_l"
+        android:paddingTop="@dimen/nc_space_l"
+        android:paddingEnd="@dimen/nc_space_l"
+        android:paddingBottom="96dp"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent">
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
             android:id="@+id/project_options_layout"
@@ -22,481 +25,458 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <LinearLayout
+            <!-- Секция 1: Основная информация -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.NewCatroid.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
+                android:layout_marginBottom="@dimen/nc_space_l">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/project_options_name_layout"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/project_name_label"
-                    android:paddingEnd="@dimen/dialog_content_area_padding"
-                    android:paddingStart="@dimen/dialog_content_area_padding"
-                    android:paddingTop="@dimen/dialog_content_area_padding_top"
-                    app:errorEnabled="true"
-                    app:hintEnabled="true">
+                    android:orientation="vertical"
+                    android:padding="@dimen/nc_space_l">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/project_options_name"
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/project_options_name_layout"
+                        style="@style/Widget.NewCatroid.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:selectAllOnFocus="true" />
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
+                        android:layout_marginBottom="@dimen/nc_space_s"
+                        android:hint="@string/project_name_label"
+                        app:errorEnabled="true"
+                        app:hintEnabled="true">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/project_options_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:selectAllOnFocus="true"
+                            android:textColor="@color/nc_text_primary" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/project_options_description_layout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/project_options_description"
-                    android:paddingEnd="@dimen/dialog_content_area_padding"
-                    android:paddingStart="@dimen/dialog_content_area_padding"
-                    android:paddingTop="@dimen/dialog_content_area_padding_top"
-                    app:errorEnabled="true"
-                    app:hintEnabled="true"
-                    app:endIconMode="custom"
-                    app:endIconDrawable="@drawable/landscape_2_24px"
-                    app:endIconContentDescription="@string/insert_image">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/project_options_description"
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/project_options_description_layout"
+                        style="@style/Widget.NewCatroid.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="top"
-                        android:inputType="textMultiLine"
-                        android:minLines="4"
-                        android:selectAllOnFocus="true" />
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
+                        android:layout_marginBottom="@dimen/nc_space_s"
+                        android:hint="@string/project_options_description"
+                        app:endIconContentDescription="@string/insert_image"
+                        app:endIconDrawable="@drawable/landscape_2_24px"
+                        app:endIconMode="custom"
+                        app:endIconTint="@color/nc_accent"
+                        app:errorEnabled="true"
+                        app:hintEnabled="true">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/project_options_description"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="top"
+                            android:inputType="textMultiLine"
+                            android:minLines="3"
+                            android:selectAllOnFocus="true"
+                            android:textColor="@color/nc_text_primary" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/project_options_notes_and_credits_layout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/project_options_notes_and_credits"
-                    android:paddingEnd="@dimen/dialog_content_area_padding"
-                    android:paddingStart="@dimen/dialog_content_area_padding"
-                    android:paddingTop="@dimen/dialog_content_area_padding_top"
-                    app:errorEnabled="true"
-                    app:hintEnabled="true">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/project_options_notes_and_credits"
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/project_options_notes_and_credits_layout"
+                        style="@style/Widget.NewCatroid.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:selectAllOnFocus="true" />
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
+                        android:hint="@string/project_options_notes_and_credits"
+                        app:errorEnabled="true"
+                        app:hintEnabled="true">
 
-            <LinearLayout
-                android:id="@+id/tags"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/project_options_notes_and_credits"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:selectAllOnFocus="true"
+                            android:textColor="@color/nc_text_primary" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/dialog_content_area_padding"
-                    android:paddingEnd="@dimen/dialog_content_area_padding"
-                    android:paddingTop="@dimen/dialog_content_area_padding_top"
-                    android:hint="@string/project_options_tags" />
-
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/chip_group_tags"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/dialog_content_area_padding_input"
-                    android:paddingStart="@dimen/dialog_content_area_padding"
-                    android:paddingEnd="@dimen/dialog_content_area_padding"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
-
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/project_options_aspect_ratio"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:textColor="#B2FFFFFF"
-                    android:text="@string/project_options_aspect_ratio"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
-
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/project_options_custom_resolution"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="false"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:textColor="#B2FFFFFF"
-                    android:text="@string/project_options_custom_resolution"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
-
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/project_options_disable_scientific_notation"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="false"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:textColor="#B2FFFFFF"
-                    android:text="@string/project_options_disable_scientific_notation"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/project_options_physics_width_layout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/project_physics_width"
-                    android:paddingEnd="@dimen/dialog_content_area_padding"
-                    android:paddingStart="@dimen/dialog_content_area_padding"
-                    android:paddingTop="@dimen/dialog_content_area_padding_top"
-                    app:errorEnabled="true"
-                    app:hintEnabled="true">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/project_options_physics_width"
+                    <LinearLayout
+                        android:id="@+id/tags"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:selectAllOnFocus="true" />
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
+                        android:layout_marginTop="@dimen/nc_space_s"
+                        android:orientation="vertical">
 
-            <LinearLayout
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="@dimen/nc_space_xs"
+                            android:hint="@string/project_options_tags"
+                            android:textColor="@color/nc_text_secondary"
+                            android:textColorHint="@color/nc_text_secondary"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chip_group_tags"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Секция 2: Экран и физика -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.NewCatroid.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
+                android:layout_marginBottom="@dimen/nc_space_l">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/project_options_physics_height_layout"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/project_physics_height"
-                    android:paddingEnd="@dimen/dialog_content_area_padding"
-                    android:paddingStart="@dimen/dialog_content_area_padding"
-                    android:paddingTop="@dimen/dialog_content_area_padding_top"
-                    app:errorEnabled="true"
-                    app:hintEnabled="true">
+                    android:orientation="vertical"
+                    android:padding="@dimen/nc_space_l">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/project_options_physics_height"
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/project_options_aspect_ratio"
+                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:selectAllOnFocus="true" />
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
+                        android:checked="true"
+                        android:minHeight="48dp"
+                        android:text="@string/project_options_aspect_ratio" />
 
-            <LinearLayout
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="@dimen/nc_space_xs"
+                        android:background="@color/nc_outline" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/project_options_custom_resolution"
+                        style="@style/Widget.NewCatroid.Switch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="false"
+                        android:minHeight="48dp"
+                        android:text="@string/project_options_custom_resolution" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="@dimen/nc_space_xs"
+                        android:background="@color/nc_outline" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/project_options_disable_scientific_notation"
+                        style="@style/Widget.NewCatroid.Switch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="false"
+                        android:minHeight="48dp"
+                        android:text="@string/project_options_disable_scientific_notation" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/nc_space_m"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/project_options_physics_width_layout"
+                            style="@style/Widget.NewCatroid.Input"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/nc_space_s"
+                            android:layout_weight="1"
+                            android:hint="@string/project_physics_width"
+                            app:errorEnabled="true"
+                            app:hintEnabled="true">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/project_options_physics_width"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:selectAllOnFocus="true"
+                                android:textColor="@color/nc_text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/project_options_physics_height_layout"
+                            style="@style/Widget.NewCatroid.Input"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/nc_space_s"
+                            android:layout_weight="1"
+                            android:hint="@string/project_physics_height"
+                            app:errorEnabled="true"
+                            app:hintEnabled="true">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/project_options_physics_height"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:selectAllOnFocus="true"
+                                android:textColor="@color/nc_text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Секция 3: Действия с проектом (порядок сохранён для мышечной памяти) -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.NewCatroid.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
+                android:layout_marginBottom="@dimen/nc_space_l">
 
-                <TextView
-                    android:id="@+id/project_options_upload"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:text="@string/community_publish_btn" />
-            </LinearLayout>
+                    android:orientation="vertical">
 
-            <LinearLayout
+                    <TextView
+                        android:id="@+id/project_options_upload"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/community_publish_btn"
+                        android:textColor="@color/nc_accent"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/nc_space_l"
+                        android:background="@color/nc_outline" />
+
+                    <TextView
+                        android:id="@+id/project_options_save_external"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/save_to_external_storage_button"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/nc_space_l"
+                        android:background="@color/nc_outline" />
+
+                    <TextView
+                        android:id="@+id/project_options_clear_vars"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/clear_vars_button"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/nc_space_l"
+                        android:background="@color/nc_outline" />
+
+                    <TextView
+                        android:id="@+id/project_options_change_icon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/change_icon_button"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/nc_space_l"
+                        android:background="@color/nc_outline" />
+
+                    <TextView
+                        android:id="@+id/project_options_change_orientation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/change_orientation_button"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/nc_space_l"
+                        android:background="@color/nc_outline" />
+
+                    <TextView
+                        android:id="@+id/project_options_rebuild_cache"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/rebuild_cache_button"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/nc_space_l"
+                        android:background="@color/nc_outline" />
+
+                    <TextView
+                        android:id="@+id/project_options_more_details"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/project_options_more_details"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/project_options_bake"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/project_options_bake_project"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp"
+                        android:visibility="gone" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/nc_space_l"
+                        android:background="@color/nc_outline" />
+
+                    <TextView
+                        android:id="@+id/p
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginHorizontal="@dimen/nc_space_l"
+                        android:background="@color/nc_outline" />
+
+                    <TextView
+                        android:id="@+id/project_options_extensions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/project_options_extensions"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Секция 4: GitHub -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.NewCatroid.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
+                android:layout_marginBottom="@dimen/nc_space_xl">
 
-                <TextView
-                    android:id="@+id/project_options_save_external"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:text="@string/save_to_external_storage_button" />
-            </LinearLayout>
+                    android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
+                    <TextView
+                        style="@style/TextAppearance.NewCatroid.SectionHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="@dimen/nc_space_l"
+                        android:paddingTop="@dimen/nc_space_l"
+                        android:paddingEnd="@dimen/nc_space_l"
+                        android:paddingBottom="@dimen/nc_space_s"
+                        android:text="@string/github_integration" />
 
-                <TextView
-                    android:id="@+id/project_options_clear_vars"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:text="@string/clear_vars_button" />
-            </LinearLayout>
+                    <TextView
+                        android:id="@+id/git_connect_button"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/git_connect"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
+                    <TextView
+                        android:id="@+id/git_publish_button"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/git_publish_changes"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp"
+                        android:visibility="gone" />
 
-                <TextView
-                    android:id="@+id/project_options_change_icon"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:text="@string/change_icon_button" />
-            </LinearLayout>
+                    <TextView
+                        android:id="@+id/git_update_button"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="@dimen/nc_space_l"
+                        android:paddingVertical="@dimen/nc_space_l"
+                        android:text="@string/git_update_project"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="15sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
-
-                <TextView
-                    android:id="@+id/project_options_change_orientation"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:text="@string/change_orientation_button" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
-
-                <TextView
-                    android:id="@+id/project_options_rebuild_cache"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:text="@string/rebuild_cache_button" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
-
-                <TextView
-                    android:id="@+id/project_options_more_details"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:text="@string/project_options_more_details" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/project_options_bake"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:text="@string/project_options_bake_project" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
-
-                <TextView
-                    android:id="@+id/project_options_build_apk"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:text="@string/build_apk" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:showDividers="end">
-
-                <TextView
-                    android:id="@+id/project_options_extensions"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:text="@string/project_options_extensions" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:divider="@drawable/divider"
-                android:orientation="vertical"
-                android:paddingTop="8dp"
-                android:showDividers="middle|end">
-
-                <TextView
-                    style="@style/TextAppearance.AppCompat.Subhead"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingBottom="8dp"
-                    android:text="@string/github_integration" />
-
-                <TextView
-                    android:id="@+id/git_connect_button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:text="@string/git_connect" />
-
-                <TextView
-                    android:id="@+id/git_publish_button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:text="@string/git_publish_changes"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/git_update_button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/button_background_selector_dark"
-                    android:paddingStart="@dimen/material_design_spacing_x_large"
-                    android:paddingTop="@dimen/material_design_spacing_x_large"
-                    android:paddingEnd="@dimen/material_design_spacing_x_large"
-                    android:paddingBottom="@dimen/material_design_spacing_x_large"
-                    android:text="@string/git_update_project"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/project_options_delete"
-                android:layout_width="220dp"
+                style="@style/Widget.NewCatroid.Button.Danger"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginBottom="@dimen/material_design_spacing_x_large"
-                android:layout_marginTop="@dimen/material_design_spacing_x_large"
-                android:backgroundTint="@color/red"
-                android:text="@string/project_options_delete_project"
-                android:textAllCaps="true" />
+                android:layout_marginBottom="@dimen/nc_space_l"
+                android:text="@string/project_options_delete_project" />
 
         </LinearLayout>
     </ScrollView>
@@ -505,80 +485,36 @@
         android:id="@+id/publishProgressPill"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_margin="16dp"
         android:visibility="gone"
-        app:cardBackgroundColor="@color/surface_card"
-        app:cardCornerRadius="32dp"
-        app:cardElevation="12dp"
-        app:strokeColor="@color/accent"
-        app:strokeWidth="1.5dp"
-        app:layout_constraintWidth_percent="0.95"
-        app:layout_constraintWidth_max="450dp"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent">
+        app:layout_constraintStart_toStartOf="parent">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="12dp">
+            android:orientation="horizontal">
 
             <ProgressBar
                 android:id="@+id/publishProgressBar"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:indeterminate="true"
-                android:progressTint="@color/accent"
-                android:indeterminateTint="@color/accent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
+                android:layout_width="24dp"
+                android:layout_height="24dp" />
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginStart="12dp"
-                android:layout_marginEnd="12dp"
-                app:layout_constraintStart_toEndOf="@id/publishProgressBar"
-                app:layout_constraintEnd_toStartOf="@id/btnDismissPublishNotification"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent">
+            <TextView
+                android:id="@+id/tvPublishProgressTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
 
-                <TextView
-                    android:id="@+id/tvPublishProgressTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/project_options_publishing"
-                    android:textColor="@color/view_holder_item_title"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvPublishProgressStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/please_wait"
-                    android:textColor="@color/solid_white"
-                    android:textSize="12sp"
-                    android:ellipsize="end"
-                    android:maxLines="1" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/tvPublishProgressStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
 
             <ImageButton
                 android:id="@+id/btnDismissPublishNotification"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:visibility="gone"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_menu_close_clear_cancel"
-                app:tint="@color/solid_white"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
+                android:layout_width="24dp"
+                android:layout_height="24dp" />
+        </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

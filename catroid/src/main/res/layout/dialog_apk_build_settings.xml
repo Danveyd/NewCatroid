@@ -4,70 +4,75 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="16dp"
-    app:strokeColor="@color/accent"
-    app:strokeWidth="1.5dp"
-    app:cardBackgroundColor="@color/surface_card">
+    app:cardBackgroundColor="@color/nc_surface"
+    app:cardCornerRadius="@dimen/nc_radius_l"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/nc_outline"
+    app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="16dp">
+        android:padding="@dimen/nc_space_l">
 
         <TextView
             android:id="@+id/tvDialogTitle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="@string/apk_builder_title"
-            android:textColor="@color/solid_white"
+            android:textColor="@color/nc_text_primary"
             android:textSize="20sp"
             android:textStyle="bold"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
             android:id="@+id/tvStepSubtitle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:textColor="@color/accent"
-            android:textSize="14sp"
-            android:layout_marginTop="4dp"
-            app:layout_constraintTop_toBottomOf="@id/tvDialogTitle"
-            app:layout_constraintStart_toStartOf="parent" />
+            android:layout_marginTop="@dimen/nc_space_xs"
+            android:textColor="@color/nc_accent"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tvDialogTitle" />
 
         <ProgressBar
             android:id="@+id/stepProgressIndicator"
             style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="6dp"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="@dimen/nc_space_m"
             android:max="100"
             android:progress="25"
-            android:progressTint="@color/accent"
-            android:progressBackgroundTint="#22A8DFF4"
-            app:layout_constraintTop_toBottomOf="@id/tvStepSubtitle"
+            android:progressBackgroundTint="@color/nc_outline"
+            android:progressTint="@color/nc_accent"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
+            app:layout_constraintTop_toBottomOf="@id/tvStepSubtitle" />
 
         <androidx.core.widget.NestedScrollView
             android:id="@+id/nestedScrollView"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="0dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="16dp"
-            app:layout_constraintHeight_default="wrap"
-            app:layout_constraintHeight_max="380dp"
-            app:layout_constraintTop_toBottomOf="@id/stepProgressIndicator"
+            android:layout_marginTop="@dimen/nc_space_l"
+            android:layout_marginBottom="@dimen/nc_space_l"
+            android:fillViewport="true"
             app:layout_constraintBottom_toTopOf="@id/buttonDivider"
-            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            android:fillViewport="true">
+            app:layout_constraintHeight_default="wrap"
+            app:layout_constraintHeight_max="400dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/stepProgressIndicator">
 
             <FrameLayout
                 android:id="@+id/stepsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
+                <!-- ШАГ 1 -->
                 <LinearLayout
                     android:id="@+id/step1Container"
                     android:layout_width="match_parent"
@@ -77,68 +82,72 @@
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilAppName"
-                        style="@style/Widget.NewCatroid.TextInputLayout"
+                        style="@style/Widget.NewCatroid.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp"
+                        android:layout_marginBottom="@dimen/nc_space_m"
                         android:hint="@string/build_app_name">
+
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etBuildAppName"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white" />
+                            android:textColor="@color/nc_text_primary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilPackageName"
-                        style="@style/Widget.NewCatroid.TextInputLayout"
+                        style="@style/Widget.NewCatroid.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp"
+                        android:layout_marginBottom="@dimen/nc_space_m"
                         android:hint="@string/build_package_name">
+
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etBuildPackageName"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white" />
+                            android:textColor="@color/nc_text_primary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:layout_marginBottom="@dimen/nc_space_m"
                         android:baselineAligned="false"
-                        android:layout_marginBottom="12dp">
+                        android:orientation="horizontal">
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:id="@+id/tilVersionName"
-                            style="@style/Widget.NewCatroid.TextInputLayout"
+                            style="@style/Widget.NewCatroid.Input"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/nc_space_s"
                             android:layout_weight="1"
-                            android:layout_marginEnd="6dp"
                             android:hint="@string/build_version_name">
+
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etBuildVersionName"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/solid_white" />
+                                android:textColor="@color/nc_text_primary" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
                             android:id="@+id/tilVersionCode"
-                            style="@style/Widget.NewCatroid.TextInputLayout"
+                            style="@style/Widget.NewCatroid.Input"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/nc_space_s"
                             android:layout_weight="1"
-                            android:layout_marginStart="6dp"
                             android:hint="@string/build_version_code">
+
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etBuildVersionCode"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="number"
-                                android:textColor="@color/solid_white" />
+                                android:textColor="@color/nc_text_primary" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
@@ -147,67 +156,105 @@
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="16dp"
-                        app:boxStrokeColor="@color/accent"
-                        app:hintTextColor="@color/accent"
-                        android:hint="@string/build_template">
+                        android:layout_marginBottom="@dimen/nc_space_l"
+                        android:hint="@string/build_template"
+                        android:textColorHint="@color/nc_text_secondary"
+                        app:boxBackgroundColor="@color/nc_bg"
+                        app:boxCornerRadiusBottomEnd="@dimen/nc_radius_s"
+                        app:boxCornerRadiusBottomStart="@dimen/nc_radius_s"
+                        app:boxCornerRadiusTopEnd="@dimen/nc_radius_s"
+                        app:boxCornerRadiusTopStart="@dimen/nc_radius_s"
+                        app:boxStrokeColor="@color/nc_accent"
+                        app:endIconTint="@color/nc_accent"
+                        app:hintTextColor="@color/nc_accent">
+
                         <AutoCompleteTextView
                             android:id="@+id/etBuildTemplate"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="none"
-                            android:textColor="@color/solid_white" />
+                            android:textColor="@color/nc_text_primary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <TextView
+                        style="@style/TextAppearance.NewCatroid.SectionHeader"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/accent"
-                        android:text="@string/build_orientation"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="8dp" />
+                        android:layout_marginBottom="@dimen/nc_space_s"
+                        android:text="@string/build_orientation" />
 
                     <com.google.android.material.button.MaterialButtonToggleGroup
                         android:id="@+id/toggleGroupOrientation"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="4dp"
-                        app:singleSelection="true"
-                        app:checkedButton="@+id/btnPortrait">
+                        android:layout_marginBottom="@dimen/nc_space_xs"
+                        app:checkedButton="@+id/btnPortrait"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnPortrait"
                             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="44dp"
                             android:layout_weight="1"
-                            android:textColor="@color/solid_white"
-                            app:strokeColor="@color/accent"
-                            android:text="@string/orientation_portrait" />
+                            android:autoSizeMaxTextSize="13sp"
+                            android:autoSizeMinTextSize="9sp"
+                            android:autoSizeTextType="uniform"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:maxLines="1"
+                            android:paddingStart="6dp"
+                            android:paddingEnd="6dp"
+                            android:text="@string/orientation_portrait"
+                            android:textAllCaps="false"
+                            android:textColor="@color/nc_text_primary"
+                            app:cornerRadius="@dimen/nc_radius_s"
+                            app:strokeColor="@color/nc_outline" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnLandscape"
                             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="44dp"
                             android:layout_weight="1"
-                            android:textColor="@color/solid_white"
-                            app:strokeColor="@color/accent"
-                            android:text="@string/orientation_landscape" />
+                            android:autoSizeMaxTextSize="13sp"
+                            android:autoSizeMinTextSize="9sp"
+                            android:autoSizeTextType="uniform"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:maxLines="1"
+                            android:paddingStart="6dp"
+                            android:paddingEnd="6dp"
+                            android:text="@string/orientation_landscape"
+                            android:textAllCaps="false"
+                            android:textColor="@color/nc_text_primary"
+                            app:cornerRadius="@dimen/nc_radius_s"
+                            app:strokeColor="@color/nc_outline" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSensor"
                             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="44dp"
                             android:layout_weight="1"
-                            android:textColor="@color/solid_white"
-                            app:strokeColor="@color/accent"
-                            android:text="@string/orientation_sensor" />
+                            android:autoSizeMaxTextSize="13sp"
+                            android:autoSizeMinTextSize="9sp"
+                            android:autoSizeTextType="uniform"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:maxLines="1"
+                            android:paddingStart="6dp"
+                            android:paddingEnd="6dp"
+                            android:text="@string/orientation_sensor"
+                            android:textAllCaps="false"
+                            android:textColor="@color/nc_text_primary"
+                            app:cornerRadius="@dimen/nc_radius_s"
+                            app:strokeColor="@color/nc_outline" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
-
                 </LinearLayout>
 
+                <!-- ШАГ 2 -->
                 <LinearLayout
                     android:id="@+id/step2Container"
                     android:layout_width="match_parent"
@@ -216,82 +263,88 @@
                     android:visibility="gone">
 
                     <TextView
+                        style="@style/TextAppearance.NewCatroid.SectionHeader"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/accent"
-                        android:text="@string/build_modules_title"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="8dp" />
+                        android:layout_marginBottom="@dimen/nc_space_s"
+                        android:text="@string/build_modules_title" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchPython"
+                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/solid_white"
+                        android:minHeight="44dp"
                         android:text="@string/lib_python_engine" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchQemu"
+                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/solid_white"
+                        android:minHeight="44dp"
                         android:text="@string/lib_qemu_vm" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchCompiler"
+                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/solid_white"
+                        android:minHeight="44dp"
                         android:text="@string/lib_compiler" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchMkit"
+                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/solid_white"
+                        android:minHeight="44dp"
                         android:text="@string/lib_ml_kit" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchOnnx"
+                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/solid_white"
+                        android:minHeight="44dp"
                         android:text="@string/lib_onnx" />
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchMnn"
+                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="16dp"
-                        android:textColor="@color/solid_white"
+                        android:layout_marginBottom="@dimen/nc_space_l"
+                        android:minHeight="44dp"
                         android:text="@string/lib_mnn" />
 
                     <TextView
+                        style="@style/TextAppearance.NewCatroid.SectionHeader"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/accent"
-                        android:text="@string/build_cpu_archs"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="8dp" />
+                        android:layout_marginBottom="@dimen/nc_space_s"
+                        android:text="@string/build_cpu_archs" />
 
-                    <CheckBox
+                    <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/cbArm64"
+                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:checked="true"
-                        android:textColor="@color/solid_white"
+                        android:minHeight="44dp"
                         android:text="@string/arch_arm64" />
 
-                    <CheckBox
+                    <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/cbArmv7"
+                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:checked="true"
-                        android:textColor="@color/solid_white"
+                        android:minHeight="44dp"
                         android:text="@string/arch_armv7" />
-
                 </LinearLayout>
 
+                <!-- ШАГ 3 -->
                 <LinearLayout
                     android:id="@+id/step3Container"
                     android:layout_width="match_parent"
@@ -300,49 +353,51 @@
                     android:visibility="gone">
 
                     <TextView
+                        style="@style/TextAppearance.NewCatroid.SectionHeader"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/accent"
-                        android:text="@string/build_permissions_title"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="8dp" />
+                        android:layout_marginBottom="@dimen/nc_space_s"
+                        android:text="@string/build_permissions_title" />
 
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp"
-                        app:strokeColor="@color/accent"
-                        app:strokeWidth="1dp"
-                        app:cardBackgroundColor="@color/button_background">
+                        android:layout_marginBottom="@dimen/nc_space_m"
+                        app:cardBackgroundColor="@color/nc_bg"
+                        app:cardCornerRadius="@dimen/nc_radius_m"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/nc_outline"
+                        app:strokeWidth="1dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="12dp">
+                            android:padding="@dimen/nc_space_m">
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/perm_auto_recommended"
-                                android:textColor="@color/accent"
-                                android:textStyle="bold"
-                                android:textSize="13sp" />
+                                android:textColor="@color/nc_accent"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
 
                             <com.google.android.material.chip.ChipGroup
                                 android:id="@+id/cgDetectedPermissions"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp" />
+                                android:layout_marginTop="@dimen/nc_space_s" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchCustomizePermissions"
+                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/solid_white"
-                        android:layout_marginBottom="4dp"
+                        android:layout_marginBottom="@dimen/nc_space_xs"
+                        android:minHeight="44dp"
                         android:text="@string/perm_customize_manually" />
 
                     <LinearLayout
@@ -354,78 +409,77 @@
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchPermInternet"
+                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
                             android:text="@string/perm_internet" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchPermStorage"
+                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
                             android:text="@string/perm_storage" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchPermCamera"
+                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
                             android:text="@string/perm_camera" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchPermAudio"
+                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
                             android:text="@string/perm_audio" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchPermLocation"
+                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
                             android:text="@string/perm_location" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchPermBluetooth"
+                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
                             android:text="@string/perm_bluetooth" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchPermNfc"
+                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
                             android:text="@string/perm_nfc" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchPermVibrate"
+                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
                             android:text="@string/perm_vibrate" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchPermOverlay"
+                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
                             android:text="@string/perm_overlay" />
 
                         <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/switchPermBackground"
+                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
                             android:text="@string/perm_background" />
-
                     </LinearLayout>
-
                 </LinearLayout>
 
+                <!-- ШАГ 4 -->
                 <LinearLayout
                     android:id="@+id/step4Container"
                     android:layout_width="match_parent"
@@ -434,172 +488,182 @@
                     android:visibility="gone">
 
                     <TextView
+                        style="@style/TextAppearance.NewCatroid.SectionHeader"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/accent"
-                        android:text="@string/build_signature_title"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="8dp" />
+                        android:layout_marginBottom="@dimen/nc_space_s"
+                        android:text="@string/build_signature_title" />
 
                     <RadioGroup
                         android:id="@+id/rgKeystore"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp">
+                        android:layout_marginBottom="@dimen/nc_space_m">
 
                         <RadioButton
                             android:id="@+id/rbAutoDebug"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:buttonTint="@color/nc_accent"
                             android:checked="true"
-                            android:textColor="@color/solid_white"
-                            android:text="@string/build_auto_debug" />
+                            android:minHeight="44dp"
+                            android:text="@string/build_auto_debug"
+                            android:textColor="@color/nc_text_primary" />
 
                         <RadioButton
                             android:id="@+id/rbGenerateNew"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
-                            android:text="@string/build_generate_new_title" />
+                            android:buttonTint="@color/nc_accent"
+                            android:minHeight="44dp"
+                            android:text="@string/build_generate_new_title"
+                            android:textColor="@color/nc_text_primary" />
 
                         <RadioButton
                             android:id="@+id/rbCustomKeystore"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
-                            android:text="@string/build_custom_keystore" />
+                            android:buttonTint="@color/nc_accent"
+                            android:minHeight="44dp"
+                            android:text="@string/build_custom_keystore"
+                            android:textColor="@color/nc_text_primary" />
                     </RadioGroup>
 
                     <LinearLayout
                         android:id="@+id/llGenerateKeystoreFields"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/nc_space_s"
                         android:orientation="vertical"
-                        android:layout_marginBottom="8dp"
                         android:visibility="gone">
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.NewCatroid.TextInputLayout"
+                            style="@style/Widget.NewCatroid.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginBottom="8dp"
+                            android:layout_marginBottom="@dimen/nc_space_s"
                             android:hint="@string/build_gen_alias">
+
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etGenAlias"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/solid_white" />
+                                android:textColor="@color/nc_text_primary" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.NewCatroid.TextInputLayout"
+                            style="@style/Widget.NewCatroid.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginBottom="8dp"
+                            android:layout_marginBottom="@dimen/nc_space_s"
                             android:hint="@string/build_gen_pass">
+
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etGenPass"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="textPassword"
-                                android:textColor="@color/solid_white" />
+                                android:textColor="@color/nc_text_primary" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.NewCatroid.TextInputLayout"
+                            style="@style/Widget.NewCatroid.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginBottom="12dp"
+                            android:layout_marginBottom="@dimen/nc_space_m"
                             android:hint="@string/build_gen_owner">
+
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etGenOwner"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/solid_white" />
+                                android:textColor="@color/nc_text_primary" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnGenerateAndExportKeystore"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            style="@style/Widget.NewCatroid.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            app:strokeColor="@color/accent"
-                            android:textColor="@color/accent"
-                            android:text="@string/build_btn_generate_save" />
+                            android:text="@string/build_btn_generate_save"
+                            android:textColor="@color/nc_accent" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/llCustomKeystoreFields"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/nc_space_s"
                         android:orientation="vertical"
-                        android:layout_marginBottom="8dp"
                         android:visibility="gone">
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSelectKeystore"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            style="@style/Widget.NewCatroid.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            app:strokeColor="@color/accent"
-                            android:textColor="@color/accent"
-                            android:layout_marginBottom="8dp"
-                            android:text="@string/build_select_keystore" />
+                            android:layout_marginBottom="@dimen/nc_space_s"
+                            android:text="@string/build_select_keystore"
+                            android:textColor="@color/nc_accent" />
 
                         <TextView
                             android:id="@+id/tvSelectedKeystorePath"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginBottom="12dp"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
-                            android:text="@string/no_file_selected" />
+                            android:layout_marginBottom="@dimen/nc_space_m"
+                            android:text="@string/no_file_selected"
+                            android:textColor="@color/nc_text_secondary"
+                            android:textSize="12sp" />
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.NewCatroid.TextInputLayout"
+                            style="@style/Widget.NewCatroid.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginBottom="8dp"
+                            android:layout_marginBottom="@dimen/nc_space_s"
                             android:hint="@string/build_key_alias">
+
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etKeystoreAlias"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/solid_white" />
+                                android:textColor="@color/nc_text_primary" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.NewCatroid.TextInputLayout"
+                            style="@style/Widget.NewCatroid.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="@string/build_key_pass">
+
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etKeystorePass"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="textPassword"
-                                android:textColor="@color/solid_white" />
+                                android:textColor="@color/nc_text_primary" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
-
                 </LinearLayout>
-
             </FrameLayout>
         </androidx.core.widget.NestedScrollView>
 
         <View
             android:id="@+id/buttonDivider"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="1dp"
-            android:background="@color/separator"
-            android:layout_marginBottom="12dp"
-            app:layout_constraintBottom_toTopOf="@id/navigationContainer" />
+            android:layout_marginBottom="@dimen/nc_space_m"
+            android:background="@color/nc_outline"
+            app:layout_constraintBottom_toTopOf="@id/navigationContainer"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/navigationContainer"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:layout_constraintBottom_toBottomOf="parent">
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCancel"
@@ -607,37 +671,38 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/cancel"
-                android:textColor="@color/text_secondary"
+                android:textAllCaps="false"
+                android:textColor="@color/nc_text_secondary"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
+                app:layout_constraintTop_toTopOf="parent" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBack"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/nc_space_s"
                 android:text="@string/btn_back"
-                android:textColor="@color/accent"
+                android:textAllCaps="false"
+                android:textColor="@color/nc_accent"
                 android:visibility="invisible"
-                app:layout_constraintEnd_toStartOf="@id/btnNext"
-                app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent"
-                android:layout_marginEnd="8dp" />
+                app:layout_constraintEnd_toStartOf="@id/btnNext"
+                app:layout_constraintTop_toTopOf="parent" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnNext"
-                style="@style/Widget.MaterialComponents.Button"
+                style="@style/Widget.NewCatroid.Button.Primary"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
+                android:minHeight="44dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
                 android:text="@string/btn_next"
-                app:backgroundTint="@color/accent"
-                android:textColor="@color/app_background_dark"
-                app:rippleColor="@color/solid_white"
+                app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent" />
-
+                app:layout_constraintTop_toTopOf="parent" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

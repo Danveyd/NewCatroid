@@ -129,7 +129,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     }
     private val tySpring = SpringAnimation(this, DynamicAnimation.TRANSLATION_Y, 0f).apply {
         spring.dampingRatio = 0.72f
-        spring.stiffness = SpringForce.STIFFNESS_MEDIUM_LOW
+        spring.stiffness = 400f
     }
     private val rotSpring = SpringAnimation(this, DynamicAnimation.ROTATION, 0f).apply {
         spring.dampingRatio = SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY
@@ -302,7 +302,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
 
             tySpring.cancel()
             tySpring.animateToFinalPosition(0f)
-            MotionKit.animateScale(this, 1f, SpringForce.STIFFNESS_MEDIUM_LOW, 0.68f)
+            MotionKit.animateScale(this, 1f, 400f, 0.68f)
             animate().alpha(1f).setDuration(180L).start()
 
             when (state.type) {
