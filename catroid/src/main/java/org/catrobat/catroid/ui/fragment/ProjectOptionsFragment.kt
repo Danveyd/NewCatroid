@@ -202,6 +202,13 @@ class ProjectOptionsFragment : Fragment() {
             showBuildDialog()
         }
 
+        if (org.catrobat.catroid.BuildConfig.DEBUG) {
+            buildApkBtn?.setOnLongClickListener {
+                DynamicIslandManager.runDebugMultiTaskDemo()
+                true
+            }
+        }
+
         hideBottomBar(requireActivity())
 
         org.catrobat.catroid.ui.design.MotionKit.applyExpressiveGroup(binding.groupSwitches)

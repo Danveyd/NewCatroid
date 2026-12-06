@@ -26,6 +26,7 @@ object DynamicIslandManager {
     private var completedInBatch = 0
     private var activeToast: IslandToast? = null
     private var toastDismissRunnable: Runnable? = null
+    private var savedMode: IslandMode = IslandMode.COMPACT_PILL
     private var savedDockCorner: DockCorner = DockCorner.BOTTOM_RIGHT
 
     @JvmStatic
@@ -33,8 +34,9 @@ object DynamicIslandManager {
         if (activity.isFinishing || activity.isDestroyed) return
         currentActivityRef = WeakReference(activity)
 
-        val contentRoot = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
-        var host = contentRoot.findViewById<FrameLayout>(R.id.nc_dynamic_island_host)
+        // Крепим к decorView (поверх Toolbar, Fragment-анимаций и с реальными systemBars инсетами)
+        val decorRoot = activity.window?.decorView as? ViewGroup ?: return
+        var host = decorRoot.findViewById<FrameLayout>(R.id.nc_dynamic_island_host)
 
         if (host == null) {
             host = FrameLayout(activity).apply {
@@ -47,6 +49,10 @@ object DynamicIslandManager {
                 onCancelAllRequested = { cancelAllCancellableTasks() }
                 onCancelTaskRequested = { id -> cancelTask(id) }
                 onDismissToastRequested = { clearToast() }
+                onUiStateChanged = { m, corner ->
+                    if (m != IslandMode.HIDDEN) savedMode = m
+                    savedDockCorner = corner
+                }
             }
             host.addView(
                 island,
@@ -56,13 +62,12 @@ object DynamicIslandManager {
                 )
             )
 
-            @Suppress("DEPRECATION")
-            ViewCompat.setOnApplyWindowInsetsListener(host) { _, insets ->
-                island.updateInsets(insets.systemWindowInsetTop, insets.systemWindowInsetBottom)
+            ViewCompat.setOnApplyWindowInsetsListener(host) { v, insets ->
+                applySystemInsetsToIsland(v, island)
                 insets
             }
 
-            contentRoot.addView(
+            decorRoot.addView(
                 host,
                 ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -70,21 +75,62 @@ object DynamicIslandManager {
                 )
             )
             ViewCompat.requestApplyInsets(host)
+            host.post { applySystemInsetsToIsland(host, island) }
             activeIslandView = island
         } else {
-            activeIslandView = host.getChildAt(0) as? DynamicIslandView
+            val island = host.getChildAt(0) as? DynamicIslandView
+            activeIslandView = island
+            if (island != null) {
+                host.bringToFront()
+                applySystemInsetsToIsland(host, island)
+            }
         }
 
-        pushSnapshot()
+        // Мгновенно восстанавливаем ровно тот же режим и угол без перелёта и перезапуска анимации
+        activeIslandView?.restorePersistedState(buildSnapshot(), savedMode, savedDockCorner)
     }
 
     @JvmStatic
     fun detach(activity: Activity) {
         if (currentActivityRef?.get() === activity) {
-            activeIslandView?.let { savedDockCorner = it.getCurrentDockCorner() }
+            activeIslandView?.let {
+                savedDockCorner = it.getCurrentDockCorner()
+                // Прячем у старой Activity, чтобы не двоилось во время переключения окон
+                it.visibility = android.view.View.GONE
+            }
             currentActivityRef = null
             activeIslandView = null
         }
+    }
+
+    private fun applySystemInsetsToIsland(host: android.view.View, island: DynamicIslandView) {
+        val rootInsets = host.rootWindowInsets ?: return
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            val bars = rootInsets.getInsets(
+                android.view.WindowInsets.Type.systemBars()
+                    or android.view.WindowInsets.Type.displayCutout()
+                    or android.view.WindowInsets.Type.ime()
+            )
+            island.updateInsets(bars.left, bars.top, bars.right, bars.bottom)
+        } else {
+            @Suppress("DEPRECATION")
+            island.updateInsets(
+                rootInsets.systemWindowInsetLeft,
+                rootInsets.systemWindowInsetTop,
+                rootInsets.systemWindowInsetRight,
+                rootInsets.systemWindowInsetBottom
+            )
+        }
+    }
+
+    private fun buildSnapshot(): IslandSnapshot = IslandSnapshot(
+        tasks = tasks.values.toList(),
+        activeToast = activeToast,
+        aggregateProgress = computeAggregateProgress()
+    )
+
+    private fun pushSnapshot() {
+        activeIslandView?.applySnapshot(buildSnapshot())
     }
 
     // ==================== MULTI-TASK API ====================
@@ -324,6 +370,66 @@ object DynamicIslandManager {
             block()
         } else {
             mainHandler.post(block)
+        }
+    }
+
+
+    @JvmStatic
+    fun runDebugMultiTaskDemo() {
+        runOnMain {
+            var p1 = 0
+            var p2 = 0
+            var cancelled1 = false
+            var cancelled2 = false
+            var cancelled3 = false
+
+            startTask("demo_1", "Скачивание шаблона", "APKTemplate_2.2.0.apk", 0) {
+                cancelled1 = true
+                showInfo("Шаблон отменён")
+            }
+
+            fun tick1() {
+                if (cancelled1) return
+                p1 += 4
+                if (p1 < 100) {
+                    updateTask("demo_1", p1)
+                    mainHandler.postDelayed({ tick1() }, 450L)
+                } else {
+                    completeTask("demo_1", "Шаблон загружен", "Готов к сборке")
+                }
+            }
+            mainHandler.postDelayed({ tick1() }, 450L)
+
+            // Через 2 сек добавляется вторая задача
+            mainHandler.postDelayed({
+                if (cancelled2) return@postDelayed
+                startTask("demo_2", "Импорт 3D-модели", "hero_rigged.glb", 0) {
+                    cancelled2 = true
+                    showInfo("Импорт отменён")
+                }
+                fun tick2() {
+                    if (cancelled2) return
+                    p2 += 6
+                    if (p2 < 100) {
+                        updateTask("demo_2", p2)
+                        mainHandler.postDelayed({ tick2() }, 500L)
+                    } else {
+                        completeTask("demo_2", "3D-модель импортирована")
+                    }
+                }
+                mainHandler.postDelayed({ tick2() }, 500L)
+            }, 2000L)
+
+            // Через 4 сек — третья (неопределённый прогресс)
+            mainHandler.postDelayed({
+                if (cancelled3) return@postDelayed
+                startTask("demo_3", "Компиляция шейдеров", "Обработка ассетов...", -1) {
+                    cancelled3 = true
+                }
+                mainHandler.postDelayed({
+                    if (!cancelled3) completeTask("demo_3", "Шейдеры готовы")
+                }, 7000L)
+            }, 4000L)
         }
     }
 }

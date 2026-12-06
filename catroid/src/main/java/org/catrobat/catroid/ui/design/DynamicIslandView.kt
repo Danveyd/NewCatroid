@@ -177,6 +177,11 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     var onCancelTaskRequested: ((String) -> Unit)? = null
     var onDismissToastRequested: (() -> Unit)? = null
 
+    private var insetLeftPx = 0
+    private var insetRightPx = 0
+    var onUiStateChanged: ((IslandMode, DockCorner) -> Unit)? = null
+
+
     // Inner views
     private val contentHost: FrameLayout
 
@@ -464,18 +469,56 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         }
     }
 
-    fun updateInsets(top: Int, bottom: Int) {
-        if (insetTopPx == top && insetBottomPx == bottom) return
+    fun updateInsets(left: Int, top: Int, right: Int, bottom: Int) {
+        if (insetLeftPx == left && insetTopPx == top && insetRightPx == right && insetBottomPx == bottom) return
+        insetLeftPx = left
         insetTopPx = top
+        insetRightPx = right
         insetBottomPx = bottom
         if (mode != IslandMode.HIDDEN && !isDragging && width > 0 && height > 0) {
             layoutAndMorphToMode(animate = false, enterFromBottom = false)
         }
     }
 
-    fun applySnapshot(newSnapshot: IslandSnapshot, preserveDockCorner: DockCorner? = null) {
-        if (preserveDockCorner != null) dockCorner = preserveDockCorner
+    private fun safeLeftX(): Float = insetLeftPx + dp(20f)
+    private fun safeRightX(): Float = (if (width > 0) width else resources.displayMetrics.widthPixels) - insetRightPx - dp(20f)
 
+    fun restorePersistedState(
+        newSnapshot: IslandSnapshot,
+        persistedMode: IslandMode,
+        persistedCorner: DockCorner
+    ) {
+        dockCorner = persistedCorner
+        snapshot = newSnapshot
+        if (newSnapshot.tasks.isEmpty() && newSnapshot.activeToast == null) {
+            mode = IslandMode.HIDDEN
+            visibility = View.GONE
+            return
+        }
+        if (newSnapshot.aggregateProgress in 0..100) {
+            displayedProgress = newSnapshot.aggregateProgress.toFloat()
+            progSpring.setStartValue(displayedProgress)
+        }
+        mode = if (persistedMode == IslandMode.HIDDEN) IslandMode.COMPACT_PILL else persistedMode
+        if (mode == IslandMode.EXPANDED_SINGLE && newSnapshot.tasks.size > 1) mode = IslandMode.EXPANDED_MULTI
+        if (mode == IslandMode.EXPANDED_MULTI && newSnapshot.tasks.size <= 1) {
+            mode = if (newSnapshot.tasks.size == 1) IslandMode.EXPANDED_SINGLE else IslandMode.COMPACT_PILL
+        }
+        visibility = View.VISIBLE
+        bindViewsForCurrentMode()
+        if (width > 0 && height > 0) {
+            layoutAndMorphToMode(animate = false, enterFromBottom = false)
+        } else {
+            post {
+                if (mode != IslandMode.HIDDEN && !isDragging) {
+                    layoutAndMorphToMode(animate = false, enterFromBottom = false)
+                }
+            }
+        }
+        invalidate()
+    }
+
+    fun applySnapshot(newSnapshot: IslandSnapshot) {
         val prevEmpty = snapshot.tasks.isEmpty() && snapshot.activeToast == null
         val hadToast = snapshot.activeToast != null
         val prevMode = mode
@@ -485,6 +528,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         if (isNowEmpty) {
             cancelAutoCollapse()
             hideAnimated()
+            onUiStateChanged?.invoke(IslandMode.HIDDEN, dockCorner)
             return
         }
 
@@ -494,7 +538,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             displayedProgress = 0f
         }
 
-        // Если пользователь сейчас тянет остров пальцем — обновляем только тексты, не трогаем позицию!
         if (isDragging) {
             bindViewsForCurrentMode()
             invalidate()
@@ -507,7 +550,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 IslandMode.COMPACT_PILL
             }
             newSnapshot.activeToast != null && (mode == IslandMode.EXPANDED_SINGLE || mode == IslandMode.EXPANDED_MULTI) -> {
-                // Тост поверх раскрытой карточки — плавно показываем компактный тост
                 IslandMode.COMPACT_PILL
             }
             newSnapshot.activeToast == null && hadToast && preExpandMode == IslandMode.DOCKED_ORB && mode == IslandMode.COMPACT_PILL -> {
@@ -523,8 +565,8 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         mode = nextMode
         visibility = View.VISIBLE
         bindViewsForCurrentMode()
+        onUiStateChanged?.invoke(mode, dockCorner)
 
-        // В режиме кружочка при обычных тиках % геометрия не меняется — просто перерисовываем!
         val modeChanged = prevMode != nextMode
         if (mode == IslandMode.DOCKED_ORB && !modeChanged && !enteringFromHidden) {
             invalidate()
@@ -569,6 +611,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         mode = newMode
         bindViewsForCurrentMode()
         layoutAndMorphToMode(animate = animate, enterFromBottom = false)
+        onUiStateChanged?.invoke(mode, dockCorner)
 
         if (mode == IslandMode.COMPACT_PILL && snapshot.activeToast == null && snapshot.tasks.isNotEmpty()) {
             scheduleAutoCollapse()
@@ -854,25 +897,26 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         )
     }
 
-    private fun safeTopY(): Float = insetTopPx + dp(68f) // ниже тулбара!
-    private fun safeBottomY(): Float = height.coerceAtLeast(resources.displayMetrics.heightPixels) - insetBottomPx - dp(24f)
+    private fun safeTopY(): Float = insetTopPx + dp(68f)
+    private fun safeBottomY(): Float = (if (height > 0) height else resources.displayMetrics.heightPixels) - insetBottomPx - dp(28f)
 
     private fun computeTargetMetrics(targetMode: IslandMode): FloatArray {
-        val screenW = width.coerceAtLeast(resources.displayMetrics.widthPixels)
-        val screenH = height.coerceAtLeast(resources.displayMetrics.heightPixels)
-        val marginH = dp(20f)
+        val leftX = safeLeftX()
+        val rightX = safeRightX()
+        val availW = (rightX - leftX).coerceAtLeast(dp(180f))
         val topY = safeTopY()
         val bottomY = safeBottomY()
+        val centerX = (leftX + rightX) / 2f
 
         return when (targetMode) {
             IslandMode.DOCKED_ORB -> {
                 val orbSize = dp(52f)
-                val cx = if (dockCorner.isLeft) marginH + orbSize / 2f else screenW - marginH - orbSize / 2f
+                val cx = if (dockCorner.isLeft) leftX + orbSize / 2f else rightX - orbSize / 2f
                 val cy = if (dockCorner.isTop) topY + orbSize / 2f else bottomY - orbSize / 2f
                 floatArrayOf(cx, cy, orbSize, orbSize, orbSize / 2f)
             }
             IslandMode.COMPACT_PILL -> {
-                val maxW = (screenW - dpInt(40f)).coerceAtMost(dpInt(360f))
+                val maxW = availW.toInt().coerceAtMost(dpInt(360f))
                 compactRow.measure(
                     MeasureSpec.makeMeasureSpec(maxW, MeasureSpec.AT_MOST),
                     MeasureSpec.makeMeasureSpec(dpInt(100f), MeasureSpec.AT_MOST)
@@ -881,28 +925,28 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 val h = max(dp(46f), compactRow.measuredHeight.toFloat())
                 val showAtTop = snapshot.activeToast != null && preExpandMode == IslandMode.DOCKED_ORB && dockCorner.isTop
                 val cx = if (showAtTop) {
-                    val cornerCx = if (dockCorner.isLeft) marginH + w / 2f else screenW - marginH - w / 2f
-                    cornerCx.coerceIn(marginH + w / 2f, screenW - marginH - w / 2f)
+                    val cornerCx = if (dockCorner.isLeft) leftX + w / 2f else rightX - w / 2f
+                    cornerCx.coerceIn(leftX + w / 2f, rightX - w / 2f)
                 } else {
-                    screenW / 2f
+                    centerX
                 }
                 val cy = if (showAtTop) topY + h / 2f else bottomY - h / 2f
                 floatArrayOf(cx, cy, w, h, h / 2f)
             }
             IslandMode.EXPANDED_SINGLE, IslandMode.EXPANDED_MULTI -> {
-                val cardW = (screenW - dpInt(40f)).coerceAtMost(dpInt(380f))
+                val cardW = availW.toInt().coerceAtMost(dpInt(380f))
                 val activeView = if (targetMode == IslandMode.EXPANDED_SINGLE) singleExpandedBox else multiExpandedBox
-                val maxCardH = (screenH * 0.46f).toInt().coerceAtMost(dpInt(360f))
+                val maxCardH = ((bottomY - topY) * 0.55f).toInt().coerceIn(dpInt(140f), dpInt(360f))
                 activeView.measure(
                     MeasureSpec.makeMeasureSpec(cardW, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(maxCardH, MeasureSpec.AT_MOST)
                 )
                 val h = activeView.measuredHeight.toFloat().coerceIn(dp(96f), maxCardH.toFloat())
                 val expandFromTop = preExpandMode == IslandMode.DOCKED_ORB && dockCorner.isTop
-                val cx = if (screenW > dp(560f) && preExpandMode == IslandMode.DOCKED_ORB) {
-                    if (dockCorner.isLeft) marginH + cardW / 2f else screenW - marginH - cardW / 2f
+                val cx = if (availW > dp(540f) && preExpandMode == IslandMode.DOCKED_ORB) {
+                    if (dockCorner.isLeft) leftX + cardW / 2f else rightX - cardW / 2f
                 } else {
-                    screenW / 2f
+                    centerX
                 }
                 val cy = if (expandFromTop) topY + h / 2f else bottomY - h / 2f
                 floatArrayOf(cx, cy, cardW.toFloat(), h, dp(26f))
@@ -1316,6 +1360,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                         } else {
                             pillRestoreZoneActive = false
                             dockCorner = pickNearestCorner(curCx + vx * 0.14f, curCy + vy * 0.14f)
+                            onUiStateChanged?.invoke(mode, dockCorner)
                             layoutAndMorphToMode(animate = true, enterFromBottom = false)
                         }
                     }
@@ -1339,10 +1384,34 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         if (mode == IslandMode.DOCKED_ORB) {
             val outX = if (dockCorner.isLeft) -dx else dx
             val outY = if (dockCorner.isTop) -dy else dy
-            val pushingCorner = outX > dp(4f) && outY > dp(4f)
-            return if (pushingCorner && canCancelAny()) DragIntent.ORB_CANCEL_CORNER else DragIntent.ORB_MOVE
+            // Тянем наружу к своему углу/краю (а не внутрь экрана)
+            val pushingOutX = outX > dp(6f) && outY > -dp(10f)
+            val pushingOutY = outY > dp(6f) && outX > -dp(10f)
+            return if ((pushingOutX || pushingOutY) && canCancelAny()) {
+                DragIntent.ORB_CANCEL_CORNER
+            } else {
+                DragIntent.ORB_MOVE
+            }
         }
         return DragIntent.NONE
+    }
+
+    private fun handleOrbCancelCorner(dx: Float, dy: Float) {
+        val outX = max(0f, if (dockCorner.isLeft) -dx else dx)
+        val outY = max(0f, if (dockCorner.isTop) -dy else dy)
+        val pushDist = hypot(outX, outY)
+
+        val dirX = if (dockCorner.isLeft) -1f else 1f
+        val dirY = if (dockCorner.isTop) -1f else 1f
+        val resistX = (tanh((outX / dp(48f)).toDouble()) * dp(20f)).toFloat() * dirX
+        val resistY = (tanh((outY / dp(48f)).toDouble()) * dp(20f)).toFloat() * dirY
+        curCx = dragStartCx + resistX
+        curCy = dragStartCy + resistY
+
+        val ratio = (pushDist / dp(44f)).coerceIn(0f, 1f)
+        cancelDragFraction = ratio
+        updateThresholdState(ratio >= 1f)
+        syncGeometry()
     }
 
     private fun handlePillCancelDown(dx: Float, dy: Float) {
@@ -1372,22 +1441,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         curCy = dragStartCy + max(-dp(18f), dy)
         tiltRotY = (tanh((dx / dp(110f)).toDouble()) * 14.0).toFloat()
         tiltRotX = -(tanh((dy / dp(95f)).toDouble()) * 12.0).toFloat()
-        syncGeometry()
-    }
-
-    private fun handleOrbCancelCorner(dx: Float, dy: Float) {
-        val outX = max(0f, if (dockCorner.isLeft) -dx else dx)
-        val outY = max(0f, if (dockCorner.isTop) -dy else dy)
-        val pushDist = hypot(outX, outY)
-
-        val resistX = (tanh((outX / dp(52f)).toDouble()) * dp(18f)).toFloat() * (if (dockCorner.isLeft) -1f else 1f)
-        val resistY = (tanh((outY / dp(52f)).toDouble()) * dp(18f)).toFloat() * (if (dockCorner.isTop) -1f else 1f)
-        curCx = dragStartCx + resistX
-        curCy = dragStartCy + resistY
-
-        val ratio = (pushDist / dp(38f)).coerceIn(0f, 1f)
-        cancelDragFraction = ratio
-        updateThresholdState(ratio >= 1f)
         syncGeometry()
     }
 
