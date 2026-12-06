@@ -75,19 +75,58 @@ jobs:
         env:
           NEW_PKG: ${{ github.event.inputs.package_name }}
           NEW_APP_NAME: ${{ github.event.inputs.app_name }}
+          FLAVOR: ${{ github.event.inputs.flavor }}
         run: |
-          if [ "$NEW_PKG" != "org.DanVexTeam.NewCatroid" ]; then
-            sed -i "s/applicationId \"org.DanVexTeam.NewCatroid\"/applicationId \"$NEW_PKG\"/g" catroid/build.gradle
-            find . -name "google-services*.json" -exec sed -i "s/\"org.DanVexTeam.NewCatroid\"/\"$NEW_PKG\"/g" {} +
-          fi
+          python3 - << 'EOF'
+          import os, re, glob, xml.sax.saxutils as saxutils
 
-          # Меняем название приложения во всех strings.xml и в build.gradle (если задано через resValue)
-          find catroid/src -type f -name "strings.xml" -exec sed -i "s|<string name=\"app_name\">[^<]*</string>|<string name=\"app_name\">$NEW_APP_NAME</string>|g" {} +
-          sed -i "s/resValue \"string\", \"app_name\", \"[^\"]*\"/resValue \"string\", \"app_name\", \"$NEW_APP_NAME\"/g" catroid/build.gradle
+          new_pkg = os.environ['NEW_PKG']
+          new_name = os.environ['NEW_APP_NAME']
+          flavor = os.environ['FLAVOR']
 
-          find catroid/src -type f -name "*.java" -exec sed -i 's/com.pdrogfer.mididroid/com.leff.midi/g' {} +
-          find catroid/src -type f -name "*.java" -exec sed -i 's/com.oliewa92.mididroid/com.leff.midi/g' {} +
-          echo "Пакет ($NEW_PKG), имя ($NEW_APP_NAME) и зависимости настроены"
+          with open('catroid/build.gradle', 'r', encoding='utf-8') as f:
+              gradle_txt = f.read()
+
+          groovy_name = new_name.replace('\\', '\\\\').replace('"', '\\"')
+
+          if flavor == 'danvex' and new_pkg != 'org.DanVexTeam.NewCatroid':
+              gradle_txt = gradle_txt.replace('applicationId "org.DanVexTeam.NewCatroid"', f'applicationId "{new_pkg}"')
+          elif flavor == 'apktemplate' and new_pkg != 'org.DanVexTeam.NewCatroidApkTemplate':
+              gradle_txt = gradle_txt.replace('applicationId "org.DanVexTeam.NewCatroidApkTemplate"', f'applicationId "{new_pkg}"')
+
+          gradle_txt = re.sub(r'(resValue\s+"string",\s+"app_name",\s+)"[^"]*"', lambda m: f'{m.group(1)}"{groovy_name}"', gradle_txt)
+          gradle_txt = re.sub(r'(appName\s*[:=]\s*)"[^"]*"', lambda m: f'{m.group(1)}"{groovy_name}"', gradle_txt)
+
+          with open('catroid/build.gradle', 'w', encoding='utf-8') as f:
+              f.write(gradle_txt)
+
+          
+          if flavor == 'danvex' and new_pkg != 'org.DanVexTeam.NewCatroid':
+              for path in glob.glob('**/google-services*.json', recursive=True):
+                  with open(path, 'r', encoding='utf-8') as f:
+                      txt = f.read()
+                  with open(path, 'w', encoding='utf-8') as f:
+                      f.write(txt.replace('"org.DanVexTeam.NewCatroid"', f'"{new_pkg}"'))
+
+          xml_name = saxutils.escape(new_name)
+          for path in glob.glob('catroid/src/**/strings.xml', recursive=True):
+              with open(path, 'r', encoding='utf-8') as f:
+                  txt = f.read()
+              new_txt = re.sub(r'(<string name="app_name">)[^<]*(</string>)', lambda m: f'{m.group(1)}{xml_name}{m.group(2)}', txt)
+              if new_txt != txt:
+                  with open(path, 'w', encoding='utf-8') as f:
+                      f.write(new_txt)
+
+          for path in glob.glob('catroid/src/**/*.java', recursive=True):
+              with open(path, 'r', encoding='utf-8') as f:
+                  txt = f.read()
+              new_txt = txt.replace('com.pdrogfer.mididroid', 'com.leff.midi').replace('com.oliewa92.mididroid', 'com.leff.midi')
+              if new_txt != txt:
+                  with open(path, 'w', encoding='utf-8') as f:
+                      f.write(new_txt)
+
+          print(f"Готово: flavor={flavor}, pkg={new_pkg}, name={new_name}")
+          EOF
 
       - name: Даем права на исполнение Gradle
         run: chmod +x ./gradlew
