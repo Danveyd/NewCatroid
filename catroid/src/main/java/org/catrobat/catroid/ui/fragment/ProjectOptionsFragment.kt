@@ -382,6 +382,7 @@ class ProjectOptionsFragment : Fragment() {
         )
 
         var availableTemplates = listOf<TemplateManager.TemplateRelease>()
+        var templateNames = listOf<String>()
         var selectedTemplateIndex = -1
 
         lifecycleScope.launch(Dispatchers.Main) {
@@ -391,7 +392,7 @@ class ProjectOptionsFragment : Fragment() {
                 if (availableTemplates.isEmpty()) {
                     ToastUtil.showError(context, getString(R.string.error_fetch_templates))
                 } else {
-                    val templateNames = availableTemplates.map { "${it.tagName} (${it.fileName})" }
+                    templateNames = availableTemplates.map { "${it.tagName} (${it.fileName})" }
 
                     val currentVersionName = try {
                         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.2.0"
@@ -733,8 +734,6 @@ class ProjectOptionsFragment : Fragment() {
         btnBack.applySpringTouch()
         btnCancel.applySpringTouch()
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog.show()
-
         dialog.show()
     }
 
