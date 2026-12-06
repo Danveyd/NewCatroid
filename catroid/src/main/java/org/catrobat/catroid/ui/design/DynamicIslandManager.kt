@@ -3,7 +3,6 @@ package org.catrobat.catroid.ui.design
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
@@ -15,17 +14,19 @@ import java.lang.ref.WeakReference
 
 object DynamicIslandManager {
 
-    /**
-     * Глобальный scope приложения для фоновых задач (сборка APK, публикация, импорт).
-     * Переживает выход из Fragment, чтобы загрузка не обрывалась и остров не зависал!
-     */
+    private const val DEFAULT_TASK_ID = "__default_task__"
+
     val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var currentActivityRef: WeakReference<Activity>? = null
     private var activeIslandView: DynamicIslandView? = null
-    private var activeState: IslandState? = null
-    private var autoDismissRunnable: Runnable? = null
+
+    private val tasks = LinkedHashMap<String, IslandTask>()
+    private var completedInBatch = 0
+    private var activeToast: IslandToast? = null
+    private var toastDismissRunnable: Runnable? = null
+    private var savedDockCorner: DockCorner = DockCorner.BOTTOM_RIGHT
 
     @JvmStatic
     fun attach(activity: Activity) {
@@ -42,31 +43,23 @@ object DynamicIslandManager {
                 clipToPadding = false
                 elevation = 24f * resources.displayMetrics.density
             }
-            val density = activity.resources.displayMetrics.density
-            val baseBottomMargin = (18f * density).toInt()
-
             val island = DynamicIslandView(activity).apply {
-                onDismissedBySwipe = {
-                    cancelAutoDismiss()
-                    activeState = null
-                }
+                onCancelAllRequested = { cancelAllCancellableTasks() }
+                onCancelTaskRequested = { id -> cancelTask(id) }
+                onDismissToastRequested = { clearToast() }
             }
-
-            val lp = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            ).apply {
-                bottomMargin = baseBottomMargin
-            }
-            host.addView(island, lp)
+            host.addView(
+                island,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
 
             @Suppress("DEPRECATION")
             ViewCompat.setOnApplyWindowInsetsListener(host) { _, insets ->
-                val navBottom = insets.systemWindowInsetBottom
-                val params = island.layoutParams as FrameLayout.LayoutParams
-                params.bottomMargin = baseBottomMargin + navBottom
-                island.layoutParams = params
+                island.insetTopPx = insets.systemWindowInsetTop
+                island.insetBottomPx = insets.systemWindowInsetBottom
                 insets
             }
 
@@ -82,23 +75,157 @@ object DynamicIslandManager {
             activeIslandView = host.getChildAt(0) as? DynamicIslandView
         }
 
-        activeState?.let { state ->
-            activeIslandView?.render(state, animateEntrance = false)
-        }
+        pushSnapshot()
     }
 
     @JvmStatic
     fun detach(activity: Activity) {
         if (currentActivityRef?.get() === activity) {
+            activeIslandView?.let { savedDockCorner = it.getCurrentDockCorner() }
             currentActivityRef = null
             activeIslandView = null
         }
     }
 
+    // ==================== MULTI-TASK API ====================
+
+    @JvmStatic
+    @JvmOverloads
+    fun startTask(
+        id: String,
+        title: String,
+        subtitle: String? = null,
+        progress: Int = -1,
+        cancelLabel: String = "Отменить",
+        onCancel: (() -> Unit)? = null
+    ) {
+        runOnMain {
+            if (tasks.isEmpty()) completedInBatch = 0
+            tasks[id] = IslandTask(
+                id = id,
+                type = IslandType.PROGRESS,
+                title = title,
+                subtitle = subtitle,
+                progress = progress,
+                cancellable = onCancel != null,
+                cancelLabel = cancelLabel,
+                onCancel = onCancel
+            )
+            pushSnapshot()
+        }
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun updateTask(
+        id: String,
+        progress: Int,
+        title: String? = null,
+        subtitle: String? = null
+    ) {
+        runOnMain {
+            val current = tasks[id] ?: return@runOnMain
+            tasks[id] = current.copy(
+                progress = progress,
+                title = title ?: current.title,
+                subtitle = subtitle ?: current.subtitle
+            )
+            pushSnapshot()
+        }
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun completeTask(
+        id: String,
+        title: String,
+        subtitle: String? = null,
+        durationMs: Long = 3200L,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null
+    ) {
+        runOnMain {
+            val removed = tasks.remove(id)
+            if (removed != null && tasks.isNotEmpty()) {
+                completedInBatch++
+            } else if (tasks.isEmpty()) {
+                completedInBatch = 0
+            }
+            showToastInternal(
+                IslandToast(IslandType.SUCCESS, title, subtitle, actionLabel, onAction),
+                durationMs
+            )
+        }
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun failTask(
+        id: String,
+        title: String,
+        subtitle: String? = null,
+        durationMs: Long = 3600L
+    ) {
+        runOnMain {
+            tasks.remove(id)
+            if (tasks.isEmpty()) completedInBatch = 0
+            showToastInternal(IslandToast(IslandType.ERROR, title, subtitle), durationMs)
+        }
+    }
+
+    @JvmStatic
+    fun cancelTask(id: String) {
+        runOnMain {
+            val removed = tasks.remove(id)
+            if (tasks.isEmpty()) completedInBatch = 0
+            pushSnapshot()
+            removed?.onCancel?.invoke()
+        }
+    }
+
+    @JvmStatic
+    fun removeTaskSilently(id: String) {
+        runOnMain {
+            tasks.remove(id)
+            if (tasks.isEmpty()) completedInBatch = 0
+            pushSnapshot()
+        }
+    }
+
+    private fun cancelAllCancellableTasks() {
+        runOnMain {
+            val toCancel = tasks.values.filter { it.cancellable || it.onCancel != null }.toList()
+            toCancel.forEach { tasks.remove(it.id) }
+            if (tasks.isEmpty()) completedInBatch = 0
+            pushSnapshot()
+            toCancel.forEach { it.onCancel?.invoke() }
+        }
+    }
+
+    // ==================== LEGACY / SIMPLE API (100% совместимость) ====================
+
+    @JvmStatic
+    @JvmOverloads
+    fun showProgress(
+        title: String,
+        subtitle: String? = null,
+        progress: Int = -1,
+        cancelLabel: String = "Отменить",
+        onCancel: (() -> Unit)? = null
+    ) {
+        startTask(DEFAULT_TASK_ID, title, subtitle, progress, cancelLabel, onCancel)
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun updateProgress(progress: Int, title: String? = null, subtitle: String? = null) {
+        updateTask(DEFAULT_TASK_ID, progress, title, subtitle)
+    }
+
     @JvmStatic
     @JvmOverloads
     fun showInfo(title: String, subtitle: String? = null, durationMs: Long = 2200L) {
-        showTimed(IslandState(IslandType.INFO, title, subtitle, cancellable = true), durationMs)
+        runOnMain { showToastInternal(IslandToast(IslandType.INFO, title, subtitle), durationMs) }
     }
 
     @JvmStatic
@@ -110,95 +237,86 @@ object DynamicIslandManager {
         actionLabel: String? = null,
         onAction: (() -> Unit)? = null
     ) {
-        showTimed(
-            IslandState(
-                type = IslandType.SUCCESS,
-                title = title,
-                subtitle = subtitle,
-                actionLabel = actionLabel,
-                onAction = onAction,
-                cancellable = true
-            ),
-            durationMs
-        )
-    }
-
-    @JvmStatic
-    @JvmOverloads
-    fun showError(title: String, subtitle: String? = null, durationMs: Long = 3600L) {
-        showTimed(IslandState(IslandType.ERROR, title, subtitle, cancellable = true), durationMs)
-    }
-
-    @JvmStatic
-    @JvmOverloads
-    fun showProgress(
-        title: String,
-        subtitle: String? = null,
-        progress: Int = -1,
-        cancelLabel: String = "Отменить",
-        onCancel: (() -> Unit)? = null
-    ) {
         runOnMain {
-            cancelAutoDismiss()
-            val state = IslandState(
-                type = IslandType.PROGRESS,
-                title = title,
-                subtitle = subtitle,
-                progress = progress,
-                cancelLabel = cancelLabel,
-                cancellable = onCancel != null,
-                onCancel = onCancel
-            )
-            activeState = state
-            activeIslandView?.render(state, animateEntrance = true)
+            tasks.remove(DEFAULT_TASK_ID)
+            if (tasks.isEmpty()) completedInBatch = 0
+            showToastInternal(IslandToast(IslandType.SUCCESS, title, subtitle, actionLabel, onAction), durationMs)
         }
     }
 
     @JvmStatic
     @JvmOverloads
-    fun updateProgress(progress: Int, title: String? = null, subtitle: String? = null) {
+    fun showError(title: String, subtitle: String? = null, durationMs: Long = 3600L) {
         runOnMain {
-            val current = activeState ?: return@runOnMain
-            if (current.type != IslandType.PROGRESS) return@runOnMain
-            val updated = current.copy(
-                progress = progress,
-                title = title ?: current.title,
-                subtitle = subtitle ?: current.subtitle
-            )
-            activeState = updated
-            activeIslandView?.render(updated, animateEntrance = false)
+            tasks.remove(DEFAULT_TASK_ID)
+            if (tasks.isEmpty()) completedInBatch = 0
+            showToastInternal(IslandToast(IslandType.ERROR, title, subtitle), durationMs)
         }
     }
 
     @JvmStatic
     fun dismiss() {
         runOnMain {
-            cancelAutoDismiss()
-            activeState = null
-            activeIslandView?.hide(animated = true)
+            tasks.remove(DEFAULT_TASK_ID)
+            if (tasks.isEmpty()) completedInBatch = 0
+            clearToast()
         }
     }
 
-    private fun showTimed(state: IslandState, durationMs: Long) {
-        runOnMain {
-            cancelAutoDismiss()
-            activeState = state
-            activeIslandView?.render(state, animateEntrance = true)
+    // ==================== INTERNAL ====================
 
-            if (durationMs > 0L) {
-                val r = Runnable {
-                    activeState = null
-                    activeIslandView?.hide(animated = true)
-                }
-                autoDismissRunnable = r
-                mainHandler.postDelayed(r, durationMs)
+    private fun showToastInternal(toast: IslandToast, durationMs: Long) {
+        cancelToastTimer()
+        activeToast = toast
+        pushSnapshot()
+
+        if (durationMs > 0L) {
+            val r = Runnable {
+                activeToast = null
+                pushSnapshot()
             }
+            toastDismissRunnable = r
+            mainHandler.postDelayed(r, durationMs)
         }
     }
 
-    private fun cancelAutoDismiss() {
-        autoDismissRunnable?.let { mainHandler.removeCallbacks(it) }
-        autoDismissRunnable = null
+    private fun clearToast() {
+        cancelToastTimer()
+        activeToast = null
+        pushSnapshot()
+    }
+
+    private fun cancelToastTimer() {
+        toastDismissRunnable?.let { mainHandler.removeCallbacks(it) }
+        toastDismissRunnable = null
+    }
+
+    /**
+     * Общий прогресс по всем активным + завершённым в текущей пачке задачам
+     * (доходит до 100%, когда завершаются ВСЕ задачи).
+     */
+    private fun computeAggregateProgress(): Int {
+        val activeList = tasks.values.filter { it.type == IslandType.PROGRESS }
+        if (activeList.isEmpty()) return -1
+
+        val hasAnyDeterminate = activeList.any { it.progress in 0..100 } || completedInBatch > 0
+        if (!hasAnyDeterminate) return -1
+
+        val totalSlots = activeList.size + completedInBatch
+        var sum = completedInBatch * 100
+        for (t in activeList) {
+            sum += if (t.progress in 0..100) t.progress else 0
+        }
+        return (sum / totalSlots).coerceIn(0, 100)
+    }
+
+    private fun pushSnapshot() {
+        val snap = IslandSnapshot(
+            tasks = tasks.values.toList(),
+            activeToast = activeToast,
+            aggregateProgress = computeAggregateProgress()
+        )
+        activeIslandView?.applySnapshot(snap, savedDockCorner)
     }
 
     private fun runOnMain(block: () -> Unit) {

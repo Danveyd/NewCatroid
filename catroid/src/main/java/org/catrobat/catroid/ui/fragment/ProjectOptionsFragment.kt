@@ -797,7 +797,7 @@ class ProjectOptionsFragment : Fragment() {
         keystorePass: String?,
         allowedPermissions: List<String>
     ) {
-                val appContext = requireContext().applicationContext
+        val appContext = requireContext().applicationContext
         val projectDir = project!!.directory
         val titleBuilding = getString(R.string.apk_builder_title)
         val txtDownloading = getString(R.string.downloading_template)
@@ -812,20 +812,21 @@ class ProjectOptionsFragment : Fragment() {
 
         activeBuildJob?.cancel()
         activeBuildJob = DynamicIslandManager.backgroundScope.launch {
-            DynamicIslandManager.showProgress(
+            DynamicIslandManager.startTask(
+                id = "apk_build",
                 title = txtDownloading,
                 subtitle = template.fileName,
                 progress = 0,
                 onCancel = {
                     activeBuildJob?.cancel()
-                    DynamicIslandManager.showInfo(appContext.getString(R.string.cancel))
+                    DynamicIslandManager.showInfo("Отменено")
                 }
             )
             try {
                 val downloadedTemplateApk = TemplateManager.downloadTemplate(
                     appContext, template.downloadUrl, template.fileName
                 ) { progress ->
-                    DynamicIslandManager.updateProgress(
+                    DynamicIslandManager.updateTask("apk_build", 
                         progress = progress,
                         title = txtDownloading,
                         subtitle = template.fileName
@@ -833,11 +834,11 @@ class ProjectOptionsFragment : Fragment() {
                 }
 
                 if (downloadedTemplateApk == null || !downloadedTemplateApk.exists()) {
-                    DynamicIslandManager.showError(txtErrDownload)
+                    DynamicIslandManager.failTask("apk_build",  txtErrDownload)
                     return@launch
                 }
 
-                DynamicIslandManager.updateProgress(progress = -1, title = titleBuilding, subtitle = txtPreparing)
+                DynamicIslandManager.updateTask("apk_build", progress = -1, title = titleBuilding, subtitle = txtPreparing)
 
                 val projectZipFile = withContext(Dispatchers.IO) {
                     val file = File(appContext.cacheDir, "project_clean.zip")
@@ -847,7 +848,7 @@ class ProjectOptionsFragment : Fragment() {
                     file
                 }
 
-                DynamicIslandManager.updateProgress(progress = -1, title = titleBuilding, subtitle = txtStructure)
+                DynamicIslandManager.updateTask("apk_build", progress = -1, title = titleBuilding, subtitle = txtStructure)
 
                 val unsignedApkFile = File(appContext.cacheDir, "build_unsigned.apk")
                 val finalApkFile = File(appContext.cacheDir, "${appName}_build.apk")
@@ -856,7 +857,7 @@ class ProjectOptionsFragment : Fragment() {
                     downloadedTemplateApk.copyTo(unsignedApkFile, overwrite = true)
                 }
 
-                DynamicIslandManager.updateProgress(progress = -1, title = titleBuilding, subtitle = txtCustomizing)
+                DynamicIslandManager.updateTask("apk_build", progress = -1, title = titleBuilding, subtitle = txtCustomizing)
 
                 val rawIconFile = getProjectIconFile(projectDir)
                 var iconFile: File? = null
@@ -886,12 +887,12 @@ class ProjectOptionsFragment : Fragment() {
                 projectZipFile.delete()
 
                 if (!customizationSuccess) {
-                    DynamicIslandManager.showError(txtErrOptimize)
+                    DynamicIslandManager.failTask("apk_build",  txtErrOptimize)
                     unsignedApkFile.delete()
                     return@launch
                 }
 
-                DynamicIslandManager.updateProgress(progress = -1, title = titleBuilding, subtitle = txtSigning)
+                DynamicIslandManager.updateTask("apk_build", progress = -1, title = titleBuilding, subtitle = txtSigning)
 
                 val signSuccess = withContext(Dispatchers.IO) {
                     if (useCustomKeystore && keystoreFile != null) {
@@ -926,7 +927,7 @@ class ProjectOptionsFragment : Fragment() {
                         appContext.startActivity(chooser)
                     }
 
-                    DynamicIslandManager.showSuccess(
+                    DynamicIslandManager.completeTask("apk_build", 
                         title = txtSuccess,
                         subtitle = finalApkFile.name,
                         durationMs = 5000L,
@@ -937,13 +938,13 @@ class ProjectOptionsFragment : Fragment() {
                         shareAction()
                     }
                 } else {
-                    DynamicIslandManager.showError(txtErrSign)
+                    DynamicIslandManager.failTask("apk_build",  txtErrSign)
                     finalApkFile.delete()
                 }
             } catch (_: CancellationException) {
-                DynamicIslandManager.dismiss()
+                DynamicIslandManager.removeTaskSilently("apk_build")
             } catch (e: Exception) {
-                DynamicIslandManager.showError(txtErrSign, e.localizedMessage)
+                DynamicIslandManager.failTask("apk_build",  txtErrSign, e.localizedMessage)
             }
         }
     }
@@ -1329,7 +1330,8 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun showPublishPill(status: String) {
-        DynamicIslandManager.showProgress(
+        DynamicIslandManager.startTask(
+            id = "community_publish",
             title = getString(R.string.po_publishing_project),
             subtitle = status
         )
@@ -1337,19 +1339,21 @@ class ProjectOptionsFragment : Fragment() {
 
     private fun updatePublishPillStatus(status: String) {
         val percent = Regex("(\\d+)%").find(status)?.groupValues?.get(1)?.toIntOrNull() ?: -1
-        DynamicIslandManager.updateProgress(progress = percent, subtitle = status)
+        DynamicIslandManager.updateTask("community_publish", progress = percent, subtitle = status)
     }
 
     private fun showPublishPillSuccess() {
-        DynamicIslandManager.showSuccess(
+        DynamicIslandManager.completeTask(
+            id = "community_publish",
             title = getString(R.string.community_stage_success),
             subtitle = getString(R.string.community_stage_success_desc)
         )
     }
 
     private fun hidePublishPill() {
-        DynamicIslandManager.dismiss()
+        DynamicIslandManager.removeTaskSilently("community_publish")
     }
+
 
     private suspend fun fetchCaptchaSiteKey(): String? {
         val request = Request.Builder().url("https://backend.mindpy.dev/config").get().build()
