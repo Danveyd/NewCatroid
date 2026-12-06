@@ -111,6 +111,8 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.random.Random
 import org.catrobat.catroid.ui.design.DynamicIslandManager
+import org.catrobat.catroid.ui.design.NcSegmentedToggle
+import org.catrobat.catroid.ui.design.NcSwitch
 
 @LunoClass
 class ProjectOptionsFragment : Fragment() {
@@ -261,31 +263,31 @@ class ProjectOptionsFragment : Fragment() {
         val etVersionCode = dialogView.findViewById<TextInputEditText>(R.id.etBuildVersionCode)
         val spinnerTemplates = dialogView.findViewById<AutoCompleteTextView>(R.id.etBuildTemplate)
 
-        val toggleGroupOrientation = dialogView.findViewById<com.google.android.material.button.MaterialButtonToggleGroup>(R.id.toggleGroupOrientation)
+        val toggleGroupOrientation = dialogView.findViewById<NcSegmentedToggle>(R.id.toggleGroupOrientation)
 
-        val switchPython = dialogView.findViewById<SwitchMaterial>(R.id.switchPython)
-        val switchQemu = dialogView.findViewById<SwitchMaterial>(R.id.switchQemu)
-        val switchCompiler = dialogView.findViewById<SwitchMaterial>(R.id.switchCompiler)
-        val switchMkit = dialogView.findViewById<SwitchMaterial>(R.id.switchMkit)
-        val switchOnnx = dialogView.findViewById<SwitchMaterial>(R.id.switchOnnx)
-        val switchMnn = dialogView.findViewById<SwitchMaterial>(R.id.switchMnn)
-        val cbArm64 = dialogView.findViewById<SwitchMaterial>(R.id.cbArm64)
-        val cbArmv7 = dialogView.findViewById<SwitchMaterial>(R.id.cbArmv7)
+        val switchPython = dialogView.findViewById<NcSwitch>(R.id.switchPython)
+        val switchQemu = dialogView.findViewById<NcSwitch>(R.id.switchQemu)
+        val switchCompiler = dialogView.findViewById<NcSwitch>(R.id.switchCompiler)
+        val switchMkit = dialogView.findViewById<NcSwitch>(R.id.switchMkit)
+        val switchOnnx = dialogView.findViewById<NcSwitch>(R.id.switchOnnx)
+        val switchMnn = dialogView.findViewById<NcSwitch>(R.id.switchMnn)
+        val cbArm64 = dialogView.findViewById<NcSwitch>(R.id.cbArm64)
+        val cbArmv7 = dialogView.findViewById<NcSwitch>(R.id.cbArmv7)
 
         val cgDetectedPermissions = dialogView.findViewById<com.google.android.material.chip.ChipGroup>(R.id.cgDetectedPermissions)
-        val switchCustomizePermissions = dialogView.findViewById<SwitchMaterial>(R.id.switchCustomizePermissions)
+        val switchCustomizePermissions = dialogView.findViewById<NcSwitch>(R.id.switchCustomizePermissions)
         val llManualPermissions = dialogView.findViewById<LinearLayout>(R.id.llManualPermissions)
 
-        val switchPermInternet = dialogView.findViewById<SwitchMaterial>(R.id.switchPermInternet)
-        val switchPermStorage = dialogView.findViewById<SwitchMaterial>(R.id.switchPermStorage)
-        val switchPermCamera = dialogView.findViewById<SwitchMaterial>(R.id.switchPermCamera)
-        val switchPermAudio = dialogView.findViewById<SwitchMaterial>(R.id.switchPermAudio)
-        val switchPermLocation = dialogView.findViewById<SwitchMaterial>(R.id.switchPermLocation)
-        val switchPermBluetooth = dialogView.findViewById<SwitchMaterial>(R.id.switchPermBluetooth)
-        val switchPermNfc = dialogView.findViewById<SwitchMaterial>(R.id.switchPermNfc)
-        val switchPermVibrate = dialogView.findViewById<SwitchMaterial>(R.id.switchPermVibrate)
-        val switchPermOverlay = dialogView.findViewById<SwitchMaterial>(R.id.switchPermOverlay)
-        val switchPermBackground = dialogView.findViewById<SwitchMaterial>(R.id.switchPermBackground)
+        val switchPermInternet = dialogView.findViewById<NcSwitch>(R.id.switchPermInternet)
+        val switchPermStorage = dialogView.findViewById<NcSwitch>(R.id.switchPermStorage)
+        val switchPermCamera = dialogView.findViewById<NcSwitch>(R.id.switchPermCamera)
+        val switchPermAudio = dialogView.findViewById<NcSwitch>(R.id.switchPermAudio)
+        val switchPermLocation = dialogView.findViewById<NcSwitch>(R.id.switchPermLocation)
+        val switchPermBluetooth = dialogView.findViewById<NcSwitch>(R.id.switchPermBluetooth)
+        val switchPermNfc = dialogView.findViewById<NcSwitch>(R.id.switchPermNfc)
+        val switchPermVibrate = dialogView.findViewById<NcSwitch>(R.id.switchPermVibrate)
+        val switchPermOverlay = dialogView.findViewById<NcSwitch>(R.id.switchPermOverlay)
+        val switchPermBackground = dialogView.findViewById<NcSwitch>(R.id.switchPermBackground)
 
         val rgKeystore = dialogView.findViewById<RadioGroup>(R.id.rgKeystore)
         val llGenerateKeystoreFields = dialogView.findViewById<LinearLayout>(R.id.llGenerateKeystoreFields)
@@ -359,29 +361,14 @@ class ProjectOptionsFragment : Fragment() {
         }
 
         val isLandscape = project!!.xmlHeader.islandscapeMode()
-        toggleGroupOrientation.check(if (isLandscape) R.id.btnLandscape else R.id.btnPortrait)
-
-        fun updateOrientationTogglesVisuals() {
-            val checkedId = toggleGroupOrientation.checkedButtonId
-            val buttons = listOf(R.id.btnPortrait, R.id.btnLandscape, R.id.btnSensor)
-
-            for (id in buttons) {
-                val button = dialogView.findViewById<com.google.android.material.button.MaterialButton>(id) ?: continue
-                if (id == checkedId) {
-                    button.backgroundTintList = android.content.res.ColorStateList.valueOf(context.resources.getColor(R.color.accent))
-                    button.setTextColor(context.resources.getColor(R.color.app_background_dark))
-                } else {
-                    button.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
-                    button.setTextColor(context.resources.getColor(R.color.solid_white))
-                }
-            }
-        }
-
-        updateOrientationTogglesVisuals()
-
-        toggleGroupOrientation.addOnButtonCheckedListener { _, _, _ ->
-            updateOrientationTogglesVisuals()
-        }
+        toggleGroupOrientation.setOptions(
+            listOf(
+                getString(R.string.orientation_portrait),
+                getString(R.string.orientation_landscape),
+                getString(R.string.orientation_sensor)
+            ),
+            initialIndex = if (isLandscape) 1 else 0
+        )
 
         var availableTemplates = listOf<TemplateManager.TemplateRelease>()
         var selectedTemplateIndex = -1
@@ -617,11 +604,12 @@ class ProjectOptionsFragment : Fragment() {
                     val versionName = etVersionName.text.toString().trim()
                     val versionCode = etVersionCode.text.toString().toIntOrNull() ?: 1
 
-                    val selectedOrientation = when (toggleGroupOrientation.checkedButtonId) {
-                        R.id.btnLandscape -> "landscape"
-                        R.id.btnSensor -> "sensor"
+                    val selectedOrientation = when (toggleGroupOrientation.selectedIndex) {
+                        1 -> "landscape"
+                        2 -> "sensor"
                         else -> "portrait"
                     }
+
 
                     val template = if (availableTemplates.isNotEmpty() && selectedTemplateIndex in availableTemplates.indices) {
                         availableTemplates[selectedTemplateIndex]

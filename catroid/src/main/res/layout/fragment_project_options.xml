@@ -125,9 +125,8 @@
                     android:layout_marginBottom="@dimen/nc_space_m"
                     android:orientation="vertical">
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/project_options_aspect_ratio"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/nc_group_gap"
@@ -136,9 +135,8 @@
                         android:paddingHorizontal="@dimen/nc_space_l"
                         android:text="@string/project_options_aspect_ratio" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/project_options_custom_resolution"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/nc_group_gap"
@@ -147,9 +145,8 @@
                         android:paddingHorizontal="@dimen/nc_space_l"
                         android:text="@string/project_options_custom_resolution" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/project_options_disable_scientific_notation"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:checked="false"

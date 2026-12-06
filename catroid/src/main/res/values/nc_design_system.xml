@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="nc_surface_field">#17253B</color>
+    <color name="nc_surface_field_dialog">#101A2B</color>
+    <color name="nc_outline_field">#4C6282</color>
+
     <!-- Internal View Tags -->
     <item name="nc_tag_spring_scale_x" type="id" />
     <item name="nc_tag_spring_scale_y" type="id" />
@@ -73,26 +77,22 @@
     </style>
 
     <!-- Borderless at rest, accent stroke only when focused -->
-    <style name="Widget.NewCatroid.Input" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxBackgroundColor">@color/nc_surface</item>
+     <style name="Widget.NewCatroid.Input" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+        <item name="boxBackgroundColor">@color/nc_surface_field</item>
         <item name="boxStrokeColor">@color/nc_input_stroke</item>
-        <item name="boxStrokeWidth">0dp</item>
-        <item name="boxStrokeWidthFocused">1.5dp</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxCornerRadiusTopStart">4dp</item>
+        <item name="boxCornerRadiusTopEnd">4dp</item>
+        <item name="boxCornerRadiusBottomStart">0dp</item>
+        <item name="boxCornerRadiusBottomEnd">0dp</item>
         <item name="hintTextColor">@color/nc_accent</item>
         <item name="android:textColorHint">@color/nc_text_secondary</item>
-        <item name="boxCornerRadiusTopStart">@dimen/nc_radius_m</item>
-        <item name="boxCornerRadiusTopEnd">@dimen/nc_radius_m</item>
-        <item name="boxCornerRadiusBottomStart">@dimen/nc_radius_m</item>
-        <item name="boxCornerRadiusBottomEnd">@dimen/nc_radius_m</item>
+        <item name="errorTextColor">@color/nc_danger</item>
     </style>
 
-    <!-- Variant for inputs inside dialogs (slightly darker than dialog surface) -->
     <style name="Widget.NewCatroid.Input.Dialog" parent="Widget.NewCatroid.Input">
-        <item name="boxBackgroundColor">@color/nc_bg</item>
-        <item name="boxCornerRadiusTopStart">@dimen/nc_radius_s</item>
-        <item name="boxCornerRadiusTopEnd">@dimen/nc_radius_s</item>
-        <item name="boxCornerRadiusBottomStart">@dimen/nc_radius_s</item>
-        <item name="boxCornerRadiusBottomEnd">@dimen/nc_radius_s</item>
+        <item name="boxBackgroundColor">@color/nc_surface_field_dialog</item>
     </style>
 
     <style name="Widget.NewCatroid.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch">
@@ -106,5 +106,19 @@
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0.08</item>
+    </style>
+
+     <style name="Widget.NewCatroid.Dropdown.Dialog" parent="Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu">
+        <item name="boxBackgroundColor">@color/nc_surface_field_dialog</item>
+        <item name="boxStrokeColor">@color/nc_input_stroke</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxCornerRadiusTopStart">4dp</item>
+        <item name="boxCornerRadiusTopEnd">4dp</item>
+        <item name="boxCornerRadiusBottomStart">0dp</item>
+        <item name="boxCornerRadiusBottomEnd">0dp</item>
+        <item name="hintTextColor">@color/nc_accent</item>
+        <item name="android:textColorHint">@color/nc_text_secondary</item>
+        <item name="endIconTint">@color/nc_accent</item>
     </style>
 </resources>

@@ -153,18 +153,13 @@
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilTemplates"
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                        style="@style/Widget.NewCatroid.Dropdown.Dialog"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/nc_space_l"
                         android:hint="@string/build_template"
                         android:textColorHint="@color/nc_text_secondary"
                         app:boxBackgroundColor="@color/nc_bg"
-                        app:boxCornerRadiusBottomEnd="@dimen/nc_radius_s"
-                        app:boxCornerRadiusBottomStart="@dimen/nc_radius_s"
-                        app:boxCornerRadiusTopEnd="@dimen/nc_radius_s"
-                        app:boxCornerRadiusTopStart="@dimen/nc_radius_s"
-                        app:boxStrokeColor="@color/nc_accent"
                         app:endIconTint="@color/nc_accent"
                         app:hintTextColor="@color/nc_accent">
 
@@ -183,75 +178,11 @@
                         android:layout_marginBottom="@dimen/nc_space_s"
                         android:text="@string/build_orientation" />
 
-                    <com.google.android.material.button.MaterialButtonToggleGroup
+                    <org.catrobat.catroid.ui.design.NcSegmentedToggle
                         android:id="@+id/toggleGroupOrientation"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/nc_space_xs"
-                        app:checkedButton="@+id/btnPortrait"
-                        app:selectionRequired="true"
-                        app:singleSelection="true">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnPortrait"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:autoSizeMaxTextSize="13sp"
-                            android:autoSizeMinTextSize="9sp"
-                            android:autoSizeTextType="uniform"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:maxLines="1"
-                            android:paddingStart="6dp"
-                            android:paddingEnd="6dp"
-                            android:text="@string/orientation_portrait"
-                            android:textAllCaps="false"
-                            android:textColor="@color/nc_text_primary"
-                            app:cornerRadius="@dimen/nc_radius_s"
-                            app:strokeColor="@color/nc_outline" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnLandscape"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:autoSizeMaxTextSize="13sp"
-                            android:autoSizeMinTextSize="9sp"
-                            android:autoSizeTextType="uniform"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:maxLines="1"
-                            android:paddingStart="6dp"
-                            android:paddingEnd="6dp"
-                            android:text="@string/orientation_landscape"
-                            android:textAllCaps="false"
-                            android:textColor="@color/nc_text_primary"
-                            app:cornerRadius="@dimen/nc_radius_s"
-                            app:strokeColor="@color/nc_outline" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSensor"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:autoSizeMaxTextSize="13sp"
-                            android:autoSizeMinTextSize="9sp"
-                            android:autoSizeTextType="uniform"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:maxLines="1"
-                            android:paddingStart="6dp"
-                            android:paddingEnd="6dp"
-                            android:text="@string/orientation_sensor"
-                            android:textAllCaps="false"
-                            android:textColor="@color/nc_text_primary"
-                            app:cornerRadius="@dimen/nc_radius_s"
-                            app:strokeColor="@color/nc_outline" />
-                    </com.google.android.material.button.MaterialButtonToggleGroup>
+                        android:layout_marginBottom="@dimen/nc_space_xs" />
                 </LinearLayout>
 
                 <!-- ШАГ 2 -->
@@ -269,49 +200,43 @@
                         android:layout_marginBottom="@dimen/nc_space_s"
                         android:text="@string/build_modules_title" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/switchPython"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="44dp"
                         android:text="@string/lib_python_engine" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/switchQemu"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="44dp"
                         android:text="@string/lib_qemu_vm" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/switchCompiler"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="44dp"
                         android:text="@string/lib_compiler" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/switchMkit"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="44dp"
                         android:text="@string/lib_ml_kit" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/switchOnnx"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="44dp"
                         android:text="@string/lib_onnx" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/switchMnn"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/nc_space_l"
@@ -325,18 +250,16 @@
                         android:layout_marginBottom="@dimen/nc_space_s"
                         android:text="@string/build_cpu_archs" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/cbArm64"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:checked="true"
                         android:minHeight="44dp"
                         android:text="@string/arch_arm64" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/cbArmv7"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:checked="true"
@@ -391,9 +314,8 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
+                    <org.catrobat.catroid.ui.design.NcSwitch
                         android:id="@+id/switchCustomizePermissions"
-                        style="@style/Widget.NewCatroid.Switch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/nc_space_xs"
@@ -407,70 +329,61 @@
                         android:orientation="vertical"
                         android:visibility="gone">
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <org.catrobat.catroid.ui.design.NcSwitch
                             android:id="@+id/switchPermInternet"
-                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/perm_internet" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <org.catrobat.catroid.ui.design.NcSwitch
                             android:id="@+id/switchPermStorage"
-                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/perm_storage" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <org.catrobat.catroid.ui.design.NcSwitch
                             android:id="@+id/switchPermCamera"
-                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/perm_camera" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <org.catrobat.catroid.ui.design.NcSwitch
                             android:id="@+id/switchPermAudio"
-                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/perm_audio" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <org.catrobat.catroid.ui.design.NcSwitch
                             android:id="@+id/switchPermLocation"
-                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/perm_location" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <org.catrobat.catroid.ui.design.NcSwitch
                             android:id="@+id/switchPermBluetooth"
-                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/perm_bluetooth" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <org.catrobat.catroid.ui.design.NcSwitch
                             android:id="@+id/switchPermNfc"
-                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/perm_nfc" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <org.catrobat.catroid.ui.design.NcSwitch
                             android:id="@+id/switchPermVibrate"
-                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/perm_vibrate" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <org.catrobat.catroid.ui.design.NcSwitch
                             android:id="@+id/switchPermOverlay"
-                            style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/perm_overlay" />
 
-                        <com.google.android.material.switchmaterial.SwitchMaterial
+                        <org.catrobat.catroid.ui.design.NcSwitch
                             android:id="@+id/switchPermBackground"
                             style="@style/Widget.NewCatroid.Switch"
                             android:layout_width="match_parent"
