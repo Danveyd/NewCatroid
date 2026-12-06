@@ -107,6 +107,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.random.Random
+import org.catrobat.catroid.ui.design.DynamicIslandManager
 
 @LunoClass
 class ProjectOptionsFragment : Fragment() {
@@ -893,7 +894,7 @@ class ProjectOptionsFragment : Fragment() {
             hideProgressDialog()
 
             if (signSuccess && finalApkFile.exists()) {
-                ToastUtil.showSuccess(context, getString(R.string.success_build))
+                DynamicIslandManager.showSuccess(getString(R.string.success_build))
                 shareApkFile(finalApkFile, appName)
             } else {
                 ToastUtil.showError(context, getString(R.string.error_signing_apk))
@@ -938,12 +939,6 @@ class ProjectOptionsFragment : Fragment() {
                     zos.closeEntry()
                 }
             }
-        }
-    }
-
-    private fun updateProgressDialogMessage(message: String) {
-        activity?.runOnUiThread {
-            progressDialog?.setMessage(message)
         }
     }
 
@@ -1803,15 +1798,16 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun showProgressDialog(message: String) {
-        progressDialog = AlertDialog.Builder(requireContext())
-            .setCancelable(false)
-            .setView(R.layout.dialog_progress)
-            .setMessage(message)
-            .show()
+        DynamicIslandManager.showProgress(title = message)
+    }
+
+    private fun updateProgressDialogMessage(message: String) {
+        val percent = Regex("(\\d+)%").find(message)?.groupValues?.get(1)?.toIntOrNull() ?: -1
+        DynamicIslandManager.updateProgress(progress = percent, title = message)
     }
 
     private fun hideProgressDialog() {
-        progressDialog?.dismiss()
+        DynamicIslandManager.dismiss()
     }
 
     private fun showProjectReloadDialog() {

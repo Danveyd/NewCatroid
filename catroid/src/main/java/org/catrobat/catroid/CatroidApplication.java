@@ -56,6 +56,7 @@ import org.catrobat.catroid.plugins.PluginOverlayManager;
 import org.catrobat.catroid.utils.FileMetaDataExtractor;
 import org.catrobat.catroid.utils.ThemeEngine;
 import org.catrobat.catroid.utils.Utils;
+import org.catrobat.catroid.ui.design.DynamicIslandManager;
 
 import java.io.File;
 import java.util.Locale;
@@ -206,7 +207,6 @@ public class CatroidApplication extends Application {
     public static class PluginCompositeClassLoader extends ClassLoader {
         private final java.util.List<ClassLoader> pluginLoaders = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-        // Потокобезопасный маркер для отслеживания текущих загружаемых классов
         private final ThreadLocal<java.util.Set<String>> loadingClasses = ThreadLocal.withInitial(java.util.HashSet::new);
 
         public PluginCompositeClassLoader(ClassLoader parent) {
@@ -252,31 +252,28 @@ public class CatroidApplication extends Application {
 
 	private static class OverlayLifecycleCallbacks implements ActivityLifecycleCallbacks {
 
-		@Override
-		public void onActivityResumed(@NonNull Activity activity) {
-			PluginOverlayManager.getInstance().attach(activity);
-			String activityName = activity.getClass().getSimpleName();
-			PluginEventBus.getInstance().dispatch("Activity.onShow", activityName);
+        @Override
+        public void onActivityResumed(@NonNull Activity activity) {
+            PluginOverlayManager.getInstance().attach(activity);
+            DynamicIslandManager.attach(activity);
 
-			if (!IS_SAFE_MODE) {
-				ThemeEngine.applyTheme(activity);
-			}
-		}
+            String activityName = activity.getClass().getSimpleName();
+            PluginEventBus.getInstance().dispatch("Activity.onShow", activityName);
+        }
 
-		@Override
-		public void onActivityPaused(@NonNull Activity activity) {
-			String activityName = activity.getClass().getSimpleName();
-			PluginEventBus.getInstance().dispatch("Activity.onHide", activityName);
+        @Override
+        public void onActivityPaused(@NonNull Activity activity) {
+            String activityName = activity.getClass().getSimpleName();
+            PluginEventBus.getInstance().dispatch("Activity.onHide", activityName);
 
-			PluginOverlayManager.getInstance().detach(activity);
-		}
+            DynamicIslandManager.detach(activity);
+            PluginOverlayManager.getInstance().detach(activity);
+        }
 
-
-
-		@Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {}
-		@Override public void onActivityStarted(@NonNull Activity activity) {}
-		@Override public void onActivityStopped(@NonNull Activity activity) {}
-		@Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {}
-		@Override public void onActivityDestroyed(@NonNull Activity activity) {}
-	}
+        @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {}
+        @Override public void onActivityStarted(@NonNull Activity activity) {}
+        @Override public void onActivityStopped(@NonNull Activity activity) {}
+        @Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {}
+        @Override public void onActivityDestroyed(@NonNull Activity activity) {}
+    }
 }

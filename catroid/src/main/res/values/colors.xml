@@ -24,32 +24,32 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Toolbar and Bottombar Colors -->
-    <color name="toolbar_background">#002B4D</color>
+    <color name="toolbar_background">#14171F</color>
     <color name="toolbar_icons">@color/solid_white</color>
 
     <!-- Text Colors -->
-    <color name="toolbar_title">@color/solid_white</color>
-    <color name="checkbox_and_radio_button_description">@color/solid_white</color>
-    <color name="dialog_title_and_text_view">@color/solid_white</color>
-    <color name="view_holder_headline">@color/solid_white</color>
-    <color name="view_holder_item_title">#aadbf0</color>
-    <color name="view_holder_item_details">@color/solid_white</color>
-    <color name="spinner_icon_and_inactive_elements">@color/solid_white</color>
+    <color name="toolbar_title">#F1F3F4</color>
+    <color name="checkbox_and_radio_button_description">#F1F3F4</color>
+    <color name="dialog_title_and_text_view">#F1F3F4</color>
+    <color name="view_holder_headline">#F1F3F4</color>
+    <color name="view_holder_item_title">#8AB4F8</color>
+    <color name="view_holder_item_details">#9AA0A6</color>
+    <color name="spinner_icon_and_inactive_elements">#9AA0A6</color>
 
     <!-- Backgrounds -->
-    <color name="app_background_dark">#00122F</color>
-    <color name="app_background">#04223F</color> <!--04223F-->
-    <color name="button_background">#00476F</color>
-    <color name="advertising_button_background">#00ACD2</color>
-    <color name="button_bottom_bar">#00476F</color>
-    <color name="button_border_top">#4D7FAF</color>
+    <color name="app_background_dark">#0A0C10</color>
+    <color name="app_background">#0F1115</color>
+    <color name="button_background">#222733</color>
+    <color name="advertising_button_background">#2563EB</color>
+    <color name="button_bottom_bar">#14171F</color>
+    <color name="button_border_top">#2D323E</color>
 
     <!-- Accent Colors -->
-    <color name="accent">#A8DFF4</color>
-    <color name="brick_field_highlight">#33B5E5</color>
-    <color name="snackbar">#FF33B5E5</color>
-    <color name="separator">#51658E</color>
-    <color name="action_button">#ffab08</color>
+    <color name="accent">#8AB4F8</color>
+    <color name="brick_field_highlight">#8AB4F8</color>
+    <color name="snackbar">#1E222B</color>
+    <color name="separator">#2D323E</color>
+    <color name="action_button">#FFAB08</color>
 
     <!-- Formula Editor Colors -->
     <color name="formula_editor_icon">#FFF</color>
@@ -139,9 +139,9 @@
      <color name="brick_color_neural">#5771f7</color>
     <color name="brick_color_threed">#fccb41</color>
 
-    <color name="surface_card">#003554</color>
-    <color name="surface_card_pressed">#004E7A</color>
-    <color name="text_secondary">#B0BEC5</color>
+    <color name="surface_card">#1A1D24</color>
+    <color name="surface_card_pressed">#232833</color>
+    <color name="text_secondary">#9AA0A6</color>
     <color name="black_overlay">#66000000</color>
 
     </resources>
