@@ -378,7 +378,7 @@ object DynamicIslandManager {
 
             fun tick1() {
                 if (cancelled1) return
-                p1 += 4
+                p1 += 1
                 if (p1 < 100) {
                     updateTask("demo_1", p1)
                     mainHandler.postDelayed({ tick1() }, 450L)
@@ -414,7 +414,7 @@ object DynamicIslandManager {
                 }
                 mainHandler.postDelayed({
                     if (!cancelled3) completeTask("demo_3", "Шейдеры готовы")
-                }, 7000L)
+                }, 15000L)
             }, 4000L)
         }
     }

@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -26,7 +27,6 @@ import kotlin.math.min
 
 object NcDropdownMenu {
 
-    // M3 Motion Spec (из menu.tsx)
     private const val DURATION_ENTER_SCALE = 250L
     private const val DURATION_ENTER_ALPHA = 180L
     private const val DURATION_EXIT = 150L
@@ -59,18 +59,16 @@ object NcDropdownMenu {
         val shadowPad = dpInt(12f)
         val maxMenuH = dpInt(360f)
 
-        val dm = context.resources.displayMetrics
-        val winW = dm.widthPixels
-        val winH = dm.heightPixels
+        val displayFrame = Rect()
+        anchor.getWindowVisibleDisplayFrame(displayFrame)
+        val winW = displayFrame.width().coerceAtLeast(context.resources.displayMetrics.widthPixels)
 
         val loc = IntArray(2)
         anchor.getLocationOnScreen(loc)
-        val anchorLeft = loc[0]
         val anchorTop = loc[1]
         val anchorBottom = anchorTop + anchor.height
-        val targetW = anchor.width.coerceIn(dpInt(200f), (winW - safePx * 2).coerceAtLeast(dpInt(200f)))
+        val targetW = anchor.width.coerceIn(dpInt(180f), (winW - safePx * 2).coerceAtLeast(dpInt(180f)))
 
-        // Внешний контейнер с запасом под тень, чтобы тень не обрезалась границами PopupWindow
         val wrapper = FrameLayout(context).apply {
             clipChildren = false
             clipToPadding = false
@@ -179,27 +177,19 @@ object NcDropdownMenu {
             FrameLayout.LayoutParams(targetW, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
 
-        // Измеряем естественную высоту, чтобы решить — открывать вниз или вверх
         listLayout.measure(
             View.MeasureSpec.makeMeasureSpec(targetW, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
         val naturalH = listLayout.measuredHeight
-        val spaceBelow = (winH - anchorBottom - gapPx - safePx).coerceAtLeast(0)
-        val spaceAbove = (anchorTop - gapPx - safePx).coerceAtLeast(0)
+        val spaceBelow = (displayFrame.bottom - anchorBottom - gapPx - safePx).coerceAtLeast(0)
+        val spaceAbove = (anchorTop - displayFrame.top - gapPx - safePx).coerceAtLeast(0)
         val preferredH = min(naturalH, maxMenuH)
         val openAbove = spaceBelow < preferredH && spaceAbove > spaceBelow
         val availH = if (openAbove) spaceAbove else spaceBelow
         val finalH = min(naturalH, min(maxMenuH, availH.coerceAtLeast(dpInt(48f))))
 
         panel.layoutParams = FrameLayout.LayoutParams(targetW, finalH)
-
-        var x = anchorLeft
-        if (x + targetW > winW - safePx) x = winW - safePx - targetW
-        if (x < safePx) x = safePx
-
-        var y = if (openAbove) anchorTop - gapPx - finalH else anchorBottom + gapPx
-        y = y.coerceIn(safePx, (winH - safePx - finalH).coerceAtLeast(safePx))
 
         val pw = PopupWindow(
             wrapper,
@@ -221,14 +211,20 @@ object NcDropdownMenu {
         }
         popup = pw
 
-        // Точка масштабирования: сверху при открытии вниз, снизу при открытии вверх
         panel.pivotX = targetW / 2f
         panel.pivotY = if (openAbove) finalH.toFloat() else 0f
         panel.scaleX = 0.82f
         panel.scaleY = 0.82f
         panel.alpha = 0f
 
-        pw.showAtLocation(anchor, Gravity.NO_GRAVITY, x - shadowPad, y - shadowPad)
+        val xOff = -shadowPad
+        val yOff = if (openAbove) {
+            -(anchor.height + gapPx + finalH + shadowPad)
+        } else {
+            gapPx - shadowPad
+        }
+
+        pw.showAsDropDown(anchor, xOff, yOff, Gravity.TOP or Gravity.START)
 
         panel.animate()
             .scaleX(1f)

@@ -51,6 +51,12 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         ORB_MOVE
     }
 
+    private enum class ToastAnchor {
+        BOTTOM_CENTER,
+        BOTTOM_LEFT,
+        NEAR_ORB
+    }
+
     private data class MultiRowHolder(
         val root: View,
         val titleTv: TextView,
@@ -155,6 +161,8 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private var dockCorner = DockCorner.BOTTOM_RIGHT
     private var preExpandMode = IslandMode.COMPACT_PILL
     private var hasLaidOutOnce = false
+    private var toastAnchor = ToastAnchor.BOTTOM_CENTER
+    private fun isTablet(): Boolean = resources.configuration.smallestScreenWidthDp >= 600
 
     // Auto-collapse timer (3.5s)
     private val handler = Handler(Looper.getMainLooper())
@@ -495,6 +503,9 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         persistedCorner: DockCorner
     ) {
         dockCorner = persistedCorner
+        if (newSnapshot.activeToast != null && newSnapshot.tasks.isEmpty()) {
+            toastAnchor = if (isTablet()) ToastAnchor.BOTTOM_LEFT else ToastAnchor.BOTTOM_CENTER
+        }
         snapshot = newSnapshot
         if (newSnapshot.tasks.isEmpty() && newSnapshot.activeToast == null) {
             mode = IslandMode.HIDDEN
@@ -548,6 +559,20 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             bindViewsForCurrentMode()
             invalidate()
             return
+        }
+
+        if (newSnapshot.activeToast != null && !hadToast) {
+            val centerX = (safeLeftX() + safeRightX()) / 2f
+            toastAnchor = when {
+                prevMode == IslandMode.HIDDEN ->
+                    if (isTablet()) ToastAnchor.BOTTOM_LEFT else ToastAnchor.BOTTOM_CENTER
+                prevMode == IslandMode.DOCKED_ORB ->
+                    ToastAnchor.NEAR_ORB
+                prevMode == IslandMode.COMPACT_PILL ->
+                    if (abs(curCx - centerX) < dp(48f)) ToastAnchor.BOTTOM_CENTER else toastAnchor
+                else ->
+                    if (abs(curCx - centerX) < dp(48f)) ToastAnchor.BOTTOM_CENTER else ToastAnchor.NEAR_ORB
+            }
         }
 
         val nextMode = when {
@@ -753,6 +778,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 h.subtitleTv.text = task.subtitle ?: ""
                 h.subtitleTv.visibility = if (task.subtitle.isNullOrBlank()) View.GONE else View.VISIBLE
                 h.barView.progress = task.progress
+                h.barView.isActive = task.type == IslandType.PROGRESS
             }
             return
         }
@@ -821,6 +847,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         row.addView(subTv)
 
         val miniBar = MiniProgressBarView(context).apply {
+            isActive = task.type == IslandType.PROGRESS
             layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dpInt(10f)).apply {
                 topMargin = dpInt(3f)
             }
@@ -929,15 +956,25 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 )
                 val w = max(dp(160f), compactRow.measuredWidth.toFloat())
                 val h = max(dp(46f), compactRow.measuredHeight.toFloat())
-                val showAtTop = snapshot.activeToast != null && preExpandMode == IslandMode.DOCKED_ORB && dockCorner.isTop
-                val cx = if (showAtTop) {
-                    val cornerCx = if (dockCorner.isLeft) leftX + w / 2f else rightX - w / 2f
-                    cornerCx.coerceIn(leftX + w / 2f, rightX - w / 2f)
+
+                if (snapshot.activeToast != null) {
+                    val cx = when (toastAnchor) {
+                        ToastAnchor.BOTTOM_LEFT -> leftX + w / 2f
+                        ToastAnchor.NEAR_ORB -> {
+                            val cornerCx = if (dockCorner.isLeft) leftX + w / 2f else rightX - w / 2f
+                            cornerCx.coerceIn(leftX + w / 2f, rightX - w / 2f)
+                        }
+                        ToastAnchor.BOTTOM_CENTER -> centerX
+                    }
+                    val cy = if (toastAnchor == ToastAnchor.NEAR_ORB && dockCorner.isTop) {
+                        topY + h / 2f
+                    } else {
+                        bottomY - h / 2f
+                    }
+                    floatArrayOf(cx, cy, w, h, h / 2f)
                 } else {
-                    centerX
+                    floatArrayOf(centerX, bottomY - h / 2f, w, h, h / 2f)
                 }
-                val cy = if (showAtTop) topY + h / 2f else bottomY - h / 2f
-                floatArrayOf(cx, cy, w, h, h / 2f)
             }
             IslandMode.EXPANDED_SINGLE, IslandMode.EXPANDED_MULTI -> {
                 val cardW = availW.toInt().coerceAtMost(dpInt(380f))
@@ -1014,6 +1051,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private fun hideAnimated() {
         if (mode == IslandMode.HIDDEN) return
         mode = IslandMode.HIDDEN
+        preExpandMode = IslandMode.COMPACT_PILL
         isDragging = false
         gestureInitialized = false
         dragIntent = DragIntent.NONE
@@ -1556,25 +1594,49 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     }
 
     private inner class MiniProgressBarView(context: Context) : View(context) {
-        var progress: Int = -1
+        private var displayedProgress: Float = 0f
+        private var hasInitialProgress = false
+
+        var isActive: Boolean = true
             set(value) {
                 if (field != value) {
                     field = value
                     invalidate()
                 }
             }
+
+        var progress: Int = -1
+            set(value) {
+                field = value
+                if (value in 0..100 && !hasInitialProgress) {
+                    displayedProgress = value.toFloat()
+                    hasInitialProgress = true
+                }
+                invalidate()
+            }
+
         var barColor: Int = colorAccent
         private val aPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val tPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val dPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         override fun onDraw(canvas: Canvas) {
+            if (progress in 0..100) {
+                val diff = progress.toFloat() - displayedProgress
+                displayedProgress = if (abs(diff) > 0.05f) {
+                    displayedProgress + diff * 0.18f
+                } else {
+                    progress.toFloat()
+                }
+            }
+
+            val drawValue = if (progress in 0..100) displayedProgress else -1f
             NcM3ProgressRenderer.drawLinearWavyProgress(
                 canvas = canvas,
                 left = 0f,
                 right = width.toFloat(),
                 cy = height / 2f,
-                progress = progress.toFloat(),
+                progress = drawValue,
                 thickness = dp(3.5f),
                 amplitude = dp(1.8f),
                 wavelength = dp(20f),
@@ -1586,7 +1648,10 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 trackPaint = tPaint,
                 dotPaint = dPaint
             )
-            if (progress < 0) postInvalidateOnAnimation()
+
+            if (isAttachedToWindow && isActive && mode == IslandMode.EXPANDED_MULTI) {
+                postInvalidateOnAnimation()
+            }
         }
     }
 }
