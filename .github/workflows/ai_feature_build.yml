@@ -87,7 +87,7 @@ jobs:
           with open('catroid/build.gradle', 'r', encoding='utf-8') as f:
               gradle_txt = f.read()
 
-          groovy_name = new_name.replace('\\', '\\\\').replace('"', '\\"')
+          groovy_name = new_name.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$')
 
           if flavor == 'danvex' and new_pkg != 'org.DanVexTeam.NewCatroid':
               gradle_txt = gradle_txt.replace('applicationId "org.DanVexTeam.NewCatroid"', f'applicationId "{new_pkg}"')
