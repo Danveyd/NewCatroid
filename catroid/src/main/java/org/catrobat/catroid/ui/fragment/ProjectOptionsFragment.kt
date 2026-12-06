@@ -1,5 +1,6 @@
 package org.catrobat.catroid.ui.fragment
 
+import org.catrobat.catroid.ui.design.NcDropdownMenu
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import org.catrobat.catroid.ui.design.applySpringTouch
@@ -269,6 +270,10 @@ class ProjectOptionsFragment : Fragment() {
         val etVersionName = dialogView.findViewById<TextInputEditText>(R.id.etBuildVersionName)
         val etVersionCode = dialogView.findViewById<TextInputEditText>(R.id.etBuildVersionCode)
         val spinnerTemplates = dialogView.findViewById<AutoCompleteTextView>(R.id.etBuildTemplate)
+        val tilTemplates = dialogView.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilTemplates)
+        spinnerTemplates.isFocusable = false
+        spinnerTemplates.isClickable = true
+        spinnerTemplates.isCursorVisible = false
 
         val toggleGroupOrientation = dialogView.findViewById<NcSegmentedToggle>(R.id.toggleGroupOrientation)
 
@@ -387,8 +392,6 @@ class ProjectOptionsFragment : Fragment() {
                     ToastUtil.showError(context, getString(R.string.error_fetch_templates))
                 } else {
                     val templateNames = availableTemplates.map { "${it.tagName} (${it.fileName})" }
-                    val templateAdapter = ArrayAdapter(context, android.R.layout.simple_dropdown_item_1line, templateNames)
-                    spinnerTemplates.setAdapter(templateAdapter)
 
                     val currentVersionName = try {
                         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.2.0"
@@ -450,9 +453,16 @@ class ProjectOptionsFragment : Fragment() {
             }
         }
 
-        spinnerTemplates.setOnItemClickListener { _, _, position, _ ->
-            selectedTemplateIndex = position
+        val openTemplatesMenu = {
+            if (templateNames.isNotEmpty()) {
+                NcDropdownMenu.show(tilTemplates, templateNames, selectedTemplateIndex) { position ->
+                    selectedTemplateIndex = position
+                    spinnerTemplates.setText(templateNames[position], false)
+                }
+            }
         }
+        spinnerTemplates.setOnClickListener { openTemplatesMenu() }
+        tilTemplates.setEndIconOnClickListener { openTemplatesMenu() }
 
         rgKeystore.setOnCheckedChangeListener { _, checkedId ->
             androidx.transition.TransitionManager.beginDelayedTransition(dialogView as ViewGroup, androidx.transition.AutoTransition())

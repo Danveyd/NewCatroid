@@ -106,6 +106,11 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         style = Paint.Style.FILL
         color = colorAccent
     }
+    private val badgeRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(2f)
+        color = ContextCompat.getColor(context, R.color.nc_bg)
+    }
     private val badgeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.nc_on_accent)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10f, resources.displayMetrics)
@@ -168,6 +173,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private var dragStartCx = 0f
     private var dragStartCy = 0f
     private var isDragging = false
+    private var collapsingOutsideTouch = false
     private var dragIntent = DragIntent.NONE
     private var cancelDragFraction = 0f
     private var thresholdCrossed = false
@@ -1076,6 +1082,17 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         }
 
         canvas.restoreToCount(saveClip)
+
+        if (mode == IslandMode.DOCKED_ORB && snapshot.tasks.size > 1 && !thresholdCrossed) {
+            val r = dp(9.5f)
+            val bx = pillRect.right - dp(3f)
+            val by = pillRect.top + dp(3f)
+            canvas.drawCircle(bx, by, r, badgeBgPaint)
+            canvas.drawCircle(bx, by, r, badgeRingPaint)
+            val bBase = by - (badgeTextPaint.descent() + badgeTextPaint.ascent()) / 2f
+            canvas.drawText("${snapshot.tasks.size}", bx, bBase, badgeTextPaint)
+        }
+
         canvas.restoreToCount(save3d)
 
         val hasProgress = snapshot.tasks.any { it.type == IslandType.PROGRESS }
@@ -1118,14 +1135,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         } else {
             loaderFillPaint.color = colorAccent
             NcM3ProgressRenderer.drawMorphingLoader(canvas, cx, cy, dp(28f), elapsedMs, loaderFillPaint)
-        }
-
-        if (snapshot.tasks.size > 1) {
-            val bx = pillRect.right - dp(9f)
-            val by = pillRect.top + dp(9f)
-            canvas.drawCircle(bx, by, dp(8f), badgeBgPaint)
-            val bBase = by - (badgeTextPaint.descent() + badgeTextPaint.ascent()) / 2f
-            canvas.drawText("${snapshot.tasks.size}", bx, bBase, badgeTextPaint)
         }
     }
 
@@ -1225,10 +1234,18 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (mode == IslandMode.HIDDEN || visibility != View.VISIBLE) return false
-        val inside = pillRect.contains(ev.x, ev.y)
 
+        if (collapsingOutsideTouch) {
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                collapsingOutsideTouch = false
+            }
+            return true
+        }
+
+        val inside = pillRect.contains(ev.x, ev.y)
         if (!inside && ev.actionMasked == MotionEvent.ACTION_DOWN) {
             if (mode == IslandMode.EXPANDED_SINGLE || mode == IslandMode.EXPANDED_MULTI) {
+                collapsingOutsideTouch = true
                 collapseFromExpanded()
                 return true
             }
@@ -1299,6 +1316,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (!gestureInitialized) return false
                 velocityTracker?.addMovement(event)
                 velocityTracker?.computeCurrentVelocity(1000)
                 val vx = velocityTracker?.xVelocity ?: 0f
