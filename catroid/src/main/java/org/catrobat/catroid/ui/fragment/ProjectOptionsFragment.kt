@@ -1,5 +1,6 @@
 package org.catrobat.catroid.ui.fragment
 
+import org.catrobat.catroid.ui.design.MotionKit
 import org.catrobat.catroid.ui.design.NcDropdownMenu
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
