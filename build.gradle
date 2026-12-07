@@ -62,3 +62,18 @@ allprojects {
         }
     }
 }
+
+// Keep the app's target API current so Android and Google Play don't identify
+// the release as targeting an outdated Android version. The API level is
+// applied at the Android Components DSL finalization point so it takes
+// precedence over the app module's local defaults.
+subprojects {
+    plugins.withId('com.android.application') {
+        androidComponents {
+            finalizeDsl { android ->
+                android.compileSdk = 35
+                android.defaultConfig.targetSdk = 35
+            }
+        }
+    }
+}
