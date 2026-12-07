@@ -1,5 +1,7 @@
 package org.catrobat.catroid.ui.design
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -26,6 +28,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewOutlineProvider
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -37,6 +40,7 @@ import androidx.dynamicanimation.animation.SpringForce
 import org.catrobat.catroid.R
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -74,6 +78,10 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private fun dp(v: Float): Float = v * density
     private fun dpInt(v: Float): Int = (v * density).toInt()
     private fun isTablet(): Boolean = resources.configuration.smallestScreenWidthDp >= 600
+
+    // M3 Expressive Motion curves
+    private val easingEnter = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+    private val easingExit = PathInterpolator(0.3f, 0.0f, 0.8f, 0.15f)
 
     // Colors
     private val colorBgDefault = ContextCompat.getColor(context, R.color.nc_island_bg)
@@ -132,9 +140,10 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         textAlign = Paint.Align.CENTER
     }
 
-    // Icon cache (zero alloc during draw)
+    // Icon cache & reusable rects
     private val drawableCache = HashMap<Long, Drawable?>()
     private val tempRectF = RectF()
+    private val layerRectF = RectF()
 
     // 3D Tilt
     private val camera3d = Camera()
@@ -154,6 +163,22 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private var startClockMs = SystemClock.uptimeMillis()
     private var wavePhase = 0f
 
+    // Smooth single-card progress/step interpolation
+    private var singleProgressTaskId: String? = null
+    private var singleDisplayedProgress = 0f
+    private var singleDisplayedStep = 0f
+
+    // Orb & floating badge animations
+    private var orbVisualAlpha = 0f
+    private var orbVisualScale = 0.72f
+    private var orbVisualAnimator: ValueAnimator? = null
+    private var orbBadgeScale = 0f
+    private var lastOrbBadgeVisible = false
+    private val orbBadgeSpring = createSpring(0f, 0.56f, 460f) { v ->
+        orbBadgeScale = v.coerceIn(0f, 1.25f)
+        invalidate()
+    }
+
     private var insetLeftPx = 0
     private var insetTopPx = 0
     private var insetRightPx = 0
@@ -161,9 +186,9 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
 
     private val cxSpring = createSpring(0f, 0.78f, 360f) { v -> curCx = v; syncGeometry() }
     private val cySpring = createSpring(0f, 0.78f, 360f) { v -> curCy = v; syncGeometry() }
-    private val wSpring = createSpring(curW, 0.76f, 400f) { v -> curW = v; syncGeometry() }
-    private val hSpring = createSpring(curH, 0.76f, 400f) { v -> curH = v; syncGeometry() }
-    private val rSpring = createSpring(curR, 0.76f, 400f) { v -> curR = v; syncGeometry() }
+    private val wSpring = createSpring(curW, 0.74f, 380f) { v -> curW = v; syncGeometry() }
+    private val hSpring = createSpring(curH, 0.74f, 380f) { v -> curH = v; syncGeometry() }
+    private val rSpring = createSpring(curR, 0.74f, 380f) { v -> curR = v; syncGeometry() }
     private val progSpring = createSpring(0f, SpringForce.DAMPING_RATIO_NO_BOUNCY, SpringForce.STIFFNESS_LOW) { v ->
         displayedProgress = v
         invalidate()
@@ -177,6 +202,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private var toastAnchor = ToastAnchor.BOTTOM_CENTER
     private var focusedTaskId: String? = null
     private var confirmTaskId: String? = null
+    private var lastCompactKey: String = ""
     private var hasLaidOutOnce = false
 
     // Timers
@@ -189,8 +215,8 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private val holdConfirmRunnable = Runnable {
         if (isDragging && thresholdCrossed && snapshot.activeToast == null && snapshot.tasks.size == 1 && canCancelAny()) {
             instantCancelArmed = true
-            MotionKit.hapticThreshold(this) // 2-й вибро-щелчок: можно отпускать для мгновенной отмены
-            if (mode == IslandMode.COMPACT_PILL) bindCompactPill()
+            MotionKit.hapticThreshold(this)
+            if (mode == IslandMode.COMPACT_PILL) bindCompactPill(animateText = true)
             invalidate()
         }
     }
@@ -227,7 +253,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private val compactActionBtn: TextView
     private val compactActionBg: GradientDrawable
 
-    // 2. Single expanded card (Master -> Detail & custom task builder)
+    // 2. Single expanded card
     private val singleExpandedBox: LinearLayout
     private val singleBackBtn: BackChevronView
     private val singleTitle: TextView
@@ -248,7 +274,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private val multiListContainer: LinearLayout
     private val multiRows = LinkedHashMap<String, MultiRowHolder>()
 
-    // 4. Confirm cancel card (fast swipe on 1 task)
+    // 4. Confirm cancel card
     private val confirmCancelBox: LinearLayout
     private val confirmTitle: TextView
     private val confirmSubtitle: TextView
@@ -362,6 +388,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 marginEnd = dpInt(6f)
             }
             visibility = View.GONE
+            applySpringTouch(0.88f)
             setOnClickListener {
                 MotionKit.hapticTick(this)
                 focusedTaskId = null
@@ -399,6 +426,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             layoutParams = LinearLayout.LayoutParams(dpInt(28f), dpInt(28f)).apply {
                 marginStart = dpInt(6f)
             }
+            applySpringTouch(0.88f)
             setOnClickListener { collapseFromExpanded() }
         }
         singleTop.addView(singleBackBtn)
@@ -479,6 +507,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         }
         val multiCollapseBtn = CollapseChevronView(context).apply {
             layoutParams = LinearLayout.LayoutParams(dpInt(28f), dpInt(28f))
+            applySpringTouch(0.88f)
             setOnClickListener { collapseFromExpanded() }
         }
         multiHeader.addView(multiHeaderTitle)
@@ -513,7 +542,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             setTextColor(colorTextSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             setPadding(0, dpInt(4f), 0, dpInt(14f))
-            text = "Чтобы отменять без вопроса, удерживайте до второго щелчка"
+            text = "Для быстрой отмены без вопроса удерживайте до второго щелчка"
         }
         val confirmButtons = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -550,6 +579,14 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         contentHost.addView(confirmCancelBox, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
         addView(contentHost, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
+    }
+
+    private fun viewForMode(m: IslandMode): View? = when (m) {
+        IslandMode.COMPACT_PILL -> compactRow
+        IslandMode.EXPANDED_SINGLE -> singleExpandedBox
+        IslandMode.EXPANDED_MULTI -> multiExpandedBox
+        IslandMode.CONFIRM_CANCEL -> confirmCancelBox
+        IslandMode.DOCKED_ORB, IslandMode.HIDDEN -> null
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -593,6 +630,176 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         }
     }
 
+    private fun animateOrbVisual(visible: Boolean, immediate: Boolean = false) {
+        orbVisualAnimator?.cancel()
+        val targetA = if (visible) 1f else 0f
+        val targetS = if (visible) 1f else 0.72f
+        if (immediate) {
+            orbVisualAlpha = targetA
+            orbVisualScale = targetS
+            invalidate()
+            return
+        }
+        val startA = orbVisualAlpha
+        val startS = orbVisualScale
+        orbVisualAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = if (visible) 220L else 120L
+            startDelay = if (visible) 40L else 0L
+            interpolator = if (visible) easingEnter else easingExit
+            addUpdateListener { a ->
+                val f = a.animatedValue as Float
+                orbVisualAlpha = startA + (targetA - startA) * f
+                orbVisualScale = startS + (targetS - startS) * f
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    private fun updateOrbBadgeAnimation(immediate: Boolean = false) {
+        val shouldShow = mode == IslandMode.DOCKED_ORB && snapshot.tasks.size > 1 && !thresholdCrossed
+        if (shouldShow == lastOrbBadgeVisible && !immediate) return
+        lastOrbBadgeVisible = shouldShow
+        val target = if (shouldShow) 1f else 0f
+        if (immediate) {
+            orbBadgeSpring.cancel()
+            orbBadgeScale = target
+            orbBadgeSpring.setStartValue(target)
+        } else {
+            orbBadgeSpring.spring.dampingRatio = if (shouldShow) 0.56f else 0.92f
+            orbBadgeSpring.setStartValue(orbBadgeScale)
+            orbBadgeSpring.animateToFinalPosition(target)
+        }
+    }
+
+    /**
+     * Живая анимация перехода содержимого между режимами:
+     * - EXPANDED_MULTI <-> EXPANDED_SINGLE: M3 Shared-Axis X (слайд влево/вправо + fade)
+     * - COMPACT/ORB <-> EXPANDED/CONFIRM: мягкий кросс-фейд + лёгкий сдвиг и масштаб
+     */
+    private fun animateContentTransition(fromMode: IslandMode, toMode: IslandMode) {
+        val outView = viewForMode(fromMode)
+        val inView = viewForMode(toMode)
+
+        // Синхронная анимация кружочка на Canvas
+        if (toMode == IslandMode.DOCKED_ORB && fromMode != IslandMode.DOCKED_ORB) {
+            animateOrbVisual(visible = true, immediate = false)
+        } else if (fromMode == IslandMode.DOCKED_ORB && toMode != IslandMode.DOCKED_ORB) {
+            animateOrbVisual(visible = false, immediate = false)
+        }
+        updateOrbBadgeAnimation(immediate = false)
+
+        val isMasterToDetail = fromMode == IslandMode.EXPANDED_MULTI && toMode == IslandMode.EXPANDED_SINGLE
+        val isDetailToMaster = fromMode == IslandMode.EXPANDED_SINGLE && toMode == IslandMode.EXPANDED_MULTI
+        val slideDist = dp(38f)
+
+        // Прячем неактивные вьюхи, не участвующие в текущем переходе
+        listOf(compactRow, singleExpandedBox, multiExpandedBox, confirmCancelBox).forEach { v ->
+            if (v !== outView && v !== inView) {
+                v.animate().cancel()
+                v.visibility = View.GONE
+                v.alpha = 1f
+                v.translationX = 0f
+                v.translationY = 0f
+                v.scaleX = 1f
+                v.scaleY = 1f
+            }
+        }
+
+        if (outView != null && outView !== inView) {
+            outView.animate().cancel()
+            val outAnim = outView.animate()
+                .alpha(0f)
+                .setDuration(if (isMasterToDetail || isDetailToMaster) 150L else 120L)
+                .setInterpolator(easingExit)
+                .setUpdateListener { invalidate() }
+                .withEndAction {
+                    if (viewForMode(mode) !== outView) {
+                        outView.visibility = View.GONE
+                        outView.alpha = 1f
+                        outView.translationX = 0f
+                        outView.translationY = 0f
+                        outView.scaleX = 1f
+                        outView.scaleY = 1f
+                        invalidate()
+                    }
+                }
+            when {
+                isMasterToDetail -> outAnim.translationX(-slideDist)
+                isDetailToMaster -> outAnim.translationX(slideDist)
+                else -> outAnim.scaleX(0.94f).scaleY(0.94f)
+            }
+            outAnim.start()
+        }
+
+        if (inView != null && inView !== outView) {
+            inView.animate().cancel()
+            inView.visibility = View.VISIBLE
+            inView.alpha = 0f
+            inView.translationX = 0f
+            inView.translationY = 0f
+            inView.scaleX = 1f
+            inView.scaleY = 1f
+
+            when {
+                isMasterToDetail -> {
+                    inView.translationX = slideDist
+                }
+                isDetailToMaster -> {
+                    inView.translationX = -slideDist
+                }
+                toMode == IslandMode.CONFIRM_CANCEL -> {
+                    inView.scaleX = 0.92f
+                    inView.scaleY = 0.92f
+                    inView.translationY = dp(8f)
+                }
+                toMode == IslandMode.EXPANDED_SINGLE || toMode == IslandMode.EXPANDED_MULTI -> {
+                    val fromTop = preExpandMode == IslandMode.DOCKED_ORB && dockCorner.isTop
+                    inView.translationY = if (fromTop) -dp(12f) else dp(12f)
+                    inView.scaleX = 0.96f
+                    inView.scaleY = 0.96f
+                }
+                toMode == IslandMode.COMPACT_PILL -> {
+                    inView.scaleX = 0.94f
+                    inView.scaleY = 0.94f
+                }
+            }
+
+            inView.animate()
+                .alpha(1f)
+                .translationX(0f)
+                .translationY(0f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setStartDelay(if (outView != null || fromMode == IslandMode.DOCKED_ORB) 35L else 0L)
+                .setDuration(if (isMasterToDetail || isDetailToMaster) 260L else 230L)
+                .setInterpolator(easingEnter)
+                .setUpdateListener { invalidate() }
+                .start()
+
+            // Каскадное выплывание строк при открытии списка из пилюли/кружочка
+            if (toMode == IslandMode.EXPANDED_MULTI && !isDetailToMaster) {
+                animateMultiRowsStagger()
+            }
+        }
+    }
+
+    private fun animateMultiRowsStagger() {
+        for (i in 0 until multiListContainer.childCount) {
+            val child = multiListContainer.getChildAt(i)
+            child.animate().cancel()
+            child.alpha = 0f
+            child.translationY = dp(10f)
+            child.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(45L + i * 32L)
+                .setDuration(220L)
+                .setInterpolator(easingEnter)
+                .start()
+        }
+    }
+
     fun updateInsets(left: Int, top: Int, right: Int, bottom: Int) {
         if (insetLeftPx == left && insetTopPx == top && insetRightPx == right && insetBottomPx == bottom) return
         insetLeftPx = left
@@ -633,8 +840,16 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         if (mode == IslandMode.EXPANDED_MULTI && newSnapshot.tasks.size <= 1) {
             mode = if (newSnapshot.tasks.size == 1) IslandMode.EXPANDED_SINGLE else IslandMode.COMPACT_PILL
         }
+        animate().cancel()
         visibility = View.VISIBLE
-        bindViewsForCurrentMode()
+        alpha = 1f
+        scaleX = 1f
+        scaleY = 1f
+        showOnlyModeImmediately(mode)
+        bindDataForMode(mode, animateText = false)
+        animateOrbVisual(visible = mode == IslandMode.DOCKED_ORB, immediate = true)
+        updateOrbBadgeAnimation(immediate = true)
+
         if (width > 0 && height > 0) {
             layoutAndMorphToMode(animate = false, enterFromBottom = false)
         } else {
@@ -674,7 +889,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         }
 
         if (isDragging) {
-            bindViewsForCurrentMode()
+            bindDataForMode(mode, animateText = false)
             invalidate()
             return
         }
@@ -693,7 +908,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             }
         }
 
-        // Если пользователь в открытом списке 2+ задач и одна отменилась/завершилась — НЕ выкидываем его в тост!
         val keepMultiOpen = prevMode == IslandMode.EXPANDED_MULTI && newSnapshot.tasks.isNotEmpty()
         val keepSingleOpen = prevMode == IslandMode.EXPANDED_SINGLE && newSnapshot.tasks.isNotEmpty() && newSnapshot.activeToast == null
 
@@ -721,8 +935,21 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         val enteringFromHidden = prevMode == IslandMode.HIDDEN || visibility != View.VISIBLE
         val modeChanged = prevMode != nextMode
         mode = nextMode
+        animate().cancel()
         visibility = View.VISIBLE
-        bindViewsForCurrentMode()
+
+        bindDataForMode(mode, animateText = !enteringFromHidden && !modeChanged)
+
+        if (enteringFromHidden) {
+            showOnlyModeImmediately(mode)
+            animateOrbVisual(visible = mode == IslandMode.DOCKED_ORB, immediate = true)
+            updateOrbBadgeAnimation(immediate = true)
+        } else if (modeChanged) {
+            animateContentTransition(prevMode, nextMode)
+        } else {
+            updateOrbBadgeAnimation(immediate = false)
+        }
+
         onUiStateChanged?.invoke(mode, dockCorner)
 
         if (mode == IslandMode.DOCKED_ORB && !modeChanged && !enteringFromHidden) {
@@ -751,6 +978,19 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
 
     fun getCurrentDockCorner(): DockCorner = dockCorner
 
+    private fun showOnlyModeImmediately(target: IslandMode) {
+        val active = viewForMode(target)
+        listOf(compactRow, singleExpandedBox, multiExpandedBox, confirmCancelBox).forEach { v ->
+            v.animate().cancel()
+            v.alpha = 1f
+            v.translationX = 0f
+            v.translationY = 0f
+            v.scaleX = 1f
+            v.scaleY = 1f
+            v.visibility = if (v === active) View.VISIBLE else View.GONE
+        }
+    }
+
     private fun collapseFromExpanded() {
         if (mode != IslandMode.EXPANDED_SINGLE && mode != IslandMode.EXPANDED_MULTI && mode != IslandMode.CONFIRM_CANCEL) return
         MotionKit.hapticTick(this)
@@ -762,13 +1002,21 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
 
     private fun switchMode(newMode: IslandMode, animate: Boolean) {
         if (mode == newMode) return
+        val prevMode = mode
         if (newMode == IslandMode.EXPANDED_SINGLE || newMode == IslandMode.EXPANDED_MULTI || newMode == IslandMode.CONFIRM_CANCEL) {
-            if (mode == IslandMode.DOCKED_ORB || mode == IslandMode.COMPACT_PILL) {
-                preExpandMode = mode
+            if (prevMode == IslandMode.DOCKED_ORB || prevMode == IslandMode.COMPACT_PILL) {
+                preExpandMode = prevMode
             }
         }
         mode = newMode
-        bindViewsForCurrentMode()
+        bindDataForMode(mode, animateText = false)
+        if (animate) {
+            animateContentTransition(prevMode, newMode)
+        } else {
+            showOnlyModeImmediately(newMode)
+            animateOrbVisual(visible = newMode == IslandMode.DOCKED_ORB, immediate = true)
+            updateOrbBadgeAnimation(immediate = true)
+        }
         layoutAndMorphToMode(animate = animate, enterFromBottom = false)
         onUiStateChanged?.invoke(mode, dockCorner)
 
@@ -793,14 +1041,9 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             ?: snapshot.tasks.firstOrNull()
     }
 
-    private fun bindViewsForCurrentMode() {
-        compactRow.visibility = if (mode == IslandMode.COMPACT_PILL) View.VISIBLE else View.GONE
-        singleExpandedBox.visibility = if (mode == IslandMode.EXPANDED_SINGLE) View.VISIBLE else View.GONE
-        multiExpandedBox.visibility = if (mode == IslandMode.EXPANDED_MULTI) View.VISIBLE else View.GONE
-        confirmCancelBox.visibility = if (mode == IslandMode.CONFIRM_CANCEL) View.VISIBLE else View.GONE
-
-        when (mode) {
-            IslandMode.COMPACT_PILL -> bindCompactPill()
+    private fun bindDataForMode(targetMode: IslandMode, animateText: Boolean) {
+        when (targetMode) {
+            IslandMode.COMPACT_PILL -> bindCompactPill(animateText)
             IslandMode.EXPANDED_SINGLE -> bindSingleExpanded()
             IslandMode.EXPANDED_MULTI -> bindMultiExpanded()
             IslandMode.CONFIRM_CANCEL -> bindConfirmCancel()
@@ -808,10 +1051,14 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         }
     }
 
-    private fun bindCompactPill() {
+    private fun bindCompactPill(animateText: Boolean) {
         val toast = snapshot.activeToast
+        val newText: String
+        val newKey: String
+
         if (toast != null) {
-            compactTitle.text = if (thresholdCrossed) "Отпустить для скрытия" else toast.title
+            newText = if (thresholdCrossed) "Отпустить для скрытия" else toast.title
+            newKey = "toast:${toast.type}:$newText"
             compactBadge.visibility = View.GONE
             if (toast.actionLabel != null && toast.onAction != null && !thresholdCrossed) {
                 compactActionBtn.visibility = View.VISIBLE
@@ -819,49 +1066,76 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             } else {
                 compactActionBtn.visibility = View.GONE
             }
-            return
-        }
-
-        compactActionBtn.visibility = View.GONE
-        val tasks = snapshot.tasks
-        val primary = tasks.lastOrNull() ?: return
-        val taskAccent = primary.accentColor ?: colorAccent
-
-        compactTitle.text = when {
-            thresholdCrossed && tasks.size > 1 -> "Открыть список задач"
-            thresholdCrossed && instantCancelArmed && canCancelAny() -> "Отпустить для отмены"
-            thresholdCrossed && canCancelAny() -> "Удерживайте для отмены…"
-            tasks.size > 1 -> "${tasks.size} задачи · ${primary.title}"
-            else -> primary.title
-        }
-
-        val agg = snapshot.aggregateProgress
-        if (agg in 0..100) {
-            compactBadge.visibility = View.VISIBLE
-            compactBadge.text = "$agg%"
-            applyAccentToBadge(primary.type, taskAccent, compactBadge, compactBadgeBg)
-        } else if (tasks.size > 1) {
-            compactBadge.visibility = View.VISIBLE
-            compactBadge.text = "${tasks.size}"
-            applyAccentToBadge(IslandType.PROGRESS, colorAccent, compactBadge, compactBadgeBg)
         } else {
-            compactBadge.visibility = View.GONE
+            compactActionBtn.visibility = View.GONE
+            val tasks = snapshot.tasks
+            val primary = tasks.lastOrNull() ?: return
+            val taskAccent = primary.accentColor ?: colorAccent
+
+            newText = when {
+                thresholdCrossed && tasks.size > 1 -> "Открыть список задач"
+                thresholdCrossed && instantCancelArmed && canCancelAny() -> "Отпустить для отмены"
+                thresholdCrossed && canCancelAny() -> "Удерживайте для отмены…"
+                tasks.size > 1 -> "${tasks.size} задачи · ${primary.title}"
+                else -> primary.title
+            }
+            newKey = "task:${tasks.size}:${primary.id}:$thresholdCrossed:$instantCancelArmed"
+
+            val agg = snapshot.aggregateProgress
+            if (agg in 0..100) {
+                compactBadge.visibility = View.VISIBLE
+                compactBadge.text = "$agg%"
+                applyAccentToBadge(primary.type, taskAccent, compactBadge, compactBadgeBg)
+            } else if (tasks.size > 1) {
+                compactBadge.visibility = View.VISIBLE
+                compactBadge.text = "${tasks.size}"
+                applyAccentToBadge(IslandType.PROGRESS, colorAccent, compactBadge, compactBadgeBg)
+            } else {
+                compactBadge.visibility = View.GONE
+            }
         }
+
+        if (animateText && newKey != lastCompactKey && compactTitle.text.isNotEmpty()) {
+            compactTitle.animate().cancel()
+            compactTitle.alpha = 0.25f
+            compactTitle.translationY = dp(5f)
+            compactTitle.text = newText
+            compactTitle.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(180L)
+                .setInterpolator(easingEnter)
+                .start()
+        } else {
+            compactTitle.text = newText
+        }
+        lastCompactKey = newKey
     }
 
     private fun bindSingleExpanded() {
         val task = currentSingleTask() ?: return
         val accent = task.accentColor ?: colorAccent
 
-        // Кнопка "Назад к списку", если активных задач > 1
-        singleBackBtn.visibility = if (snapshot.tasks.size > 1) View.VISIBLE else View.GONE
+        // Сброс сглаженного прогресса при переключении на другую задачу
+        if (singleProgressTaskId != task.id) {
+            singleProgressTaskId = task.id
+            when (val pm = task.resolvedProgressMode()) {
+                is IslandProgressMode.WavyBar -> singleDisplayedProgress = pm.percent.coerceIn(0, 100).toFloat()
+                is IslandProgressMode.Steps -> singleDisplayedStep = pm.current.toFloat()
+                else -> {
+                    singleDisplayedProgress = 0f
+                    singleDisplayedStep = 0f
+                }
+            }
+        }
 
+        singleBackBtn.visibility = if (snapshot.tasks.size > 1) View.VISIBLE else View.GONE
         singleTitle.text = task.title
+
         val sub = task.subtitle?.takeIf { it.isNotBlank() }
         singleSubtitle.text = sub ?: ""
         singleSubtitle.visibility = if (sub != null) View.VISIBLE else View.GONE
 
-        // Бейдж прогресса / шага
         val pm = task.resolvedProgressMode()
         when (pm) {
             is IslandProgressMode.WavyBar -> {
@@ -886,7 +1160,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             }
         }
 
-        // Мета-чипы задачи (скорость, размер, модель и т.д.)
         singleBadgesRow.removeAllViews()
         if (task.badges.isNotEmpty()) {
             singleBadgesRow.visibility = View.VISIBLE
@@ -910,7 +1183,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             singleBadgesRow.visibility = View.GONE
         }
 
-        // Кастомный слот тела задачи (кэшируется по task.id, чтобы не пересоздаваться на тиках)
         if (task.customBody != null) {
             singleCustomBodySlot.visibility = View.VISIBLE
             if (boundCustomBodyTaskId != task.id) {
@@ -924,7 +1196,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             singleCustomBodySlot.visibility = View.GONE
         }
 
-        // Чистый футер: мета-текст слева (никакой подсказки "Нажмите на шапку") + кнопки действий справа
         singleFooterMeta.text = task.footerMeta ?: ""
         singleActionsRow.removeAllViews()
 
@@ -1112,6 +1383,8 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                     startY = ev.rawY
                     rowSwiping = false
                     crossed = false
+                    MotionKit.animateScale(v, 0.975f, SpringForce.STIFFNESS_MEDIUM, SpringForce.DAMPING_RATIO_NO_BOUNCY)
+                    MotionKit.hapticTick(v)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -1119,6 +1392,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                     val dy = ev.rawY - startY
                     if (canSwipe && !rowSwiping && abs(dx) > touchSlop * 0.7f && abs(dx) > abs(dy)) {
                         rowSwiping = true
+                        MotionKit.animateScale(v, 1f, SpringForce.STIFFNESS_MEDIUM, SpringForce.DAMPING_RATIO_NO_BOUNCY)
                         v.parent?.requestDisallowInterceptTouchEvent(true)
                     }
                     if (rowSwiping) {
@@ -1136,15 +1410,13 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     v.parent?.requestDisallowInterceptTouchEvent(false)
+                    MotionKit.animateScale(v, 1f, SpringForce.STIFFNESS_LOW, SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY)
                     if (!rowSwiping && ev.actionMasked == MotionEvent.ACTION_UP) {
-                        // Тап по строке -> открываем детальную карточку конкретной задачи (Master -> Detail)
-                        MotionKit.hapticTick(v)
                         focusedTaskId = task.id
                         switchMode(IslandMode.EXPANDED_SINGLE, animate = true)
                         return@setOnTouchListener true
                     }
                     if (ev.actionMasked == MotionEvent.ACTION_UP && crossed) {
-                        // Плавное схлопывание строки прямо в списке (без прыжка в тост!)
                         holder.isCancelling = true
                         rowBg.setColor(colorBgCancel)
                         pctTv.text = "Отменено"
@@ -1163,8 +1435,8 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                                     v.layoutParams = lp
                                     v.alpha = (a.animatedValue as Int).toFloat() / initialH
                                 }
-                                addListener(object : android.animation.AnimatorListenerAdapter() {
-                                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                                addListener(object : AnimatorListenerAdapter() {
+                                    override fun onAnimationEnd(animation: Animator) {
                                         onCancelTaskRequested?.invoke(task.id)
                                     }
                                 })
@@ -1237,7 +1509,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 } else {
                     centerX
                 }
-                // Жёсткий зажим X внутри экрана — текст тоста больше никогда не упрётся в правый край!
                 val clampedCx = rawCx.coerceIn(leftX + w / 2f, rightX - w / 2f)
                 val cy = if (snapshot.activeToast != null && toastAnchor == ToastAnchor.NEAR_ORB && dockCorner.isTop) {
                     topY + h / 2f
@@ -1289,15 +1560,20 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             cxSpring.cancel(); cySpring.cancel(); wSpring.cancel(); hSpring.cancel(); rSpring.cancel()
             curCx = tCx; curW = tW; curH = tH; curR = tR
             if (enterFromBottom) {
-                curCy = tCy + dp(60f)
+                curCy = tCy + dp(56f)
                 alpha = 0f
+                scaleX = 0.88f
+                scaleY = 0.88f
                 cySpring.setStartValue(curCy)
                 cySpring.animateToFinalPosition(tCy)
+                MotionKit.animateScale(this, 1f, 400f, 0.7f)
                 animate().alpha(1f).setDuration(180L).start()
             } else {
                 curCy = tCy
                 cySpring.setStartValue(tCy)
                 alpha = 1f
+                scaleX = 1f
+                scaleY = 1f
             }
             cxSpring.setStartValue(curCx)
             wSpring.setStartValue(curW)
@@ -1318,7 +1594,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         val halfH = curH / 2f
         pillRect.set(curCx - halfW, curCy - halfH, curCx + halfW, curCy + halfH)
         contentHost.translationX = pillRect.left
-        // Для компактной пилюли центрируем содержимое по вертикали — иконка и текст никогда не разъезжаются!
         contentHost.translationY = if (mode == IslandMode.COMPACT_PILL && contentHost.layoutParams.height > 0) {
             pillRect.centerY() - contentHost.layoutParams.height / 2f
         } else {
@@ -1342,14 +1617,25 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         instantCancelArmed = false
         tiltRotX = 0f
         tiltRotY = 0f
+        updateOrbBadgeAnimation(immediate = false)
 
+        val exitOffset = if (dockCorner.isTop && curCy < height / 2f) -dp(42f) else dp(42f)
+        cySpring.setStartValue(curCy)
+        cySpring.animateToFinalPosition(curCy + exitOffset)
+
+        animate().cancel()
         animate()
             .alpha(0f)
-            .setDuration(180L)
+            .scaleX(0.86f)
+            .scaleY(0.86f)
+            .setDuration(190L)
+            .setInterpolator(easingExit)
             .withEndAction {
                 if (mode == IslandMode.HIDDEN) {
                     visibility = View.GONE
                     alpha = 1f
+                    scaleX = 1f
+                    scaleY = 1f
                 }
             }
             .start()
@@ -1383,7 +1669,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             canvas.concat(tiltMatrix)
         }
 
-        // Если задач >= 2 и тянем на отмену -> мягкий акцент (откроем список), иначе красный
         val dragTargetBg = if (snapshot.activeToast == null && snapshot.tasks.size > 1) colorAccentContainer else colorBgCancel
         bgPaint.color = argbEvaluator.evaluate(cancelDragFraction, colorBgDefault, dragTargetBg) as Int
         canvas.drawRoundRect(pillRect, curR, curR, bgPaint)
@@ -1397,30 +1682,68 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         super.dispatchDraw(canvas)
 
         val elapsedMs = SystemClock.uptimeMillis() - startClockMs
-        when (mode) {
-            IslandMode.DOCKED_ORB -> drawOrbVisuals(canvas, elapsedMs)
-            IslandMode.COMPACT_PILL -> drawCompactPillIcon(canvas, elapsedMs)
-            IslandMode.EXPANDED_SINGLE -> drawSingleExpandedVisuals(canvas, elapsedMs)
-            else -> Unit
+        var needsNextFrame = false
+
+        // 1. Кружочек (плавно проявляется/гаснет во время морфинга)
+        if (orbVisualAlpha > 0.01f) {
+            val useLayer = orbVisualAlpha < 0.99f
+            val orbSave = if (useLayer) {
+                canvas.saveLayerAlpha(pillRect, (orbVisualAlpha * 255).toInt().coerceIn(0, 255))
+            } else {
+                canvas.save()
+            }
+            if (abs(orbVisualScale - 1f) > 0.005f) {
+                canvas.scale(orbVisualScale, orbVisualScale, pillRect.centerX(), pillRect.centerY())
+            }
+            drawOrbVisuals(canvas, elapsedMs)
+            canvas.restoreToCount(orbSave)
+        }
+
+        // 2. Иконка компактной пилюли (синхронно едет и гаснет с compactRow)
+        if (compactRow.visibility == View.VISIBLE && compactRow.alpha > 0.01f) {
+            val a = compactRow.alpha
+            val cSave = if (a < 0.99f) {
+                canvas.saveLayerAlpha(pillRect, (a * 255).toInt().coerceIn(0, 255))
+            } else {
+                canvas.save()
+            }
+            drawCompactPillIcon(canvas, elapsedMs)
+            canvas.restoreToCount(cSave)
+        }
+
+        // 3. Иконка + прогресс-бар детальной карточки (синхронно едут и гаснут со singleExpandedBox)
+        if (singleExpandedBox.visibility == View.VISIBLE && singleExpandedBox.alpha > 0.01f) {
+            val a = singleExpandedBox.alpha
+            val sSave = if (a < 0.99f) {
+                canvas.saveLayerAlpha(pillRect, (a * 255).toInt().coerceIn(0, 255))
+            } else {
+                canvas.save()
+            }
+            if (drawSingleExpandedVisuals(canvas, elapsedMs)) {
+                needsNextFrame = true
+            }
+            canvas.restoreToCount(sSave)
         }
 
         canvas.restoreToCount(saveClip)
 
-        // Парящий кружок-счётчик поверх угла основного кружка (не обрезается clipPath)
-        if (mode == IslandMode.DOCKED_ORB && snapshot.tasks.size > 1 && !thresholdCrossed) {
-            val r = dp(9.5f)
+        // Парящий кружок-счётчик с пружинным масштабом
+        if (orbBadgeScale > 0.02f && snapshot.tasks.size > 1) {
+            val r = dp(9.5f) * orbBadgeScale
             val bx = pillRect.right - dp(3f)
             val by = pillRect.top + dp(3f)
             canvas.drawCircle(bx, by, r, badgeBgPaint)
             canvas.drawCircle(bx, by, r, badgeRingPaint)
-            val bBase = by - (badgeTextPaint.descent() + badgeTextPaint.ascent()) / 2f
-            canvas.drawText("${snapshot.tasks.size}", bx, bBase, badgeTextPaint)
+            if (orbBadgeScale > 0.5f) {
+                val bBase = by - (badgeTextPaint.descent() + badgeTextPaint.ascent()) / 2f
+                canvas.drawText("${snapshot.tasks.size}", bx, bBase, badgeTextPaint)
+            }
         }
 
         canvas.restoreToCount(save3d)
 
         val hasProgress = snapshot.tasks.any { it.type == IslandType.PROGRESS }
-        if (hasProgress && mode != IslandMode.HIDDEN) {
+        if ((hasProgress || needsNextFrame) && mode != IslandMode.HIDDEN) {
             wavePhase = (wavePhase + 0.14f) % (2f * PI.toFloat() * 100f)
             postInvalidateOnAnimation()
         }
@@ -1432,7 +1755,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
 
         if (thresholdCrossed && canCancelAny()) {
             if (snapshot.tasks.size > 1) {
-                // Иконка списка (3 полоски) — подсказка, что откроется список
                 iconStrokePaint.color = colorAccent
                 val w = dp(7f)
                 canvas.drawLine(cx - w, cy - dp(4.5f), cx + w, cy - dp(4.5f), iconStrokePaint)
@@ -1474,51 +1796,70 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     }
 
     private fun drawCompactPillIcon(canvas: Canvas, elapsedMs: Long) {
-        val cx = pillRect.left + dp(14f) + dp(12f)
-        val cy = pillRect.centerY()
+        val baseLeft = contentHost.translationX + compactRow.left + compactRow.translationX
+        val baseCy = if (compactRow.height > 0) {
+            contentHost.translationY + compactRow.top + compactRow.translationY + compactRow.height / 2f
+        } else {
+            pillRect.centerY()
+        }
+        val cx = baseLeft + dp(14f) + dp(12f)
 
         if (thresholdCrossed && canCancelAny()) {
             if (snapshot.activeToast == null && snapshot.tasks.size > 1) {
                 iconStrokePaint.color = colorAccent
                 val w = dp(6f)
-                canvas.drawLine(cx - w, cy - dp(4f), cx + w, cy - dp(4f), iconStrokePaint)
-                canvas.drawLine(cx - w, cy, cx + w, cy, iconStrokePaint)
-                canvas.drawLine(cx - w, cy + dp(4f), cx + w, cy + dp(4f), iconStrokePaint)
+                canvas.drawLine(cx - w, baseCy - dp(4f), cx + w, baseCy - dp(4f), iconStrokePaint)
+                canvas.drawLine(cx - w, baseCy, cx + w, baseCy, iconStrokePaint)
+                canvas.drawLine(cx - w, baseCy + dp(4f), cx + w, baseCy + dp(4f), iconStrokePaint)
             } else {
-                drawCrossIcon(canvas, cx, cy, dp(6f), if (instantCancelArmed || snapshot.activeToast != null) colorDanger else colorTextPrimary)
+                drawCrossIcon(canvas, cx, baseCy, dp(6f), if (instantCancelArmed || snapshot.activeToast != null) colorDanger else colorTextPrimary)
             }
             return
         }
 
         val toast = snapshot.activeToast
         if (toast != null) {
-            drawTypeIcon(canvas, cx, cy, dp(22f), toast.type, colorAccent, elapsedMs)
+            drawTypeIcon(canvas, cx, baseCy, dp(22f), toast.type, colorAccent, elapsedMs)
         } else {
-            drawTaskVisual(canvas, cx, cy, dp(22f), snapshot.tasks.lastOrNull(), elapsedMs)
+            drawTaskVisual(canvas, cx, baseCy, dp(22f), snapshot.tasks.lastOrNull(), elapsedMs)
         }
     }
 
-    private fun drawSingleExpandedVisuals(canvas: Canvas, elapsedMs: Long) {
-        val task = currentSingleTask() ?: return
+    /** Возвращает true, если прогресс ещё доигрывает сглаживание и нужен следующий кадр. */
+    private fun drawSingleExpandedVisuals(canvas: Canvas, elapsedMs: Long): Boolean {
+        val task = currentSingleTask() ?: return false
         val accent = task.accentColor ?: colorAccent
+        val baseLeft = contentHost.translationX + singleExpandedBox.left + singleExpandedBox.translationX
+        val baseTop = contentHost.translationY + singleExpandedBox.top + singleExpandedBox.translationY
+        val boxW = if (singleExpandedBox.width > 0) singleExpandedBox.width.toFloat() else curW
+
         val backOffset = if (singleBackBtn.visibility == View.VISIBLE) dp(34f) else 0f
-        val cx = pillRect.left + dp(18f) + backOffset + dp(14f)
-        val cy = pillRect.top + dp(16f) + dp(14f)
+        val cx = baseLeft + dp(18f) + backOffset + dp(14f)
+        val cy = baseTop + dp(16f) + dp(14f)
         drawTaskVisual(canvas, cx, cy, dp(26f), task, elapsedMs)
 
-        if (singleProgressSlot.visibility != View.VISIBLE) return
-        val barLeft = pillRect.left + dp(18f)
-        val barRight = pillRect.right - dp(18f)
-        val barCy = pillRect.top + singleExpandedBox.top + singleProgressSlot.top + singleProgressSlot.height / 2f
+        if (singleProgressSlot.visibility != View.VISIBLE) return false
+        val barLeft = baseLeft + dp(18f)
+        val barRight = baseLeft + boxW - dp(18f)
+        val barCy = baseTop + singleProgressSlot.top + singleProgressSlot.height / 2f
 
+        var animating = false
         when (val pm = task.resolvedProgressMode()) {
             is IslandProgressMode.WavyBar -> {
+                val target = pm.percent.coerceIn(0, 100).toFloat()
+                val diff = target - singleDisplayedProgress
+                if (abs(diff) > 0.05f) {
+                    singleDisplayedProgress += diff * 0.16f
+                    animating = true
+                } else {
+                    singleDisplayedProgress = target
+                }
                 NcM3ProgressRenderer.drawLinearWavyProgress(
                     canvas = canvas,
                     left = barLeft,
                     right = barRight,
                     cy = barCy,
-                    progress = pm.percent.coerceIn(0, 100).toFloat(),
+                    progress = singleDisplayedProgress,
                     thickness = dp(4.5f),
                     amplitude = dp(2.8f),
                     wavelength = dp(24f),
@@ -1552,26 +1893,48 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             }
             is IslandProgressMode.Steps -> {
                 val total = pm.total.coerceAtLeast(1)
+                val targetStep = pm.current.coerceIn(0, total).toFloat()
+                val diff = targetStep - singleDisplayedStep
+                if (abs(diff) > 0.01f) {
+                    singleDisplayedStep += diff * 0.14f
+                    animating = true
+                } else {
+                    singleDisplayedStep = targetStep
+                }
+
                 val gap = dp(6f)
                 val segW = (barRight - barLeft - gap * (total - 1)) / total
                 val barH = dp(6f)
                 val r = barH / 2f
+                val fullCount = floor(singleDisplayedStep).toInt()
+                val partialFrac = (singleDisplayedStep - fullCount).coerceIn(0f, 1f)
+
                 for (i in 0 until total) {
                     val x0 = barLeft + i * (segW + gap)
                     tempRectF.set(x0, barCy - r, x0 + segW, barCy + r)
-                    stepFillPaint.color = when {
-                        i < pm.current -> accent
-                        i == pm.current -> {
-                            val pulse = (0.45f + 0.35f * sin(wavePhase * 1.4f)).coerceIn(0.2f, 0.9f)
-                            Color.argb((255 * pulse).toInt(), Color.red(accent), Color.green(accent), Color.blue(accent))
-                        }
-                        else -> colorTrack
+                    // Фон сегмента
+                    stepFillPaint.color = if (i == pm.current && i < total) {
+                        val pulse = (0.35f + 0.3f * sin(wavePhase * 1.4f)).coerceIn(0.18f, 0.75f)
+                        Color.argb((255 * pulse).toInt(), Color.red(accent), Color.green(accent), Color.blue(accent))
+                    } else {
+                        colorTrack
                     }
                     canvas.drawRoundRect(tempRectF, r, r, stepFillPaint)
+
+                    // Плавная заливка пройденного/заполняющегося сегмента
+                    if (i < fullCount) {
+                        stepFillPaint.color = accent
+                        canvas.drawRoundRect(tempRectF, r, r, stepFillPaint)
+                    } else if (i == fullCount && partialFrac > 0.01f) {
+                        stepFillPaint.color = accent
+                        layerRectF.set(x0, barCy - r, x0 + max(barH, segW * partialFrac), barCy + r)
+                        canvas.drawRoundRect(layerRectF, r, r, stepFillPaint)
+                    }
                 }
             }
             is IslandProgressMode.None -> Unit
         }
+        return animating
     }
 
     private fun drawTaskVisual(canvas: Canvas, cx: Float, cy: Float, size: Float, task: IslandTask?, elapsedMs: Long) {
@@ -1761,6 +2124,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 cancelDragFraction = 0f
                 tiltRotX = 0f
                 tiltRotY = 0f
+                updateOrbBadgeAnimation(immediate = false)
 
                 if (!wasDrag && event.actionMasked == MotionEvent.ACTION_UP) {
                     handleTapOnPillOrOrb()
@@ -1786,7 +2150,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                         if (isUp && (abs(dx) > dp(60f) || dy > dp(44f) || hypot(vx, vy) > dp(700f))) {
                             onDismissToastRequested?.invoke()
                         } else {
-                            bindViewsForCurrentMode()
+                            bindDataForMode(mode, animateText = false)
                             layoutAndMorphToMode(animate = true, enterFromBottom = false)
                         }
                     }
@@ -1798,7 +2162,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                             MotionKit.hapticTick(this)
                             switchMode(IslandMode.DOCKED_ORB, animate = true)
                         } else {
-                            bindViewsForCurrentMode()
+                            bindDataForMode(mode, animateText = false)
                             layoutAndMorphToMode(animate = true, enterFromBottom = false)
                             scheduleAutoCollapse()
                         }
@@ -1816,7 +2180,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                         }
                     }
                     else -> {
-                        bindViewsForCurrentMode()
+                        bindDataForMode(mode, animateText = false)
                         layoutAndMorphToMode(animate = true, enterFromBottom = false)
                     }
                 }
@@ -1832,17 +2196,14 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             return
         }
         if (snapshot.tasks.size > 1) {
-            // При 2+ задачах вместо массового удаления открываем список
             MotionKit.hapticTick(this)
             switchMode(IslandMode.EXPANDED_MULTI, animate = true)
             return
         }
         val onlyTask = snapshot.tasks.firstOrNull() ?: return
         if (instantArmed) {
-            // Пользователь дождался 2-го щелчка — отменяем сразу без подтверждения
             onCancelTaskRequested?.invoke(onlyTask.id)
         } else {
-            // Быстрый свайп — запрашиваем подтверждение прямо в острове
             MotionKit.hapticTick(this)
             confirmTaskId = onlyTask.id
             switchMode(IslandMode.CONFIRM_CANCEL, animate = true)
@@ -1937,13 +2298,13 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         if (crossed == thresholdCrossed) return
         thresholdCrossed = crossed
         handler.removeCallbacks(holdConfirmRunnable)
+        updateOrbBadgeAnimation(immediate = false)
 
         if (crossed) {
             if (snapshot.activeToast != null) {
                 instantCancelArmed = true
                 MotionKit.hapticThreshold(this)
             } else if (snapshot.tasks.size == 1 && canCancelAny()) {
-                // 1-й мягкий щелчок + ждём 380мс до 2-го щелчка (отмена без подтверждения)
                 instantCancelArmed = false
                 MotionKit.hapticTick(this)
                 handler.postDelayed(holdConfirmRunnable, 380L)
@@ -1955,7 +2316,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             instantCancelArmed = false
             MotionKit.hapticTick(this)
         }
-        if (mode == IslandMode.COMPACT_PILL) bindCompactPill()
+        if (mode == IslandMode.COMPACT_PILL) bindCompactPill(animateText = true)
     }
 
     private fun handleTapOnPillOrOrb() {
@@ -1990,6 +2351,8 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         super.onDetachedFromWindow()
         cancelAutoCollapse()
         handler.removeCallbacks(holdConfirmRunnable)
+        orbVisualAnimator?.cancel()
+        orbBadgeSpring.cancel()
         velocityTracker?.recycle()
         velocityTracker = null
         cxSpring.cancel(); cySpring.cancel(); wSpring.cancel(); hSpring.cancel(); rSpring.cancel(); progSpring.cancel()

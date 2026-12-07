@@ -521,53 +521,68 @@ class ProjectOptionsFragment : Fragment() {
 
         btnCancel.setOnClickListener { dialog.dismiss() }
 
+        val stepsContainer = dialogView.findViewById<ViewGroup>(R.id.stepsContainer)
         var currentStep = 1
+        var previousStep = 1
+        val stepEasing = android.view.animation.PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
 
         fun updateStepUI() {
-            androidx.transition.TransitionManager.beginDelayedTransition(dialogView as ViewGroup, androidx.transition.AutoTransition())
+            val forward = currentStep >= previousStep
+            previousStep = currentStep
+
+            val transition = androidx.transition.TransitionSet().apply {
+                ordering = androidx.transition.TransitionSet.ORDERING_TOGETHER
+                addTransition(androidx.transition.Fade(androidx.transition.Fade.OUT).setDuration(130L))
+                addTransition(androidx.transition.Fade(androidx.transition.Fade.IN).setStartDelay(50L).setDuration(190L))
+                addTransition(
+                    androidx.transition.Slide(if (forward) android.view.Gravity.END else android.view.Gravity.START)
+                        .setDuration(240L)
+                )
+                interpolator = stepEasing
+            }
+            androidx.transition.TransitionManager.beginDelayedTransition(stepsContainer, transition)
+
+            val targetProgress = currentStep * 25
+            android.animation.ObjectAnimator.ofInt(stepProgressIndicator, "progress", targetProgress).apply {
+                duration = 280L
+                interpolator = stepEasing
+                start()
+            }
 
             when (currentStep) {
                 1 -> {
                     tvStepSubtitle.text = getString(R.string.step_format, 1, getString(R.string.step_basic))
-                    stepProgressIndicator.progress = 25
                     step1Container.visibility = View.VISIBLE
                     step2Container.visibility = View.GONE
                     step3Container.visibility = View.GONE
                     step4Container.visibility = View.GONE
-
                     btnBack.visibility = View.INVISIBLE
                     btnNext.text = getString(R.string.btn_next)
                 }
                 2 -> {
                     tvStepSubtitle.text = getString(R.string.step_format, 2, getString(R.string.step_modules))
-                    stepProgressIndicator.progress = 50
                     step1Container.visibility = View.GONE
                     step2Container.visibility = View.VISIBLE
                     step3Container.visibility = View.GONE
                     step4Container.visibility = View.GONE
-
                     btnBack.visibility = View.VISIBLE
                     btnNext.text = getString(R.string.btn_next)
                 }
                 3 -> {
                     tvStepSubtitle.text = getString(R.string.step_format, 3, getString(R.string.step_permissions))
-                    stepProgressIndicator.progress = 75
                     step1Container.visibility = View.GONE
                     step2Container.visibility = View.GONE
                     step3Container.visibility = View.VISIBLE
                     step4Container.visibility = View.GONE
-
                     btnBack.visibility = View.VISIBLE
                     btnNext.text = getString(R.string.btn_next)
                 }
                 4 -> {
                     tvStepSubtitle.text = getString(R.string.step_format, 4, getString(R.string.step_signature))
-                    stepProgressIndicator.progress = 100
                     step1Container.visibility = View.GONE
                     step2Container.visibility = View.GONE
                     step3Container.visibility = View.GONE
                     step4Container.visibility = View.VISIBLE
-
                     btnBack.visibility = View.VISIBLE
                     btnNext.text = getString(R.string.btn_build)
                 }

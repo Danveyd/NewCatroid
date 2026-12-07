@@ -384,10 +384,32 @@ object DynamicIslandManager {
     fun runDebugMultiTaskDemo() {
         runOnMain {
             var p1 = 0
+            var paused1 = false
             var step2 = 1
             var cancelled1 = false
             var cancelled2 = false
             var cancelled3 = false
+
+            fun buildDemo1Actions(): List<IslandAction> = listOf(
+                IslandAction(
+                    label = if (paused1) "Продолжить" else "Пауза",
+                    style = IslandActionStyle.TONAL
+                ) {
+                    paused1 = !paused1
+                    updateTask("demo_1") {
+                        it.copy(
+                            footerMeta = if (paused1) "На паузе" else "GitHub Releases",
+                            actions = buildDemo1Actions()
+                        )
+                    }
+                },
+                IslandAction(
+                    label = "Отменить",
+                    style = IslandActionStyle.DANGER
+                ) {
+                    cancelTask("demo_1")
+                }
+            )
 
             startTask(
                 IslandTask(
@@ -395,8 +417,9 @@ object DynamicIslandManager {
                     title = "Скачивание шаблона",
                     subtitle = "APKTemplate_2.2.0.apk",
                     progress = 0,
-                    badges = listOf("0.0 / 48 МБ", "4.2 МБ/с"),
+                    badges = listOf("0.0 / 48 МБ", "1.1 МБ/с"),
                     footerMeta = "GitHub Releases",
+                    actions = buildDemo1Actions(),
                     cancellable = true,
                     onCancel = {
                         cancelled1 = true
@@ -407,18 +430,21 @@ object DynamicIslandManager {
 
             fun tick1() {
                 if (cancelled1) return
-                p1 += 4
-                if (p1 < 100) {
-                    val mb = String.format("%.1f", p1 * 0.48f)
-                    updateTask("demo_1") {
-                        it.copy(progress = p1, badges = listOf("$mb / 48 МБ", "4.2 МБ/с"))
+                if (!paused1) {
+                    p1 += 1
+                    if (p1 < 100) {
+                        val mb = String.format(java.util.Locale.US, "%.1f", p1 * 0.48f)
+                        updateTask("demo_1") {
+                            it.copy(progress = p1, badges = listOf("$mb / 48 МБ", "1.1 МБ/с"))
+                        }
+                    } else {
+                        completeTask("demo_1", "Шаблон загружен", "Готов к сборке")
+                        return
                     }
-                    mainHandler.postDelayed({ tick1() }, 450L)
-                } else {
-                    completeTask("demo_1", "Шаблон загружен", "Готов к сборке")
                 }
+                mainHandler.postDelayed({ tick1() }, 500L) // ~50 секунд
             }
-            mainHandler.postDelayed({ tick1() }, 450L)
+            mainHandler.postDelayed({ tick1() }, 500L)
 
             mainHandler.postDelayed({
                 if (cancelled2) return@postDelayed
@@ -428,7 +454,7 @@ object DynamicIslandManager {
                         title = "Импорт 3D-модели",
                         subtitle = "hero_rigged.glb",
                         accentColor = 0xFFB69DF8.toInt(),
-                        progressMode = IslandProgressMode.Steps(1, 4),
+                        progressMode = IslandProgressMode.Steps(1, 5),
                         badges = listOf("glTF 2.0", "18.4K полигонов"),
                         footerMeta = "Шаг 1: разбор мешей",
                         cancellable = true,
@@ -438,24 +464,31 @@ object DynamicIslandManager {
                         }
                     )
                 )
-                val stepLabels = listOf("", "Шаг 1: разбор мешей", "Шаг 2: текстуры", "Шаг 3: скелет", "Шаг 4: оптимизация")
+                val stepLabels = listOf(
+                    "",
+                    "Шаг 1: разбор мешей",
+                    "Шаг 2: текстуры",
+                    "Шаг 3: скелет и веса",
+                    "Шаг 4: анимации",
+                    "Шаг 5: оптимизация"
+                )
                 fun tick2() {
                     if (cancelled2) return
                     step2++
-                    if (step2 <= 4) {
+                    if (step2 <= 5) {
                         updateTask("demo_2") {
                             it.copy(
-                                progressMode = IslandProgressMode.Steps(step2, 4),
+                                progressMode = IslandProgressMode.Steps(step2, 5),
                                 footerMeta = stepLabels[step2]
                             )
                         }
-                        mainHandler.postDelayed({ tick2() }, 2200L)
+                        mainHandler.postDelayed({ tick2() }, 9000L) // 45 секунд
                     } else {
                         completeTask("demo_2", "3D-модель импортирована")
                     }
                 }
-                mainHandler.postDelayed({ tick2() }, 2200L)
-            }, 1800L)
+                mainHandler.postDelayed({ tick2() }, 9000L)
+            }, 2500L)
 
             mainHandler.postDelayed({
                 if (cancelled3) return@postDelayed
@@ -466,15 +499,16 @@ object DynamicIslandManager {
                         subtitle = "PBR + Post-processing",
                         accentColor = 0xFF7AD9A2.toInt(),
                         progressMode = IslandProgressMode.IndeterminateWave,
-                        footerMeta = "OpenGL ES 3.0",
+                        badges = listOf("OpenGL ES 3.0", "14 программ"),
+                        footerMeta = "Фоновая сборка кэша",
                         cancellable = true,
                         onCancel = { cancelled3 = true }
                     )
                 )
                 mainHandler.postDelayed({
                     if (!cancelled3) completeTask("demo_3", "Шейдеры готовы")
-                }, 8000L)
-            }, 3400L)
+                }, 48000L)
+            }, 5000L)
         }
     }
 }
