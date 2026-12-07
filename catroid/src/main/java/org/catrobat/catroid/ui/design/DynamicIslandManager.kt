@@ -126,6 +126,23 @@ object DynamicIslandManager {
     // ==================== MULTI-TASK API ====================
 
     @JvmStatic
+    fun startTask(task: IslandTask) {
+        runOnMain {
+            if (tasks.isEmpty()) completedInBatch = 0
+            tasks[task.id] = task
+            pushSnapshot()
+        }
+    }
+
+    fun updateTask(id: String, updater: (IslandTask) -> IslandTask) {
+        runOnMain {
+            val current = tasks[id] ?: return@runOnMain
+            tasks[id] = updater(current)
+            pushSnapshot()
+        }
+    }
+
+    @JvmStatic
     @JvmOverloads
     fun startTask(
         id: String,
@@ -331,13 +348,14 @@ object DynamicIslandManager {
         val activeList = tasks.values.filter { it.type == IslandType.PROGRESS }
         if (activeList.isEmpty()) return -1
 
-        val hasAnyDeterminate = activeList.any { it.progress in 0..100 } || completedInBatch > 0
+        val hasAnyDeterminate = activeList.any { it.effectivePercent() in 0..100 } || completedInBatch > 0
         if (!hasAnyDeterminate) return -1
 
         val totalSlots = activeList.size + completedInBatch
         var sum = completedInBatch * 100
         for (t in activeList) {
-            sum += if (t.progress in 0..100) t.progress else 0
+            val pct = t.effectivePercent()
+            sum += if (pct in 0..100) pct else 0
         }
         return (sum / totalSlots).coerceIn(0, 100)
     }
@@ -366,21 +384,35 @@ object DynamicIslandManager {
     fun runDebugMultiTaskDemo() {
         runOnMain {
             var p1 = 0
-            var p2 = 0
+            var step2 = 1
             var cancelled1 = false
             var cancelled2 = false
             var cancelled3 = false
 
-            startTask("demo_1", "Скачивание шаблона", "APKTemplate_2.2.0.apk", 0) {
-                cancelled1 = true
-                showInfo("Шаблон отменён")
-            }
+            startTask(
+                IslandTask(
+                    id = "demo_1",
+                    title = "Скачивание шаблона",
+                    subtitle = "APKTemplate_2.2.0.apk",
+                    progress = 0,
+                    badges = listOf("0.0 / 48 МБ", "4.2 МБ/с"),
+                    footerMeta = "GitHub Releases",
+                    cancellable = true,
+                    onCancel = {
+                        cancelled1 = true
+                        if (tasks.isEmpty()) showInfo("Шаблон отменён")
+                    }
+                )
+            )
 
             fun tick1() {
                 if (cancelled1) return
-                p1 += 1
+                p1 += 4
                 if (p1 < 100) {
-                    updateTask("demo_1", p1)
+                    val mb = String.format("%.1f", p1 * 0.48f)
+                    updateTask("demo_1") {
+                        it.copy(progress = p1, badges = listOf("$mb / 48 МБ", "4.2 МБ/с"))
+                    }
                     mainHandler.postDelayed({ tick1() }, 450L)
                 } else {
                     completeTask("demo_1", "Шаблон загружен", "Готов к сборке")
@@ -390,32 +422,59 @@ object DynamicIslandManager {
 
             mainHandler.postDelayed({
                 if (cancelled2) return@postDelayed
-                startTask("demo_2", "Импорт 3D-модели", "hero_rigged.glb", 0) {
-                    cancelled2 = true
-                    showInfo("Импорт отменён")
-                }
+                startTask(
+                    IslandTask(
+                        id = "demo_2",
+                        title = "Импорт 3D-модели",
+                        subtitle = "hero_rigged.glb",
+                        accentColor = 0xFFB69DF8.toInt(),
+                        progressMode = IslandProgressMode.Steps(1, 4),
+                        badges = listOf("glTF 2.0", "18.4K полигонов"),
+                        footerMeta = "Шаг 1: разбор мешей",
+                        cancellable = true,
+                        onCancel = {
+                            cancelled2 = true
+                            if (tasks.isEmpty()) showInfo("Импорт отменён")
+                        }
+                    )
+                )
+                val stepLabels = listOf("", "Шаг 1: разбор мешей", "Шаг 2: текстуры", "Шаг 3: скелет", "Шаг 4: оптимизация")
                 fun tick2() {
                     if (cancelled2) return
-                    p2 += 6
-                    if (p2 < 100) {
-                        updateTask("demo_2", p2)
-                        mainHandler.postDelayed({ tick2() }, 500L)
+                    step2++
+                    if (step2 <= 4) {
+                        updateTask("demo_2") {
+                            it.copy(
+                                progressMode = IslandProgressMode.Steps(step2, 4),
+                                footerMeta = stepLabels[step2]
+                            )
+                        }
+                        mainHandler.postDelayed({ tick2() }, 2200L)
                     } else {
                         completeTask("demo_2", "3D-модель импортирована")
                     }
                 }
-                mainHandler.postDelayed({ tick2() }, 500L)
-            }, 2000L)
+                mainHandler.postDelayed({ tick2() }, 2200L)
+            }, 1800L)
 
             mainHandler.postDelayed({
                 if (cancelled3) return@postDelayed
-                startTask("demo_3", "Компиляция шейдеров", "Обработка ассетов...", -1) {
-                    cancelled3 = true
-                }
+                startTask(
+                    IslandTask(
+                        id = "demo_3",
+                        title = "Компиляция шейдеров",
+                        subtitle = "PBR + Post-processing",
+                        accentColor = 0xFF7AD9A2.toInt(),
+                        progressMode = IslandProgressMode.IndeterminateWave,
+                        footerMeta = "OpenGL ES 3.0",
+                        cancellable = true,
+                        onCancel = { cancelled3 = true }
+                    )
+                )
                 mainHandler.postDelayed({
                     if (!cancelled3) completeTask("demo_3", "Шейдеры готовы")
-                }, 15000L)
-            }, 4000L)
+                }, 8000L)
+            }, 3400L)
         }
     }
 }

@@ -109,7 +109,7 @@
     </style>
 
     <!-- Borderless at rest, accent stroke only when focused -->
-     <style name="Widget.NewCatroid.Input" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+    <style name="Widget.NewCatroid.Input" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
         <item name="boxBackgroundColor">@color/nc_surface_field</item>
         <item name="boxStrokeColor">@color/nc_input_stroke</item>
         <item name="boxStrokeWidth">1dp</item>
@@ -121,6 +121,12 @@
         <item name="hintTextColor">@color/nc_accent</item>
         <item name="android:textColorHint">@color/nc_text_secondary</item>
         <item name="errorTextColor">@color/nc_danger</item>
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+    </style>
+
+    <style name="Widget.NewCatroid.Input.Physics" parent="Widget.NewCatroid.Input">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
     </style>
 
     <style name="Widget.NewCatroid.Input.Dialog" parent="Widget.NewCatroid.Input">

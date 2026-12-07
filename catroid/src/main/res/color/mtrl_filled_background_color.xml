@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/nc_surface_elevated" android:state_hovered="true" />
+    <item android:color="#111C2E" android:state_enabled="false" />
+    <item android:color="@color/nc_surface_field" />
+</selector>

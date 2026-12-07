@@ -26,6 +26,11 @@
 
         <item name="alertDialogTheme">@style/Theme.NewCatroid.Dialog</item>
         <item name="materialAlertDialogTheme">@style/Theme.NewCatroid.Dialog</item>
+        <item name="colorPrimary">@color/nc_accent</item>
+        <item name="colorSurface">@color/nc_surface</item>
+        <item name="colorOnSurface">@color/nc_text_primary</item>
+        <item name="colorControlActivated">@color/nc_accent</item>
+        <item name="colorControlHighlight">#247CC4FF</item>
 
         <!-- Colors -->
         <item name="android:windowBackground">@color/app_background</item>

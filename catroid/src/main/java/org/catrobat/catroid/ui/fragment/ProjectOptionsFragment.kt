@@ -212,12 +212,12 @@ class ProjectOptionsFragment : Fragment() {
 
         hideBottomBar(requireActivity())
 
-        org.catrobat.catroid.ui.design.MotionKit.applyExpressiveGroup(binding.groupSwitches)
-        org.catrobat.catroid.ui.design.MotionKit.applyExpressiveGroup(binding.groupActions)
-        org.catrobat.catroid.ui.design.MotionKit.applyExpressiveGroup(binding.groupGit)
-
+        MotionKit.applyExpressiveGroup(binding.groupSwitches)
+        MotionKit.applyExpressiveGroup(binding.groupPublishBuild)
+        MotionKit.applyExpressiveGroup(binding.groupProjectTools)
+        MotionKit.applyExpressiveGroup(binding.groupExtra)
+        MotionKit.applyExpressiveGroup(binding.groupGit)
         binding.projectOptionsDelete.applySpringTouch()
-
     }
 
     override fun onDestroyView() {
