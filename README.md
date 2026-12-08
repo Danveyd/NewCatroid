@@ -129,6 +129,8 @@ cd NewCatroid
 
 `kotlin+java/org.catrobat.catroid/ide` - Ядро [Necat](https://github.com/Danveyd/Necat-IDE)
 
+`kotlin+java/org.catrobat.catroid/ai` - тут лежит все для [Kove](https://github.com/Danveyd/Kove), KoveManager и др классы, что отвечают за автокомплит
+
 
 Все остальное я ищу через поиск :/
 `(Ctrl + Shift + F)`
@@ -140,10 +142,10 @@ cd NewCatroid
 
 # License #
 [Лицензия](https://github.com/Danveyd/NewCatroid/blob/main/LICENSE) нашего проекта наследуется от Catrobat (AGPL v3).
-[Ссылка на нее же на сайте Catrobat](https://developer.catrobat.org/pages/legal/licenses/)
+[Ссылка на нее же на сайте Catrobat...](https://developer.catrobat.org/pages/legal/licenses/)
 
 
-
+# А ну и ещё...
 <p align="center">
   <img src="assets/nk_avatarka_da.png" alt="NewCatroid Art" width="256"/>
 </p>
