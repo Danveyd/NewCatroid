@@ -24,6 +24,8 @@
 
     <style name="Catroid" parent="Theme.MaterialComponents.NoActionBar.Bridge">
 
+        <item name="android:windowAnimationStyle">@style/NcActivityAnimation</item>
+
         <item name="alertDialogTheme">@style/Theme.NewCatroid.Dialog</item>
         <item name="materialAlertDialogTheme">@style/Theme.NewCatroid.Dialog</item>
         <item name="colorPrimary">@color/nc_accent</item>
@@ -973,6 +975,12 @@
         <item name="colorControlActivated">@color/solid_white</item>
     </style>
 
+    <style name="NcActivityAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/nc_activity_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/nc_activity_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/nc_activity_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/nc_activity_close_exit</item>
+    </style>
 
     <!-- END -->
 </resources>

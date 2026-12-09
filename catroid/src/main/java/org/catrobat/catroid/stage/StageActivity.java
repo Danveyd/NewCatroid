@@ -22,6 +22,7 @@
  */
 package org.catrobat.catroid.stage;
 
+import org.catrobat.catroid.ui.design.NcTransitions;
 import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -408,9 +409,14 @@ public class StageActivity extends AndroidApplication implements ContextProvider
             canvas.addView(window);
             setContentView(canvas);
 
+			NcTransitions.animateFloatingWindowEnter(window);
+
             updateStageSize(width, height);
         } else {
             setContentView(rootLayout);
+			if (getIntent().getBooleanExtra(NcTransitions.EXTRA_REVEAL_FROM_BUTTON, false)) {
+				NcTransitions.attachStageEnterVeil(this, rootLayout, gameView);
+			}
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
@@ -1665,10 +1671,13 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 	}
 
     @Override
-    public void finish() {
-        ProjectManager.popProjectHistory();
-        super.finish();
-    }
+	public void finish() {
+		ProjectManager.popProjectHistory();
+		super.finish();
+		if (!(this instanceof StageWorkspaceActivity)) {
+			NcTransitions.applyStageExitTransition(this);
+		}
+	}
 
 	@Override
 	protected void onDestroy() {
@@ -2170,57 +2179,44 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 	private static final String PREFS_KEY_SUPPRESS_WARNING = "suppress_security_warning_new";
 
 	public static void handlePlayButton(ProjectManager projectManager, final Activity activity) {
+		handlePlayButton(projectManager, activity, null);
+	}
+
+	public static void handlePlayButton(ProjectManager projectManager, final Activity activity, View anchorView) {
 		Project project = projectManager.getCurrentProject();
-
-
 		boolean isDangerous = ProjectSecurityChecker.projectContainsDangerousBricks(project);
-
 
 		SharedPreferences prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 		boolean shouldSuppressWarning = prefs.getBoolean(PREFS_KEY_SUPPRESS_WARNING, false);
 
-
 		if (isDangerous && !shouldSuppressWarning) {
-			showSecurityWarningDialog(projectManager, activity);
+			showSecurityWarningDialog(projectManager, activity, anchorView);
 		} else {
-
-			launchProject(projectManager, activity);
+			launchProject(projectManager, activity, anchorView);
 		}
 	}
 
-	private static void showSecurityWarningDialog(ProjectManager projectManager, Activity activity) {
-		new AlertDialog.Builder(activity)
+	private static void showSecurityWarningDialog(ProjectManager projectManager, Activity activity, View anchorView) {
+		new AlertDialog.Builder(activity, R.style.Theme_NewCatroid_Dialog)
 				.setTitle(R.string.stage_warning_title)
 				.setMessage(R.string.stage_warning_msg)
 				.setCancelable(false)
 				.setIcon(android.R.drawable.ic_dialog_alert)
-
-
 				.setPositiveButton(R.string.stage_run, (dialog, which) -> {
 					dialog.dismiss();
-					launchProject(projectManager, activity);
+					launchProject(projectManager, activity, anchorView);
 				})
-
-
-				.setNegativeButton(R.string.cancel, (dialog, which) -> {
-					dialog.dismiss();
-				})
-
-
+				.setNegativeButton(R.string.cancel, (dialog, which) -> dialog.dismiss())
 				.setNeutralButton(R.string.stage_dont_remind_again, (dialog, which) -> {
-
 					SharedPreferences prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-					SharedPreferences.Editor editor = prefs.edit();
-					editor.putBoolean(PREFS_KEY_SUPPRESS_WARNING, true);
-					editor.apply();
-
+					prefs.edit().putBoolean(PREFS_KEY_SUPPRESS_WARNING, true).apply();
 					dialog.dismiss();
-					launchProject(projectManager, activity);
+					launchProject(projectManager, activity, anchorView);
 				})
 				.show();
 	}
 
-	private static void launchProject(ProjectManager projectManager, final Activity activity) {
+	private static void launchProject(ProjectManager projectManager, final Activity activity, View anchorView) {
 		Project project = projectManager.getCurrentProject();
 		if (project == null) return;
 
@@ -2235,15 +2231,29 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 					if (currentScene.getName().equals(defaultScene.getName())) {
 						projectManager.setCurrentlyPlayingScene(defaultScene);
 						projectManager.setStartScene(defaultScene);
-						startStageActivity(activity);
+						startStageActivity(activity, anchorView);
 					} else {
 						new PlaySceneDialog.Builder(activity)
-								.setPositiveButton(R.string.play, (dialog, which) -> startStageActivity(activity))
+								.setPositiveButton(R.string.play, (dialog, which) -> startStageActivity(activity, anchorView))
 								.create()
 								.show();
 					}
 				}
 		);
+	}
+
+	private static void startStageActivity(Activity activity, View anchorView) {
+		boolean isFreeStageEnabled = PreferenceManager.getDefaultSharedPreferences(activity)
+				.getBoolean("pref_workspace_stage", false);
+
+		if (isFreeStageEnabled) {
+			Intent intent = new Intent(activity, StageWorkspaceActivity.class);
+			activity.startActivityForResult(intent, StageActivity.REQUEST_START_STAGE);
+			activity.overridePendingTransition(0, 0);
+		} else {
+			Intent intent = new Intent(activity, StageActivity.class);
+			NcTransitions.launchStageWithReveal(activity, intent, StageActivity.REQUEST_START_STAGE, anchorView);
+		}
 	}
 
 	public static void handleAiButton() {
@@ -2266,19 +2276,6 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 
         alertDialog.show();
     }
-
-	private static void startStageActivity(Activity activity) {
-        boolean isFreeStageEnabled = PreferenceManager.getDefaultSharedPreferences(activity)
-                .getBoolean("pref_workspace_stage", false);
-
-        Intent intent;
-        if (isFreeStageEnabled) {
-            intent = new Intent(activity, StageWorkspaceActivity.class);
-        } else {
-            intent = new Intent(activity, StageActivity.class);
-        }
-        activity.startActivityForResult(intent, StageActivity.REQUEST_START_STAGE);
-	}
 
 	public static void finishStage() {
 		StageActivity stageActivity = StageActivity.activeStageActivity.get();

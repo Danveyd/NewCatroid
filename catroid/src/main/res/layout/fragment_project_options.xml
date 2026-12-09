@@ -105,13 +105,11 @@
                     android:orientation="vertical">
 
                     <TextView
+                        style="@style/TextAppearance.NewCatroid.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/nc_space_xs"
-                        android:hint="@string/project_options_tags"
-                        android:textColor="@color/nc_text_secondary"
-                        android:textColorHint="@color/nc_text_secondary"
-                        android:textSize="12sp" />
+                        android:text="@string/project_options_tags" />
 
                     <com.google.android.material.chip.ChipGroup
                         android:id="@+id/chip_group_tags"
@@ -239,7 +237,7 @@
                         android:paddingHorizontal="@dimen/nc_space_l"
                         android:paddingVertical="17dp"
                         android:text="@string/save_to_external_storage_button"
-                        aandroid:textColor="@color/nc_accent"
+                        android:textColor="@color/nc_accent"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -451,41 +449,5 @@
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/publishProgressPill"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <ProgressBar
-                android:id="@+id/publishProgressBar"
-                android:layout_width="24dp"
-                android:layout_height="24dp" />
-
-            <TextView
-                android:id="@+id/tvPublishProgressTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:id="@+id/tvPublishProgressStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <ImageButton
-                android:id="@+id/btnDismissPublishNotification"
-                android:layout_width="24dp"
-                android:layout_height="24dp" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,17 +1,11 @@
 package org.catrobat.catroid.ui.fragment
 
-import org.catrobat.catroid.ui.design.MotionKit
-import org.catrobat.catroid.ui.design.NcDropdownMenu
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import org.catrobat.catroid.ui.design.applySpringTouch
 import android.Manifest.permission
 import android.app.Activity
-import android.app.ProgressDialog
 import android.content.ContentResolver
 import android.content.Context
-import android.content.DialogInterface
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -26,29 +20,39 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
+import android.view.animation.PathInterpolator
 import android.widget.AutoCompleteTextView
-import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.RadioGroup
-import android.widget.Spinner
 import android.widget.TextView
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.transition.AutoTransition
+import androidx.transition.Fade
+import androidx.transition.Slide
+import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
 import com.android.apksig.ApkSigner
 import com.danvexteam.lunoscript_annotations.LunoClass
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.hcaptcha.sdk.HCaptcha
 import com.hcaptcha.sdk.HCaptchaConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -58,7 +62,7 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
-import okio.buffer
+import org.catrobat.catroid.BuildConfig
 import org.catrobat.catroid.CatroidApplication
 import org.catrobat.catroid.ProjectManager
 import org.catrobat.catroid.R
@@ -81,13 +85,21 @@ import org.catrobat.catroid.io.asynctask.loadProject
 import org.catrobat.catroid.io.asynctask.renameProject
 import org.catrobat.catroid.io.asynctask.saveProjectSerial
 import org.catrobat.catroid.merge.NewProjectNameTextWatcher
-import org.catrobat.catroid.stage.StageActivity
 import org.catrobat.catroid.ui.BottomBar.hideBottomBar
+import org.catrobat.catroid.ui.CommunityLoginActivity
 import org.catrobat.catroid.ui.PROJECT_DIR
 import org.catrobat.catroid.ui.ProjectUploadActivity
 import org.catrobat.catroid.ui.SettingsActivity
+import org.catrobat.catroid.ui.design.DynamicIslandManager
+import org.catrobat.catroid.ui.design.IslandTask
+import org.catrobat.catroid.ui.design.MotionKit
+import org.catrobat.catroid.ui.design.NcDropdownMenu
+import org.catrobat.catroid.ui.design.NcSegmentedToggle
+import org.catrobat.catroid.ui.design.NcSwitch
+import org.catrobat.catroid.ui.design.applySpringTouch
 import org.catrobat.catroid.ui.runtimepermissions.RequiresPermissionTask
-import org.catrobat.catroid.utils.ToastUtil
+import org.catrobat.catroid.utils.MatryoshkaManager
+import org.catrobat.catroid.utils.ProjectTrashManager
 import org.catrobat.catroid.utils.Utils
 import org.catrobat.catroid.utils.community.CommunityTokenManager
 import org.catrobat.catroid.utils.git.GitController
@@ -112,9 +124,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.random.Random
-import org.catrobat.catroid.ui.design.DynamicIslandManager
-import org.catrobat.catroid.ui.design.NcSegmentedToggle
-import org.catrobat.catroid.ui.design.NcSwitch
 
 @LunoClass
 class ProjectOptionsFragment : Fragment() {
@@ -128,8 +137,14 @@ class ProjectOptionsFragment : Fragment() {
     private var buildFilename: String? = null
     private var zipTempDir: File? = null
     private lateinit var gitController: GitController
-    private var progressDialog: AlertDialog? = null
+
     private var activeBuildJob: Job? = null
+    private var activePublishJob: Job? = null
+    private var activeCacheJob: Job? = null
+    private var activeBakeJob: Job? = null
+    private var activeMatryoshkaJob: Job? = null
+    private var activeGitJob: Job? = null
+    private var fetchTemplatesJob: Job? = null
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(60, TimeUnit.SECONDS)
@@ -151,6 +166,8 @@ class ProjectOptionsFragment : Fragment() {
     private var tempGenOwner: String? = null
 
     private var activeDialogView: View? = null
+    private var tvSelectedKeystorePathTag: TextView? = null
+    private var shouldSaveOnPause = true
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -199,13 +216,12 @@ class ProjectOptionsFragment : Fragment() {
         setupGitButtons()
         setupBakeOption()
 
-        val buildApkBtn = view.findViewById<android.widget.TextView>(R.id.project_options_build_apk)
-        buildApkBtn?.setOnClickListener {
+        binding.projectOptionsBuildApk.setOnClickListener {
             showBuildDialog()
         }
 
-        if (org.catrobat.catroid.BuildConfig.DEBUG) {
-            buildApkBtn?.setOnLongClickListener {
+        if (BuildConfig.DEBUG) {
+            binding.projectOptionsBuildApk.setOnLongClickListener {
                 DynamicIslandManager.runDebugMultiTaskDemo()
                 true
             }
@@ -217,12 +233,15 @@ class ProjectOptionsFragment : Fragment() {
         MotionKit.applyExpressiveGroup(binding.groupPublishBuild)
         MotionKit.applyExpressiveGroup(binding.groupProjectTools)
         MotionKit.applyExpressiveGroup(binding.groupExtra)
-        MotionKit.applyExpressiveGroup(binding.groupGit)
         binding.projectOptionsDelete.applySpringTouch()
     }
 
     override fun onDestroyView() {
+        fetchTemplatesJob?.cancel()
+        fetchTemplatesJob = null
+        DynamicIslandManager.removeTaskSilently(TASK_FETCH_TEMPLATES)
         activeDialogView = null
+        tvSelectedKeystorePathTag = null
         _binding = null
         super.onDestroyView()
     }
@@ -230,10 +249,12 @@ class ProjectOptionsFragment : Fragment() {
     private fun setupExtensionsButton() {
         binding.projectOptionsExtensions.setOnClickListener {
             val fragment = ProjectExtensionsFragment()
-            requireActivity().supportFragmentManager.beginTransaction()
-                .replace(R.id.fragment_container, fragment, ProjectExtensionsFragment.TAG)
-                .addToBackStack(ProjectExtensionsFragment.TAG)
-                .commit()
+            NcTransitions.pushFragment(
+                requireActivity().supportFragmentManager,
+                R.id.fragment_container,
+                fragment,
+                ProjectExtensionsFragment.TAG
+            )
         }
     }
 
@@ -248,11 +269,15 @@ class ProjectOptionsFragment : Fragment() {
 
     private fun showBuildDialog() {
         val context = requireContext()
-        project ?: return
+        val currentProject = project ?: return
 
-        val scanResult = ProjectScanner.scanProject(project!!.directory)
+        val scanResult = ProjectScanner.scanProject(currentProject.directory)
         val dialogView = layoutInflater.inflate(R.layout.dialog_apk_build_settings, null)
         activeDialogView = dialogView
+
+        val dialog = AlertDialog.Builder(context, R.style.Theme_NewCatroid_Dialog)
+            .setView(dialogView)
+            .create()
 
         val tvStepSubtitle = dialogView.findViewById<TextView>(R.id.tvStepSubtitle)
         val stepProgressIndicator = dialogView.findViewById<ProgressBar>(R.id.stepProgressIndicator)
@@ -262,16 +287,16 @@ class ProjectOptionsFragment : Fragment() {
         val step3Container = dialogView.findViewById<LinearLayout>(R.id.step3Container)
         val step4Container = dialogView.findViewById<LinearLayout>(R.id.step4Container)
 
-        val btnCancel = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCancel)
-        val btnBack = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnBack)
-        val btnNext = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnNext)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancel)
+        val btnBack = dialogView.findViewById<MaterialButton>(R.id.btnBack)
+        val btnNext = dialogView.findViewById<MaterialButton>(R.id.btnNext)
 
         val etAppName = dialogView.findViewById<TextInputEditText>(R.id.etBuildAppName)
         val etPackageName = dialogView.findViewById<TextInputEditText>(R.id.etBuildPackageName)
         val etVersionName = dialogView.findViewById<TextInputEditText>(R.id.etBuildVersionName)
         val etVersionCode = dialogView.findViewById<TextInputEditText>(R.id.etBuildVersionCode)
         val spinnerTemplates = dialogView.findViewById<AutoCompleteTextView>(R.id.etBuildTemplate)
-        val tilTemplates = dialogView.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilTemplates)
+        val tilTemplates = dialogView.findViewById<TextInputLayout>(R.id.tilTemplates)
         spinnerTemplates.isFocusable = false
         spinnerTemplates.isClickable = true
         spinnerTemplates.isCursorVisible = false
@@ -287,7 +312,7 @@ class ProjectOptionsFragment : Fragment() {
         val cbArm64 = dialogView.findViewById<NcSwitch>(R.id.cbArm64)
         val cbArmv7 = dialogView.findViewById<NcSwitch>(R.id.cbArmv7)
 
-        val cgDetectedPermissions = dialogView.findViewById<com.google.android.material.chip.ChipGroup>(R.id.cgDetectedPermissions)
+        val cgDetectedPermissions = dialogView.findViewById<ChipGroup>(R.id.cgDetectedPermissions)
         val switchCustomizePermissions = dialogView.findViewById<NcSwitch>(R.id.switchCustomizePermissions)
         val llManualPermissions = dialogView.findViewById<LinearLayout>(R.id.llManualPermissions)
 
@@ -309,15 +334,15 @@ class ProjectOptionsFragment : Fragment() {
         val etGenAlias = dialogView.findViewById<TextInputEditText>(R.id.etGenAlias)
         val etGenPass = dialogView.findViewById<TextInputEditText>(R.id.etGenPass)
         val etGenOwner = dialogView.findViewById<TextInputEditText>(R.id.etGenOwner)
-        val btnGenerateAndExportKeystore = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnGenerateAndExportKeystore)
+        val btnGenerateAndExportKeystore = dialogView.findViewById<MaterialButton>(R.id.btnGenerateAndExportKeystore)
 
-        val btnSelectKeystore = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnSelectKeystore)
+        val btnSelectKeystore = dialogView.findViewById<MaterialButton>(R.id.btnSelectKeystore)
         val tvSelectedKeystorePath = dialogView.findViewById<TextView>(R.id.tvSelectedKeystorePath)
         val etKeystoreAlias = dialogView.findViewById<TextInputEditText>(R.id.etKeystoreAlias)
         val etKeystorePass = dialogView.findViewById<TextInputEditText>(R.id.etKeystorePass)
 
-        etAppName.setText(project!!.name)
-        var cleanProjName = project!!.name.lowercase().replace(Regex("[^a-z0-9]"), "").ifEmpty { "game" }
+        etAppName.setText(currentProject.name)
+        var cleanProjName = currentProject.name.lowercase().replace(Regex("[^a-z0-9]"), "").ifEmpty { "game" }
         if (cleanProjName.isNotEmpty() && cleanProjName[0].isDigit()) {
             cleanProjName = "project_$cleanProjName"
         }
@@ -345,12 +370,12 @@ class ProjectOptionsFragment : Fragment() {
 
         cgDetectedPermissions.removeAllViews()
         val addFriendlyPermissionChip = { text: String ->
-            val chip = com.google.android.material.chip.Chip(context).apply {
+            val chip = Chip(context).apply {
                 this.text = text
                 isClickable = false
                 isCheckable = false
                 setChipBackgroundColorResource(R.color.nc_accent_container)
-                setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.nc_accent))
+                setTextColor(ContextCompat.getColor(context, R.color.nc_accent))
                 chipStrokeWidth = 0f
             }
             cgDetectedPermissions.addView(chip)
@@ -367,12 +392,18 @@ class ProjectOptionsFragment : Fragment() {
         if (scanResult.needsOverlay) addFriendlyPermissionChip(getString(R.string.perm_overlay_short))
         if (scanResult.needsBackground) addFriendlyPermissionChip(getString(R.string.perm_background_short))
 
+        val stepEasing = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+
         switchCustomizePermissions.setOnCheckedChangeListener { _, isChecked ->
-            androidx.transition.TransitionManager.beginDelayedTransition(dialogView as ViewGroup, androidx.transition.AutoTransition())
+            val transition = AutoTransition().apply {
+                duration = 220L
+                interpolator = stepEasing
+            }
+            TransitionManager.beginDelayedTransition(dialogView as ViewGroup, transition)
             llManualPermissions.visibility = if (isChecked) View.VISIBLE else View.GONE
         }
 
-        val isLandscape = project!!.xmlHeader.islandscapeMode()
+        val isLandscape = currentProject.xmlHeader.islandscapeMode()
         toggleGroupOrientation.setOptions(
             listOf(
                 getString(R.string.orientation_portrait),
@@ -386,13 +417,32 @@ class ProjectOptionsFragment : Fragment() {
         var templateNames = listOf<String>()
         var selectedTemplateIndex = -1
 
-        lifecycleScope.launch(Dispatchers.Main) {
-            showProgressDialog(getString(R.string.fetching_templates))
+        fetchTemplatesJob?.cancel()
+        fetchTemplatesJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
+            DynamicIslandManager.startTask(
+                IslandTask(
+                    id = TASK_FETCH_TEMPLATES,
+                    title = getString(R.string.fetching_templates),
+                    subtitle = getString(R.string.apk_builder_title),
+                    accentColor = ACCENT_SYSTEM,
+                    cancellable = true,
+                    cancelLabel = getString(R.string.cancel),
+                    onCancel = { fetchTemplatesJob?.cancel() }
+                )
+            )
             try {
                 availableTemplates = TemplateManager.fetchAvailableTemplates()
+                if (!isAdded || !dialog.isShowing) {
+                    DynamicIslandManager.removeTaskSilently(TASK_FETCH_TEMPLATES)
+                    return@launch
+                }
                 if (availableTemplates.isEmpty()) {
-                    ToastUtil.showError(context, getString(R.string.error_fetch_templates))
+                    DynamicIslandManager.failTask(
+                        TASK_FETCH_TEMPLATES,
+                        getString(R.string.error_fetch_templates)
+                    )
                 } else {
+                    DynamicIslandManager.removeTaskSilently(TASK_FETCH_TEMPLATES)
                     templateNames = availableTemplates.map { "${it.tagName} (${it.fileName})" }
 
                     val currentVersionName = try {
@@ -412,25 +462,19 @@ class ProjectOptionsFragment : Fragment() {
                         for (i in 0 until maxLen) {
                             val part1 = v1.getOrNull(i) ?: 0
                             val part2 = v2.getOrNull(i) ?: 0
-                            if (part1 != part2) {
-                                return part1.compareTo(part2)
-                            }
+                            if (part1 != part2) return part1.compareTo(part2)
                         }
                         return 0
                     }
 
                     val parsedAppVersion = parseSemVer(currentVersionName)
-
                     var bestMatchIndex = -1
                     var bestMatchVersion: List<Int>? = null
 
                     for (index in availableTemplates.indices) {
                         val template = availableTemplates[index]
                         val parsedTemplateVersion = parseSemVer(template.tagName)
-
-                        val comparison = compareSemVer(parsedTemplateVersion, parsedAppVersion)
-
-                        if (comparison <= 0) {
+                        if (compareSemVer(parsedTemplateVersion, parsedAppVersion) <= 0) {
                             if (bestMatchVersion == null || compareSemVer(parsedTemplateVersion, bestMatchVersion) > 0) {
                                 bestMatchVersion = parsedTemplateVersion
                                 bestMatchIndex = index
@@ -439,19 +483,17 @@ class ProjectOptionsFragment : Fragment() {
                     }
 
                     val defaultIndex = if (bestMatchIndex != -1) bestMatchIndex else 0
-
-                    if (defaultIndex != -1) {
-                        spinnerTemplates.setText(templateNames[defaultIndex], false)
-                        selectedTemplateIndex = defaultIndex
-                    } else {
-                        spinnerTemplates.setText(templateNames[0], false)
-                        selectedTemplateIndex = 0
-                    }
+                    spinnerTemplates.setText(templateNames[defaultIndex], false)
+                    selectedTemplateIndex = defaultIndex
                 }
+            } catch (_: CancellationException) {
+                DynamicIslandManager.removeTaskSilently(TASK_FETCH_TEMPLATES)
             } catch (e: Exception) {
-                ToastUtil.showError(context, "${getString(R.string.error_fetch_templates)} ${e.localizedMessage}")
-            } finally {
-                hideProgressDialog()
+                DynamicIslandManager.failTask(
+                    TASK_FETCH_TEMPLATES,
+                    getString(R.string.error_fetch_templates),
+                    e.localizedMessage
+                )
             }
         }
 
@@ -467,7 +509,12 @@ class ProjectOptionsFragment : Fragment() {
         tilTemplates.setEndIconOnClickListener { openTemplatesMenu() }
 
         rgKeystore.setOnCheckedChangeListener { _, checkedId ->
-            androidx.transition.TransitionManager.beginDelayedTransition(dialogView as ViewGroup, androidx.transition.AutoTransition())
+            MotionKit.hapticTick(rgKeystore)
+            val transition = AutoTransition().apply {
+                duration = 220L
+                interpolator = stepEasing
+            }
+            TransitionManager.beginDelayedTransition(dialogView as ViewGroup, transition)
             when (checkedId) {
                 R.id.rbAutoDebug -> {
                     llGenerateKeystoreFields.visibility = View.GONE
@@ -490,7 +537,7 @@ class ProjectOptionsFragment : Fragment() {
             val genOwner = etGenOwner.text.toString().trim()
 
             if (genAlias.isEmpty() || genPass.isEmpty() || genOwner.isEmpty()) {
-                ToastUtil.showError(context, getString(R.string.error_fill_generation))
+                DynamicIslandManager.showError(getString(R.string.error_fill_generation))
                 return@setOnClickListener
             }
 
@@ -515,32 +562,35 @@ class ProjectOptionsFragment : Fragment() {
         }
         tvSelectedKeystorePathTag = tvSelectedKeystorePath
 
-        val builder = AlertDialog.Builder(context, R.style.Theme_NewCatroid_Dialog)
-            .setView(dialogView)
-        val dialog = builder.create()
+        dialog.setOnDismissListener {
+            fetchTemplatesJob?.cancel()
+            fetchTemplatesJob = null
+            DynamicIslandManager.removeTaskSilently(TASK_FETCH_TEMPLATES)
+            activeDialogView = null
+            tvSelectedKeystorePathTag = null
+        }
 
         btnCancel.setOnClickListener { dialog.dismiss() }
 
         val stepsContainer = dialogView.findViewById<ViewGroup>(R.id.stepsContainer)
         var currentStep = 1
         var previousStep = 1
-        val stepEasing = android.view.animation.PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
 
         fun updateStepUI() {
             val forward = currentStep >= previousStep
             previousStep = currentStep
 
-            val transition = androidx.transition.TransitionSet().apply {
-                ordering = androidx.transition.TransitionSet.ORDERING_TOGETHER
-                addTransition(androidx.transition.Fade(androidx.transition.Fade.OUT).setDuration(130L))
-                addTransition(androidx.transition.Fade(androidx.transition.Fade.IN).setStartDelay(50L).setDuration(190L))
+            val transition = TransitionSet().apply {
+                ordering = TransitionSet.ORDERING_TOGETHER
+                addTransition(Fade(Fade.OUT).setDuration(130L))
+                addTransition(Fade(Fade.IN).setStartDelay(50L).setDuration(190L))
                 addTransition(
-                    androidx.transition.Slide(if (forward) android.view.Gravity.END else android.view.Gravity.START)
+                    Slide(if (forward) android.view.Gravity.END else android.view.Gravity.START)
                         .setDuration(240L)
                 )
                 interpolator = stepEasing
             }
-            androidx.transition.TransitionManager.beginDelayedTransition(stepsContainer, transition)
+            TransitionManager.beginDelayedTransition(stepsContainer, transition)
 
             val targetProgress = currentStep * 25
             android.animation.ObjectAnimator.ofInt(stepProgressIndicator, "progress", targetProgress).apply {
@@ -591,6 +641,7 @@ class ProjectOptionsFragment : Fragment() {
 
         btnBack.setOnClickListener {
             if (currentStep > 1) {
+                MotionKit.hapticTick(btnBack)
                 currentStep--
                 updateStepUI()
             }
@@ -604,30 +655,30 @@ class ProjectOptionsFragment : Fragment() {
                     val versionName = etVersionName.text.toString().trim()
 
                     if (appName.isEmpty() || packageName.isEmpty() || versionName.isEmpty()) {
-                        ToastUtil.showError(context, getString(R.string.error_fill_required))
+                        DynamicIslandManager.showError(getString(R.string.error_fill_required))
                         return@setOnClickListener
                     }
 
                     if (!isValidPackageName(packageName)) {
-                        ToastUtil.showError(
-                            context,
-                            getString(R.string.apk_build_error_invalide_package)
-                        )
+                        DynamicIslandManager.showError(getString(R.string.apk_build_error_invalide_package))
                         return@setOnClickListener
                     }
 
+                    MotionKit.hapticTick(btnNext)
                     currentStep = 2
                     updateStepUI()
                 }
                 2 -> {
                     if (!cbArm64.isChecked && !cbArmv7.isChecked) {
-                        ToastUtil.showError(context, getString(R.string.error_no_arch))
+                        DynamicIslandManager.showError(getString(R.string.error_no_arch))
                         return@setOnClickListener
                     }
+                    MotionKit.hapticTick(btnNext)
                     currentStep = 3
                     updateStepUI()
                 }
                 3 -> {
+                    MotionKit.hapticTick(btnNext)
                     currentStep = 4
                     updateStepUI()
                 }
@@ -643,7 +694,6 @@ class ProjectOptionsFragment : Fragment() {
                         else -> "portrait"
                     }
 
-
                     val template = if (availableTemplates.isNotEmpty() && selectedTemplateIndex in availableTemplates.indices) {
                         availableTemplates[selectedTemplateIndex]
                     } else {
@@ -651,7 +701,7 @@ class ProjectOptionsFragment : Fragment() {
                     }
 
                     if (template == null) {
-                        ToastUtil.showError(context, getString(R.string.error_select_template))
+                        DynamicIslandManager.showError(getString(R.string.error_select_template))
                         return@setOnClickListener
                     }
 
@@ -661,15 +711,16 @@ class ProjectOptionsFragment : Fragment() {
                     val customPass = etKeystorePass.text.toString().trim()
 
                     if (isGenerateNewKeystore) {
-                        ToastUtil.showError(context, getString(R.string.error_key_generation_needed))
+                        DynamicIslandManager.showError(getString(R.string.error_key_generation_needed))
                         return@setOnClickListener
                     }
 
                     if (isCustomKeystore && (selectedCustomKeystoreFile == null || customAlias.isEmpty() || customPass.isEmpty())) {
-                        ToastUtil.showError(context, getString(R.string.error_fill_keystore))
+                        DynamicIslandManager.showError(getString(R.string.error_fill_keystore))
                         return@setOnClickListener
                     }
 
+                    MotionKit.hapticThreshold(btnNext)
                     dialog.dismiss()
 
                     val excludedLibraries = mutableListOf<String>()
@@ -749,6 +800,8 @@ class ProjectOptionsFragment : Fragment() {
         btnNext.applySpringTouch()
         btnBack.applySpringTouch()
         btnCancel.applySpringTouch()
+        btnGenerateAndExportKeystore.applySpringTouch()
+        btnSelectKeystore.applySpringTouch()
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.show()
     }
@@ -777,9 +830,6 @@ class ProjectOptionsFragment : Fragment() {
         return true
     }
 
-    private var tvSelectedKeystorePathTag: TextView? = null
-    private val REQUEST_CODE_SELECT_KEYSTORE = 1002
-
     private fun processProjectIcon(sourceFile: File, destFile: File): Boolean {
         return try {
             val options = BitmapFactory.Options().apply {
@@ -790,14 +840,12 @@ class ProjectOptionsFragment : Fragment() {
             val width = originalBitmap.width
             val height = originalBitmap.height
 
-            val squareSize = Math.min(width, height)
+            val squareSize = minOf(width, height)
             val xOffset = (width - squareSize) / 2
             val yOffset = (height - squareSize) / 2
 
             val squareBitmap = Bitmap.createBitmap(originalBitmap, xOffset, yOffset, squareSize, squareSize)
-
-            val targetSize = 512
-            val resizedBitmap = Bitmap.createScaledBitmap(squareBitmap, targetSize, targetSize, true)
+            val resizedBitmap = Bitmap.createScaledBitmap(squareBitmap, 512, 512, true)
 
             FileOutputStream(destFile).use { out ->
                 resizedBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
@@ -808,7 +856,7 @@ class ProjectOptionsFragment : Fragment() {
             resizedBitmap.recycle()
             true
         } catch (e: Exception) {
-            android.util.Log.e("ApkBuilder", "Failed to process launcher icon", e)
+            Log.e("ApkBuilder", "Failed to process launcher icon", e)
             false
         }
     }
@@ -828,8 +876,9 @@ class ProjectOptionsFragment : Fragment() {
         keystorePass: String?,
         allowedPermissions: List<String>
     ) {
+        val currentProject = project ?: return
         val appContext = requireContext().applicationContext
-        val projectDir = project!!.directory
+        val projectDir = currentProject.directory
         val titleBuilding = getString(R.string.apk_builder_title)
         val txtDownloading = getString(R.string.downloading_template)
         val txtPreparing = getString(R.string.preparing_project)
@@ -840,36 +889,49 @@ class ProjectOptionsFragment : Fragment() {
         val txtErrDownload = getString(R.string.error_download_template)
         val txtErrOptimize = getString(R.string.error_build_optimization)
         val txtErrSign = getString(R.string.error_signing_apk)
+        val cancelLabel = appContext.getString(R.string.cancel)
+        val shareLabel = resolveShareLabel(appContext)
+        val shareTitle = appContext.getString(R.string.share_apk_title, appName)
 
         activeBuildJob?.cancel()
         activeBuildJob = DynamicIslandManager.backgroundScope.launch {
             DynamicIslandManager.startTask(
-                id = "apk_build",
-                title = txtDownloading,
-                subtitle = template.fileName,
-                progress = 0,
-                onCancel = {
-                    activeBuildJob?.cancel()
-                    DynamicIslandManager.showInfo("Отменено")
-                }
+                IslandTask(
+                    id = TASK_APK_BUILD,
+                    title = txtDownloading,
+                    subtitle = template.fileName,
+                    accentColor = ACCENT_SYSTEM,
+                    progress = 0,
+                    badges = listOf(packageName, "v$versionName"),
+                    footerMeta = template.tagName,
+                    cancellable = true,
+                    cancelLabel = cancelLabel,
+                    onCancel = {
+                        activeBuildJob?.cancel()
+                        DynamicIslandManager.showInfo(cancelLabel)
+                    }
+                )
             )
             try {
                 val downloadedTemplateApk = TemplateManager.downloadTemplate(
                     appContext, template.downloadUrl, template.fileName
                 ) { progress ->
-                    DynamicIslandManager.updateTask("apk_build", 
+                    DynamicIslandManager.updateTask(
+                        TASK_APK_BUILD,
                         progress = progress,
                         title = txtDownloading,
                         subtitle = template.fileName
                     )
                 }
 
+                ensureActive()
+
                 if (downloadedTemplateApk == null || !downloadedTemplateApk.exists()) {
-                    DynamicIslandManager.failTask("apk_build",  txtErrDownload)
+                    DynamicIslandManager.failTask(TASK_APK_BUILD, txtErrDownload)
                     return@launch
                 }
 
-                DynamicIslandManager.updateTask("apk_build", progress = -1, title = titleBuilding, subtitle = txtPreparing)
+                DynamicIslandManager.updateTask(TASK_APK_BUILD, progress = -1, title = titleBuilding, subtitle = txtPreparing)
 
                 val projectZipFile = withContext(Dispatchers.IO) {
                     val file = File(appContext.cacheDir, "project_clean.zip")
@@ -879,7 +941,8 @@ class ProjectOptionsFragment : Fragment() {
                     file
                 }
 
-                DynamicIslandManager.updateTask("apk_build", progress = -1, title = titleBuilding, subtitle = txtStructure)
+                ensureActive()
+                DynamicIslandManager.updateTask(TASK_APK_BUILD, progress = -1, title = titleBuilding, subtitle = txtStructure)
 
                 val unsignedApkFile = File(appContext.cacheDir, "build_unsigned.apk")
                 val finalApkFile = File(appContext.cacheDir, "${appName}_build.apk")
@@ -888,7 +951,8 @@ class ProjectOptionsFragment : Fragment() {
                     downloadedTemplateApk.copyTo(unsignedApkFile, overwrite = true)
                 }
 
-                DynamicIslandManager.updateTask("apk_build", progress = -1, title = titleBuilding, subtitle = txtCustomizing)
+                ensureActive()
+                DynamicIslandManager.updateTask(TASK_APK_BUILD, progress = -1, title = titleBuilding, subtitle = txtCustomizing)
 
                 val rawIconFile = getProjectIconFile(projectDir)
                 var iconFile: File? = null
@@ -917,13 +981,15 @@ class ProjectOptionsFragment : Fragment() {
                 }
                 projectZipFile.delete()
 
+                ensureActive()
+
                 if (!customizationSuccess) {
-                    DynamicIslandManager.failTask("apk_build",  txtErrOptimize)
+                    DynamicIslandManager.failTask(TASK_APK_BUILD, txtErrOptimize)
                     unsignedApkFile.delete()
                     return@launch
                 }
 
-                DynamicIslandManager.updateTask("apk_build", progress = -1, title = titleBuilding, subtitle = txtSigning)
+                DynamicIslandManager.updateTask(TASK_APK_BUILD, progress = -1, title = titleBuilding, subtitle = txtSigning)
 
                 val signSuccess = withContext(Dispatchers.IO) {
                     if (useCustomKeystore && keystoreFile != null) {
@@ -942,56 +1008,63 @@ class ProjectOptionsFragment : Fragment() {
 
                 if (signSuccess && finalApkFile.exists()) {
                     val shareAction = {
-                        val uri = androidx.core.content.FileProvider.getUriForFile(
-                            appContext,
-                            appContext.packageName + ".fileProvider",
-                            finalApkFile
+                        val chooser = createShareChooserIntent(
+                            appContext = appContext,
+                            file = finalApkFile,
+                            mimeType = "application/vnd.android.package-archive",
+                            chooserTitle = shareTitle
                         )
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "application/vnd.android.package-archive"
-                            putExtra(Intent.EXTRA_STREAM, uri)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        val chooser = Intent.createChooser(intent, appContext.getString(R.string.share_apk_title, appName)).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
                         appContext.startActivity(chooser)
                     }
 
-                    DynamicIslandManager.completeTask("apk_build", 
+                    DynamicIslandManager.completeTask(
+                        id = TASK_APK_BUILD,
                         title = txtSuccess,
                         subtitle = finalApkFile.name,
                         durationMs = 5000L,
-                        actionLabel = "Поделиться",
+                        actionLabel = shareLabel,
                         onAction = shareAction
                     )
                     if (isAdded) {
                         shareAction()
                     }
                 } else {
-                    DynamicIslandManager.failTask("apk_build",  txtErrSign)
+                    DynamicIslandManager.failTask(TASK_APK_BUILD, txtErrSign)
                     finalApkFile.delete()
                 }
             } catch (_: CancellationException) {
-                DynamicIslandManager.removeTaskSilently("apk_build")
+                DynamicIslandManager.removeTaskSilently(TASK_APK_BUILD)
             } catch (e: Exception) {
-                DynamicIslandManager.failTask("apk_build",  txtErrSign, e.localizedMessage)
+                DynamicIslandManager.failTask(TASK_APK_BUILD, txtErrSign, e.localizedMessage)
             }
         }
     }
 
-    private fun shareApkFile(file: File, appName: String) {
-        val uri = androidx.core.content.FileProvider.getUriForFile(
-            requireContext(),
-            requireContext().packageName + ".fileProvider",
+    private fun createShareChooserIntent(
+        appContext: Context,
+        file: File,
+        mimeType: String,
+        chooserTitle: String
+    ): Intent {
+        val uri = FileProvider.getUriForFile(
+            appContext,
+            appContext.packageName + ".fileProvider",
             file
         )
         val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/vnd.android.package-archive"
+            type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        startActivity(Intent.createChooser(intent, getString(R.string.share_apk_title, appName)))
+        return Intent.createChooser(intent, chooserTitle).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    private fun resolveShareLabel(context: Context): String {
+        val resId = context.resources.getIdentifier("share", "string", context.packageName)
+        return if (resId != 0) context.getString(resId) else "Поделиться"
     }
 
     private fun zipProjectWithoutSaves(dir: File, zos: ZipOutputStream, basePath: String = "") {
@@ -1020,12 +1093,13 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun parseServerError(errorJson: String?): String {
-        if (errorJson.isNullOrEmpty()) return CatroidApplication.getAppContext().getString(R.string.po_unknown_server_error)
+        val appContext = CatroidApplication.getAppContext()
+        if (errorJson.isNullOrEmpty()) return appContext.getString(R.string.po_unknown_server_error)
         return try {
             val json = JSONObject(errorJson)
-            json.optString("detail", json.optString("message", CatroidApplication.getAppContext().getString(R.string.po_server_error)))
+            json.optString("detail", json.optString("message", appContext.getString(R.string.po_server_error)))
         } catch (e: Exception) {
-            CatroidApplication.getAppContext().getString(R.string.po_server_parse_error)
+            appContext.getString(R.string.po_server_parse_error)
         }
     }
 
@@ -1061,16 +1135,39 @@ class ProjectOptionsFragment : Fragment() {
         val etTitle = dialogView.findViewById<TextInputEditText>(R.id.etPublishTitle)
         val etDesc = dialogView.findViewById<TextInputEditText>(R.id.etPublishDescription)
         val chipGroup = dialogView.findViewById<ChipGroup>(R.id.chipGroupPublishGenres)
-        val btnSubmit = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnSubmitPublish)
+        val btnSubmit = dialogView.findViewById<MaterialButton>(R.id.btnSubmitPublish)
         val tvRulesLink = dialogView.findViewById<TextView>(R.id.tvPublishRulesLink)
 
         etTitle.setText(currentProject.name)
         etDesc.setText(cleanDescription)
 
+        tvRulesLink.applySpringTouch(0.97f)
         tvRulesLink.setOnClickListener {
             val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://newcatroid.mindpy.dev/market/documents"))
             startActivity(browserIntent)
         }
+
+        val chipBgColors = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(
+                ContextCompat.getColor(context, R.color.nc_accent_container),
+                ContextCompat.getColor(context, R.color.nc_surface_elevated)
+            )
+        )
+        val chipStrokeColors = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(
+                ContextCompat.getColor(context, R.color.nc_accent),
+                ContextCompat.getColor(context, R.color.nc_outline)
+            )
+        )
+        val chipTextColors = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(
+                ContextCompat.getColor(context, R.color.nc_accent),
+                ContextCompat.getColor(context, R.color.nc_text_secondary)
+            )
+        )
 
         genresList.forEach { genreName ->
             val chip = Chip(context).apply {
@@ -1079,34 +1176,37 @@ class ProjectOptionsFragment : Fragment() {
                 text = if (resId != 0) context.getString(resId) else genreName
 
                 isCheckable = true
-                setChipBackgroundColorResource(R.color.button_background)
-                setChipStrokeColorResource(R.color.accent)
+                chipBackgroundColor = chipBgColors
+                chipStrokeColor = chipStrokeColors
                 chipStrokeWidth = resources.displayMetrics.density * 1f
-                setTextColor(context.resources.getColor(R.color.solid_white))
-
+                setTextColor(chipTextColors)
+                checkedIconTint = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.nc_accent))
                 tag = genreName
+                setOnCheckedChangeListener { v, _ -> MotionKit.hapticTick(v) }
+                applySpringTouch(0.95f)
             }
             chipGroup.addView(chip)
         }
 
+        btnSubmit.applySpringTouch()
         btnSubmit.setOnClickListener {
             val title = etTitle.text.toString().trim()
             val desc = etDesc.text.toString().trim()
 
             if (title.isEmpty()) {
-                ToastUtil.showError(context, getString(R.string.po_title_empty))
+                DynamicIslandManager.showError(getString(R.string.po_title_empty))
                 return@setOnClickListener
             }
             if (title.length > 30) {
-                ToastUtil.showError(context, getString(R.string.po_title_too_long))
+                DynamicIslandManager.showError(getString(R.string.po_title_too_long))
                 return@setOnClickListener
             }
             if (desc.isEmpty()) {
-                ToastUtil.showError(context, getString(R.string.po_desc_empty))
+                DynamicIslandManager.showError(getString(R.string.po_desc_empty))
                 return@setOnClickListener
             }
             if (desc.length > 400) {
-                ToastUtil.showError(context, getString(R.string.po_desc_too_long))
+                DynamicIslandManager.showError(getString(R.string.po_desc_too_long))
                 return@setOnClickListener
             }
 
@@ -1118,6 +1218,7 @@ class ProjectOptionsFragment : Fragment() {
                 }
             }
 
+            MotionKit.hapticThreshold(btnSubmit)
             dialog.dismiss()
             executePublicationStages(title, desc, selectedGenres)
         }
@@ -1126,11 +1227,11 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun showLoginRequiredCommunityDialog() {
-        AlertDialog.Builder(requireContext())
+        AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
             .setTitle(R.string.community_publish_auth_required)
             .setMessage(R.string.community_publish_auth_desc)
             .setPositiveButton(R.string.login) { _, _ ->
-                startActivity(Intent(requireContext(), org.catrobat.catroid.ui.CommunityLoginActivity::class.java))
+                startActivity(Intent(requireContext(), CommunityLoginActivity::class.java))
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -1138,48 +1239,90 @@ class ProjectOptionsFragment : Fragment() {
 
     private fun executePublicationStages(title: String, description: String, genres: List<String>) {
         val currentProject = project ?: return
-        showPublishPill(getString(R.string.community_stage_zipping))
+        val appContext = requireContext().applicationContext
+        val cancelLabel = appContext.getString(R.string.cancel)
+        var tempZipFile: File? = null
 
-        lifecycleScope.launch(Dispatchers.Main) {
+        activePublishJob?.cancel()
+        activePublishJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
+            DynamicIslandManager.startTask(
+                IslandTask(
+                    id = TASK_COMMUNITY_PUBLISH,
+                    title = appContext.getString(R.string.po_publishing_project),
+                    subtitle = appContext.getString(R.string.community_stage_zipping),
+                    accentColor = ACCENT_SYSTEM,
+                    progress = -1,
+                    badges = listOf(title),
+                    cancellable = true,
+                    cancelLabel = cancelLabel,
+                    onCancel = {
+                        activePublishJob?.cancel()
+                        tempZipFile?.delete()
+                        DynamicIslandManager.showInfo(cancelLabel)
+                    }
+                )
+            )
             try {
                 saveProject()
 
-                val tempZipFile = withContext(Dispatchers.IO) {
-                    val file = File(requireContext().cacheDir, "publish_temp_${System.currentTimeMillis()}.zip")
+                val createdZip = withContext(Dispatchers.IO) {
+                    val file = File(appContext.cacheDir, "publish_temp_${System.currentTimeMillis()}.zip")
                     ZipOutputStream(FileOutputStream(file)).use { zos ->
                         zipDirectory3(currentProject.directory, zos)
                     }
                     file
                 }
+                tempZipFile = createdZip
 
-                Log.d("UploadCommunity", "Создан ZIP архив публикации. Путь: ${tempZipFile.absolutePath} | Размер: ${tempZipFile.length()} байт")
+                Log.d("UploadCommunity", "Создан ZIP архив публикации. Путь: ${createdZip.absolutePath} | Размер: ${createdZip.length()} байт")
 
-                if (tempZipFile.length() <= 0L) {
-                    throw IOException(CatroidApplication.getAppContext().getString(R.string.po_zero_byte_archive))
+                if (createdZip.length() <= 0L) {
+                    throw IOException(appContext.getString(R.string.po_zero_byte_archive))
                 }
 
-                updatePublishPillStatus(getString(R.string.community_stage_captcha))
+                ensureActive()
+                DynamicIslandManager.updateTask(
+                    TASK_COMMUNITY_PUBLISH,
+                    progress = -1,
+                    subtitle = appContext.getString(R.string.community_stage_captcha)
+                )
+
                 val siteKey = withContext(Dispatchers.IO) { fetchCaptchaSiteKey() }
                 if (siteKey == null) {
-                    hidePublishPill()
-                    ToastUtil.showError(requireContext(), getString(R.string.community_error_config_failed))
-                    tempZipFile.delete()
+                    DynamicIslandManager.failTask(
+                        TASK_COMMUNITY_PUBLISH,
+                        appContext.getString(R.string.community_error_config_failed)
+                    )
+                    createdZip.delete()
+                    return@launch
+                }
+
+                if (!isAdded) {
+                    createdZip.delete()
+                    DynamicIslandManager.removeTaskSilently(TASK_COMMUNITY_PUBLISH)
                     return@launch
                 }
 
                 verifyCaptchaForUpload(siteKey) { captchaToken: String? ->
                     if (captchaToken != null) {
-                        performChunkedUpload(tempZipFile, title, description, genres, captchaToken)
+                        performChunkedUpload(createdZip, title, description, genres, captchaToken)
                     } else {
-                        hidePublishPill()
-                        ToastUtil.showError(requireContext(), getString(R.string.community_captcha_cancelled))
-                        tempZipFile.delete()
+                        DynamicIslandManager.failTask(
+                            TASK_COMMUNITY_PUBLISH,
+                            appContext.getString(R.string.community_captcha_cancelled)
+                        )
+                        createdZip.delete()
                     }
                 }
-
+            } catch (_: CancellationException) {
+                tempZipFile?.delete()
+                DynamicIslandManager.removeTaskSilently(TASK_COMMUNITY_PUBLISH)
             } catch (e: Exception) {
-                hidePublishPill()
-                ToastUtil.showError(requireContext(), getString(R.string.po_packaging_error, e.message))
+                tempZipFile?.delete()
+                DynamicIslandManager.failTask(
+                    TASK_COMMUNITY_PUBLISH,
+                    appContext.getString(R.string.po_packaging_error, e.message ?: "")
+                )
             }
         }
     }
@@ -1203,22 +1346,44 @@ class ProjectOptionsFragment : Fragment() {
         }
     }
 
-    private fun performChunkedUpload(zipFile: File, title: String, description: String, genres: List<String>, captchaToken: String) {
-        val currentProject = project ?: return
+    private fun performChunkedUpload(
+        zipFile: File,
+        title: String,
+        description: String,
+        genres: List<String>,
+        captchaToken: String
+    ) {
+        val currentProject = project ?: run {
+            zipFile.delete()
+            DynamicIslandManager.removeTaskSilently(TASK_COMMUNITY_PUBLISH)
+            return
+        }
+        val appContext = requireContext().applicationContext
 
         val iconFile = getProjectIconFile(currentProject.directory)
         if (iconFile == null) {
             zipFile.delete()
+            DynamicIslandManager.failTask(
+                TASK_COMMUNITY_PUBLISH,
+                appContext.getString(R.string.community_publish_error_no_cover)
+            )
+            return
+        }
 
-            hidePublishPill()
-            ToastUtil.showError(requireContext(), getString(R.string.community_publish_error_no_cover))
+        val token = CommunityTokenManager.getToken(appContext) ?: run {
+            zipFile.delete()
+            DynamicIslandManager.removeTaskSilently(TASK_COMMUNITY_PUBLISH)
             return
         }
 
         val imageBase64 = getProjectIconBase64(iconFile)
-        val token = CommunityTokenManager.getToken(requireContext()) ?: return
+        val projectFileName = "${currentProject.name}.newtrobat"
+        val stageFinishing = appContext.getString(R.string.community_stage_finishing)
+        val stageSuccess = appContext.getString(R.string.community_stage_success)
+        val stageSuccessDesc = appContext.getString(R.string.community_stage_success_desc)
+        val cancelLabel = appContext.getString(R.string.cancel)
 
-        lifecycleScope.launch(Dispatchers.IO) {
+        activePublishJob = DynamicIslandManager.backgroundScope.launch(Dispatchers.IO) {
             try {
                 val fileSize = zipFile.length()
                 val jsonGenres = JSONArray()
@@ -1229,7 +1394,7 @@ class ProjectOptionsFragment : Fragment() {
                     put("description", description)
                     put("genres", jsonGenres)
                     put("file_size", fileSize)
-                    put("file_name", "${project!!.name}.newtrobat")
+                    put("file_name", projectFileName)
                     put("image_b64", imageBase64)
                     put("h-captcha-response", captchaToken)
                     put("size", fileSize)
@@ -1237,12 +1402,11 @@ class ProjectOptionsFragment : Fragment() {
                     put("total_size", fileSize)
                 }
 
-                val jsonString = initPayload.toString()
                 val initUrl = "https://backend.mindpy.dev/games/upload/init"
                 val initRequest = Request.Builder()
                     .url(initUrl)
                     .header("Authorization", "Bearer $token")
-                    .post(jsonString.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .post(initPayload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                     .build()
 
                 httpClient.newCall(initRequest).execute().use { response ->
@@ -1250,8 +1414,7 @@ class ProjectOptionsFragment : Fragment() {
                     Log.d("UploadCommunity", "Init Response: $responseBody")
 
                     if (!response.isSuccessful) {
-                        val serverMessage = parseServerError(responseBody)
-                        throw IOException(serverMessage)
+                        throw IOException(parseServerError(responseBody))
                     }
 
                     val initResponse = JSONObject(responseBody!!)
@@ -1260,18 +1423,27 @@ class ProjectOptionsFragment : Fragment() {
                     Log.d("UploadCommunity", "Инициализация успешна. ID сессии: $uploadId | Размер чанка: $chunkSize байт")
 
                     uploadChunks(zipFile, uploadId, chunkSize, token) { progress ->
-                        updatePublishPillStatus(getString(R.string.community_stage_uploading, progress))
+                        DynamicIslandManager.updateTask(
+                            TASK_COMMUNITY_PUBLISH,
+                            progress = progress,
+                            subtitle = appContext.getString(R.string.community_stage_uploading, progress)
+                        )
                     }
 
-                    updatePublishPillStatus(getString(R.string.community_stage_finishing))
-                    val finishUrl = "https://backend.mindpy.dev/games/upload/finish"
+                    currentCoroutineContext().ensureActive()
+                    DynamicIslandManager.updateTask(
+                        TASK_COMMUNITY_PUBLISH,
+                        progress = 100,
+                        subtitle = stageFinishing
+                    )
 
-                    val multipartBodyBuilder = MultipartBody.Builder()
+                    val finishUrl = "https://backend.mindpy.dev/games/upload/finish"
+                    val finishRequestBody = MultipartBody.Builder()
                         .setType(MultipartBody.FORM)
                         .addFormDataPart("upload_id", uploadId)
                         .addFormDataPart("image", iconFile.name, iconFile.asRequestBody("image/png".toMediaType()))
+                        .build()
 
-                    val finishRequestBody = multipartBodyBuilder.build()
                     val finishRequest = Request.Builder()
                         .url(finishUrl)
                         .header("Authorization", "Bearer $token")
@@ -1280,32 +1452,45 @@ class ProjectOptionsFragment : Fragment() {
 
                     httpClient.newCall(finishRequest).execute().use { finishResponse ->
                         val finishResponseBody = finishResponse.body?.string()
-                        zipFile.delete()
-
                         if (finishResponse.isSuccessful) {
-                            showPublishPillSuccess()
+                            DynamicIslandManager.completeTask(
+                                id = TASK_COMMUNITY_PUBLISH,
+                                title = stageSuccess,
+                                subtitle = stageSuccessDesc
+                            )
                         } else {
-                            val serverMessage = parseServerError(finishResponseBody)
-                            throw IOException(serverMessage)
+                            throw IOException(parseServerError(finishResponseBody))
                         }
                     }
                 }
+            } catch (_: CancellationException) {
+                DynamicIslandManager.removeTaskSilently(TASK_COMMUNITY_PUBLISH)
+                DynamicIslandManager.showInfo(cancelLabel)
             } catch (e: Exception) {
+                DynamicIslandManager.failTask(
+                    TASK_COMMUNITY_PUBLISH,
+                    appContext.getString(R.string.common_error_with_message, e.message ?: "")
+                )
+            } finally {
                 zipFile.delete()
-                withContext(Dispatchers.Main) {
-                    hidePublishPill()
-                    ToastUtil.showError(requireContext(), getString(R.string.common_error_with_message, e.message))
-                }
             }
         }
     }
 
-    private fun uploadChunks(file: File, uploadId: String, chunkSize: Int, token: String, onProgress: (Int) -> Unit) {
+    private suspend fun uploadChunks(
+        file: File,
+        uploadId: String,
+        chunkSize: Int,
+        token: String,
+        onProgress: (Int) -> Unit
+    ) {
         val fileLength = file.length()
         val totalChunks = Math.ceil(fileLength.toDouble() / chunkSize).toInt()
         var lastReportedProgress = -1
 
         for (chunkIndex in 0 until totalChunks) {
+            currentCoroutineContext().ensureActive()
+
             val offset = chunkIndex.toLong() * chunkSize
             val remaining = fileLength - offset
             val currentChunkSize = if (remaining < chunkSize) remaining else chunkSize.toLong()
@@ -1354,37 +1539,13 @@ class ProjectOptionsFragment : Fragment() {
                 val responseBody = response.body?.string()
                 if (!response.isSuccessful) {
                     val serverMessage = parseServerError(responseBody)
-                    throw IOException(CatroidApplication.getAppContext().getString(R.string.po_chunk_error, chunkIndex, serverMessage))
+                    throw IOException(
+                        CatroidApplication.getAppContext().getString(R.string.po_chunk_error, chunkIndex, serverMessage)
+                    )
                 }
             }
         }
     }
-
-    private fun showPublishPill(status: String) {
-        DynamicIslandManager.startTask(
-            id = "community_publish",
-            title = getString(R.string.po_publishing_project),
-            subtitle = status
-        )
-    }
-
-    private fun updatePublishPillStatus(status: String) {
-        val percent = Regex("(\\d+)%").find(status)?.groupValues?.get(1)?.toIntOrNull() ?: -1
-        DynamicIslandManager.updateTask("community_publish", progress = percent, subtitle = status)
-    }
-
-    private fun showPublishPillSuccess() {
-        DynamicIslandManager.completeTask(
-            id = "community_publish",
-            title = getString(R.string.community_stage_success),
-            subtitle = getString(R.string.community_stage_success_desc)
-        )
-    }
-
-    private fun hidePublishPill() {
-        DynamicIslandManager.removeTaskSilently("community_publish")
-    }
-
 
     private suspend fun fetchCaptchaSiteKey(): String? {
         val request = Request.Builder().url("https://backend.mindpy.dev/config").get().build()
@@ -1412,54 +1573,64 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun setupBakeOption() {
-        val bakeBtn = view?.findViewById<android.widget.TextView>(R.id.project_options_bake)
-        bakeBtn?.setOnClickListener {
+        binding.projectOptionsBake.setOnClickListener {
             exportBakedProject()
         }
     }
 
     private fun exportBakedProject() {
         saveProject()
-        project ?: return
+        val currentProject = project ?: return
+        val appContext = requireContext().applicationContext
+        val cancelLabel = appContext.getString(R.string.cancel)
+        val shareLabel = resolveShareLabel(appContext)
+        val saveBakedTitle = appContext.getString(R.string.po_save_baked)
 
-        showProgressDialog(getString(R.string.po_baking_project))
-
-        lifecycleScope.launch(Dispatchers.IO) {
+        activeBakeJob?.cancel()
+        activeBakeJob = DynamicIslandManager.backgroundScope.launch(Dispatchers.IO) {
+            DynamicIslandManager.startTask(
+                IslandTask(
+                    id = TASK_BAKE_PROJECT,
+                    title = appContext.getString(R.string.po_baking_project),
+                    subtitle = currentProject.name,
+                    accentColor = ACCENT_COMPILE,
+                    progress = -1,
+                    cancellable = true,
+                    cancelLabel = cancelLabel,
+                    onCancel = {
+                        activeBakeJob?.cancel()
+                        DynamicIslandManager.showInfo(cancelLabel)
+                    }
+                )
+            )
             try {
-                val tempDir = File(requireContext().cacheDir, "bake_temp")
+                val tempDir = File(appContext.cacheDir, "bake_temp")
                 tempDir.deleteRecursively()
                 tempDir.mkdirs()
 
-                val baker = ProjectBaker(requireContext())
-                val lunoCode = baker.bake(project!!)
+                val baker = ProjectBaker(appContext)
+                val lunoCode = baker.bake(currentProject)
+
+                ensureActive()
 
                 val initFile = File(tempDir, "init.bin")
-                //LunoSecurity.saveEncrypted(initFile, lunoCode)
-
                 initFile.writeText(lunoCode)
-
-
 
                 val imagesDir = File(tempDir, "images")
                 val soundsDir = File(tempDir, "sounds")
                 imagesDir.mkdirs()
                 soundsDir.mkdirs()
-                val sourceDir = project!!.directory
+                val sourceDir = currentProject.directory
 
-                val foldersToCopy = listOf("files")
-
-                for (folderName in foldersToCopy) {
-                    val src = File(sourceDir, folderName)
-                    val dest = File(tempDir, folderName)
-
-                    if (src.exists()) {
-                        src.copyRecursively(dest, overwrite = true)
-                    } else {
-                        dest.mkdirs()
-                    }
+                val srcFiles = File(sourceDir, "files")
+                val destFiles = File(tempDir, "files")
+                if (srcFiles.exists()) {
+                    srcFiles.copyRecursively(destFiles, overwrite = true)
+                } else {
+                    destFiles.mkdirs()
                 }
 
-                project!!.sceneList.forEach { scene ->
+                currentProject.sceneList.forEach { scene ->
                     scene.spriteList.forEach { sprite ->
                         sprite.lookList.forEach { look ->
                             val src = look.file
@@ -1476,39 +1647,58 @@ class ProjectOptionsFragment : Fragment() {
                     }
                 }
 
-                val zipFile = File(requireContext().cacheDir, "${project!!.name}_baked.zip")
+                ensureActive()
+
+                val zipFile = File(appContext.cacheDir, "${currentProject.name}_baked.zip")
                 ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
                     zipDirectory3(tempDir, zos)
                 }
 
                 tempDir.deleteRecursively()
 
-                withContext(Dispatchers.Main) {
-                    hideProgressDialog()
-                    shareFile(zipFile)
+                val shareAction = {
+                    val chooser = createShareChooserIntent(
+                        appContext = appContext,
+                        file = zipFile,
+                        mimeType = "application/zip",
+                        chooserTitle = saveBakedTitle
+                    )
+                    appContext.startActivity(chooser)
                 }
 
-            } catch (e: Exception) {
+                DynamicIslandManager.completeTask(
+                    id = TASK_BAKE_PROJECT,
+                    title = saveBakedTitle,
+                    subtitle = zipFile.name,
+                    durationMs = 5000L,
+                    actionLabel = shareLabel,
+                    onAction = shareAction
+                )
                 withContext(Dispatchers.Main) {
-                    hideProgressDialog()
-                    ToastUtil.showError(requireContext(), getString(R.string.common_error_with_message, e.message))
-                    e.printStackTrace()
+                    if (isAdded) {
+                        shareFile(zipFile)
+                    }
                 }
+            } catch (_: CancellationException) {
+                DynamicIslandManager.removeTaskSilently(TASK_BAKE_PROJECT)
+            } catch (e: Exception) {
+                DynamicIslandManager.failTask(
+                    TASK_BAKE_PROJECT,
+                    appContext.getString(R.string.common_error_with_message, e.message ?: "")
+                )
+                e.printStackTrace()
             }
         }
     }
 
     private fun shareFile(file: File) {
-        val uri = androidx.core.content.FileProvider.getUriForFile(
-            requireContext(),
-            requireContext().packageName + ".fileProvider",
-            file
+        val chooser = createShareChooserIntent(
+            appContext = requireContext().applicationContext,
+            file = file,
+            mimeType = "application/zip",
+            chooserTitle = getString(R.string.po_save_baked)
         )
-        val intent = Intent(Intent.ACTION_SEND)
-        intent.type = "application/zip"
-        intent.putExtra(Intent.EXTRA_STREAM, uri)
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        startActivity(Intent.createChooser(intent, getString(R.string.po_save_baked)))
+        startActivity(chooser)
     }
 
     private fun setupRebuildCache() {
@@ -1518,7 +1708,7 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun showRebuildConfirmationDialog() {
-        AlertDialog.Builder(requireContext())
+        AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
             .setTitle(R.string.po_rebuild_physics_title)
             .setMessage(R.string.po_rebuild_physics_msg)
             .setPositiveButton(R.string.yes) { _, _ ->
@@ -1529,50 +1719,74 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun startCacheRebuilding() {
-        project ?: return
+        val currentProject = project ?: return
+        val appContext = requireContext().applicationContext
 
         val allLooks = mutableListOf<LookData>()
-        project!!.sceneList.forEach { scene ->
+        currentProject.sceneList.forEach { scene ->
             scene.spriteList.forEach { sprite ->
                 allLooks.addAll(sprite.lookList)
             }
         }
 
         if (allLooks.isEmpty()) {
-            ToastUtil.showInfoLong(requireContext(), getString(R.string.po_no_looks_to_process))
+            DynamicIslandManager.showInfo(getString(R.string.po_no_looks_to_process), durationMs = 3000L)
             return
         }
 
-        val progressDialog = ProgressDialog(requireContext()).apply {
-            setTitle(R.string.po_cache_update_title)
-            setMessage(getString(R.string.po_processing_images))
-            setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
-            max = allLooks.size
-            progress = 0
-            setCancelable(false)
-            show()
-        }
+        val total = allLooks.size
+        val cancelLabel = appContext.getString(R.string.cancel)
 
-        lifecycleScope.launch(Dispatchers.IO) {
-            var successCount = 0
-            allLooks.forEachIndexed { index, lookData ->
-                withContext(Dispatchers.Main) {
-                    progressDialog.setMessage(CatroidApplication.getAppContext().getString(R.string.po_processing_look, lookData.name))
+        activeCacheJob?.cancel()
+        activeCacheJob = DynamicIslandManager.backgroundScope.launch(Dispatchers.IO) {
+            DynamicIslandManager.startTask(
+                IslandTask(
+                    id = TASK_REBUILD_CACHE,
+                    title = appContext.getString(R.string.po_cache_update_title),
+                    subtitle = appContext.getString(R.string.po_processing_images),
+                    accentColor = ACCENT_COMPILE,
+                    progress = 0,
+                    badges = listOf("0 / $total"),
+                    cancellable = true,
+                    cancelLabel = cancelLabel,
+                    onCancel = {
+                        activeCacheJob?.cancel()
+                        DynamicIslandManager.showInfo(cancelLabel)
+                    }
+                )
+            )
+            try {
+                var successCount = 0
+                allLooks.forEachIndexed { index, lookData ->
+                    ensureActive()
+
+                    val percent = (((index + 1) * 100f) / total).toInt().coerceIn(0, 100)
+                    val lookStatus = appContext.getString(R.string.po_processing_look, lookData.name)
+                    DynamicIslandManager.updateTask(TASK_REBUILD_CACHE) { task ->
+                        task.copy(
+                            progress = percent,
+                            subtitle = lookStatus,
+                            badges = listOf("${index + 1} / $total")
+                        )
+                    }
+
+                    val success = lookData.collisionInformation.forceRecalculateAndSave()
+                    if (success) {
+                        successCount++
+                    }
                 }
 
-                val success = lookData.collisionInformation.forceRecalculateAndSave()
-                if (success) {
-                    successCount++
-                }
-
-                withContext(Dispatchers.Main) {
-                    progressDialog.progress = index + 1
-                }
-            }
-
-            withContext(Dispatchers.Main) {
-                progressDialog.dismiss()
-                ToastUtil.showSuccess(requireContext(), getString(R.string.po_processing_done, successCount, allLooks.size))
+                DynamicIslandManager.completeTask(
+                    id = TASK_REBUILD_CACHE,
+                    title = appContext.getString(R.string.po_processing_done, successCount, total)
+                )
+            } catch (_: CancellationException) {
+                DynamicIslandManager.removeTaskSilently(TASK_REBUILD_CACHE)
+            } catch (e: Exception) {
+                DynamicIslandManager.failTask(
+                    TASK_REBUILD_CACHE,
+                    appContext.getString(R.string.common_error_with_message, e.message ?: "")
+                )
             }
         }
     }
@@ -1582,7 +1796,6 @@ class ProjectOptionsFragment : Fragment() {
 
         binding.gitConnectButton.setOnClickListener { handleGitConnect() }
         binding.gitPublishButton.setOnClickListener { showCommitMessageDialog() }
-        //binding.gitUpdateButton.setOnClickListener { handleGitUpdate() }
     }
 
     private fun updateGitButtonsVisibility() {
@@ -1591,8 +1804,7 @@ class ProjectOptionsFragment : Fragment() {
 
         binding.gitConnectButton.visibility = if (isConnected) View.GONE else View.VISIBLE
         binding.gitPublishButton.visibility = if (isConnected) View.VISIBLE else View.GONE
-        //binding.gitUpdateButton.visibility = if (isConnected) View.VISIBLE else View.GONE
-        org.catrobat.catroid.ui.design.MotionKit.applyExpressiveGroup(binding.groupGit)
+        MotionKit.applyExpressiveGroup(binding.groupGit)
     }
 
     private fun handleGitConnect() {
@@ -1604,7 +1816,7 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun showLoginRequiredDialog() {
-        AlertDialog.Builder(requireContext())
+        AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
             .setTitle(R.string.po_login_required)
             .setMessage(R.string.po_login_required_msg)
             .setPositiveButton(R.string.po_go_to_settings) { _, _ ->
@@ -1616,7 +1828,7 @@ class ProjectOptionsFragment : Fragment() {
 
     private fun showGitConnectDialog() {
         val options = arrayOf(getString(R.string.po_create_new_repo), getString(R.string.po_connect_existing_repo))
-        AlertDialog.Builder(requireContext())
+        AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
             .setTitle(R.string.po_connect_git_title)
             .setItems(options) { _, which ->
                 if (which == 0) {
@@ -1631,35 +1843,56 @@ class ProjectOptionsFragment : Fragment() {
     private fun showCreateRepoDialog() {
         val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_create_repo, null)
         val repoNameEditText = dialogView.findViewById<TextInputEditText>(R.id.repo_name_edit_text)
-        val privateSwitch = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.repo_private_switch)
+        val privateSwitch = dialogView.findViewById<SwitchMaterial>(R.id.repo_private_switch)
 
-        AlertDialog.Builder(requireContext())
+        AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
             .setTitle(R.string.po_create_repo_title)
             .setView(dialogView)
             .setPositiveButton(R.string.common_create) { _, _ ->
                 val repoName = repoNameEditText.text.toString().trim()
                 if (repoName.isEmpty()) {
-                    ToastUtil.showError(requireContext(), getString(R.string.po_repo_name_empty))
+                    DynamicIslandManager.showError(getString(R.string.po_repo_name_empty))
                     return@setPositiveButton
                 }
                 val isPrivate = privateSwitch.isChecked
                 val token = TokenManager.getToken(requireContext()) ?: return@setPositiveButton
+                val appContext = requireContext().applicationContext
 
-                showProgressDialog(getString(R.string.po_creating_repo))
-                lifecycleScope.launch(Dispatchers.IO) {
-                    val result = gitController.initializeAndPushNewRepository(token, repoName, isPrivate)
-                    withContext(Dispatchers.Main) {
-                        hideProgressDialog()
-                        when (result) {
-                            is GitResult.Success -> {
-                                ToastUtil.showSuccess(requireContext(), getString(R.string.po_project_published))
+                activeGitJob?.cancel()
+                activeGitJob = DynamicIslandManager.backgroundScope.launch(Dispatchers.IO) {
+                    DynamicIslandManager.startTask(
+                        IslandTask(
+                            id = TASK_GIT,
+                            title = appContext.getString(R.string.po_creating_repo),
+                            subtitle = repoName,
+                            accentColor = ACCENT_SYSTEM,
+                            progress = -1
+                        )
+                    )
+                    when (val result = gitController.initializeAndPushNewRepository(token, repoName, isPrivate)) {
+                        is GitResult.Success -> {
+                            withContext(Dispatchers.Main) {
                                 project?.xmlHeader?.gitRemoteUrl = result.data
-                                saveProject()
-                                updateGitButtonsVisibility()
+                                if (isAdded) {
+                                    saveProject()
+                                    updateGitButtonsVisibility()
+                                } else {
+                                    project?.let { XstreamSerializer.getInstance().saveProject(it) }
+                                }
                             }
-                            is GitResult.Error -> ToastUtil.showError(requireContext(), getString(R.string.common_error_with_message, result.message))
-                            else -> {}
+                            DynamicIslandManager.completeTask(
+                                id = TASK_GIT,
+                                title = appContext.getString(R.string.po_project_published),
+                                subtitle = repoName
+                            )
                         }
+                        is GitResult.Error -> {
+                            DynamicIslandManager.failTask(
+                                id = TASK_GIT,
+                                title = appContext.getString(R.string.common_error_with_message, result.message)
+                            )
+                        }
+                        else -> DynamicIslandManager.removeTaskSilently(TASK_GIT)
                     }
                 }
             }
@@ -1671,51 +1904,53 @@ class ProjectOptionsFragment : Fragment() {
         val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_clone_repo, null)
         val repoUrlEditText = dialogView.findViewById<TextInputEditText>(R.id.repo_url_edit_text)
 
-        AlertDialog.Builder(requireContext())
+        AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
             .setTitle(R.string.po_connect_repo_title)
             .setView(dialogView)
             .setMessage(R.string.po_connect_repo_warning)
             .setPositiveButton(R.string.po_connect) { _, _ ->
                 val repoUrl = repoUrlEditText.text.toString().trim()
                 if (!repoUrl.startsWith("https://") || !repoUrl.endsWith(".git")) {
-                    ToastUtil.showError(requireContext(), getString(R.string.po_invalid_repo_url))
+                    DynamicIslandManager.showError(getString(R.string.po_invalid_repo_url))
                     return@setPositiveButton
                 }
                 val token = TokenManager.getToken(requireContext()) ?: return@setPositiveButton
                 val originalProjectDir = project?.directory ?: return@setPositiveButton
+                val appContext = requireContext().applicationContext
 
-                val tempDir = File(requireContext().cacheDir, "git_clone_temp_${System.currentTimeMillis()}")
+                val tempDir = File(appContext.cacheDir, "git_clone_temp_${System.currentTimeMillis()}")
                 tempDir.mkdirs()
 
-                showProgressDialog(getString(R.string.po_cloning_project))
-                lifecycleScope.launch(Dispatchers.IO) {
+                activeGitJob?.cancel()
+                activeGitJob = DynamicIslandManager.backgroundScope.launch(Dispatchers.IO) {
+                    DynamicIslandManager.startTask(
+                        IslandTask(
+                            id = TASK_GIT,
+                            title = appContext.getString(R.string.po_cloning_project),
+                            subtitle = repoUrl.substringAfterLast("/"),
+                            accentColor = ACCENT_SYSTEM,
+                            progress = -1
+                        )
+                    )
 
                     val result = gitController.cloneRepository(repoUrl, token, tempDir)
-
                     var finalResult: GitResult<Unit> = GitResult.Error("Operation failed before replacement.")
+
                     if (result is GitResult.Success) {
                         try {
-
                             originalProjectDir.deleteRecursively()
                             if (!tempDir.renameTo(originalProjectDir)) {
                                 throw IOException("Failed to replace project directory.")
                             }
 
-
-
-                            val clonedProject = XstreamSerializer.getInstance().loadProject(originalProjectDir, requireContext())
+                            val clonedProject = XstreamSerializer.getInstance().loadProject(originalProjectDir, appContext)
                                 ?: throw IOException("Failed to load cloned project from disk.")
-
 
                             clonedProject.xmlHeader.gitRemoteUrl = repoUrl
                             XstreamSerializer.getInstance().saveProject(clonedProject)
-
 
                             projectManager.currentProject = clonedProject
                             project = clonedProject
-
-                            clonedProject.xmlHeader.gitRemoteUrl = repoUrl
-                            XstreamSerializer.getInstance().saveProject(clonedProject)
 
                             finalResult = GitResult.Success(Unit)
                         } catch (e: Exception) {
@@ -1727,26 +1962,30 @@ class ProjectOptionsFragment : Fragment() {
                         finalResult = result
                     }
 
-                    withContext(Dispatchers.Main) {
-                        hideProgressDialog()
-                        when (finalResult) {
-                            is GitResult.Success -> {
-                                ToastUtil.showSuccess(requireContext(), getString(R.string.po_project_cloned))
+                    when (finalResult) {
+                        is GitResult.Success -> {
+                            DynamicIslandManager.completeTask(
+                                id = TASK_GIT,
+                                title = appContext.getString(R.string.po_project_cloned)
+                            )
+                            withContext(Dispatchers.Main) {
                                 projectManager.loadProject(originalProjectDir)
-
-
                                 projectManager.currentProject.xmlHeader.gitRemoteUrl = repoUrl
-
                                 project = projectManager.currentProject
                                 shouldSaveOnPause = true
-                                showProjectReloadDialog()
+                                if (isAdded) {
+                                    showProjectReloadDialog()
+                                }
                             }
-                            is GitResult.Error -> {
-                                tempDir.deleteRecursively()
-                                ToastUtil.showError(requireContext(), getString(R.string.common_error_with_message, finalResult.message))
-                            }
-                            else -> {}
                         }
+                        is GitResult.Error -> {
+                            tempDir.deleteRecursively()
+                            DynamicIslandManager.failTask(
+                                id = TASK_GIT,
+                                title = appContext.getString(R.string.common_error_with_message, finalResult.message)
+                            )
+                        }
+                        else -> DynamicIslandManager.removeTaskSilently(TASK_GIT)
                     }
                 }
             }
@@ -1755,75 +1994,133 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun showCommitMessageDialog() {
-        val editText = TextInputEditText(requireContext())
-        AlertDialog.Builder(requireContext())
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val padH = (20 * density).toInt()
+        val padTop = (8 * density).toInt()
+        val corner4 = 4 * density
+
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padH, padTop, padH, 0)
+        }
+
+        val inputLayout = TextInputLayout(ctx).apply {
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_FILLED
+            setBoxCornerRadii(corner4, corner4, 0f, 0f)
+            boxStrokeColor = ContextCompat.getColor(ctx, R.color.nc_accent)
+            hint = getString(R.string.po_commit_msg_hint)
+            setHintTextColor(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.nc_text_secondary)))
+        }
+
+        val editText = TextInputEditText(inputLayout.context).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                defaultFocusHighlightEnabled = false
+            }
+            setTextColor(ContextCompat.getColor(ctx, R.color.nc_text_primary))
+        }
+
+        inputLayout.addView(editText)
+        container.addView(inputLayout)
+
+        AlertDialog.Builder(ctx, R.style.Theme_NewCatroid_Dialog)
             .setTitle(R.string.po_sync_title)
-            .setMessage(R.string.po_commit_msg_hint)
-            .setView(editText)
+            .setView(container)
             .setPositiveButton(R.string.common_start) { _, _ ->
-                val commitMessage = editText.text.toString().ifEmpty { "Update project" }
+                val commitMessage = editText.text.toString().trim().ifEmpty { "Update project" }
                 handleGitPublish(commitMessage)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private var shouldSaveOnPause = true
-
     private fun handleGitPublish(commitMessage: String) {
         val token = TokenManager.getToken(requireContext()) ?: return
-        showProgressDialog(getString(R.string.po_sync_and_publish))
-        lifecycleScope.launch(Dispatchers.IO) {
-            saveProject()
-            val result = gitController.commitAndPush(commitMessage, "NewCatroid_user", "nc_user@email.com", token)
-            withContext(Dispatchers.Main) {
-                hideProgressDialog()
-                when (result) {
-                    is GitResult.Success -> ToastUtil.showSuccess(requireContext(), getString(R.string.po_sync_done))
-                    is GitResult.Error -> ToastUtil.showError(requireContext(), getString(R.string.common_error_with_message, result.message))
-                    else -> {}
+        val appContext = requireContext().applicationContext
+        saveProject()
+
+        activeGitJob?.cancel()
+        activeGitJob = DynamicIslandManager.backgroundScope.launch(Dispatchers.IO) {
+            DynamicIslandManager.startTask(
+                IslandTask(
+                    id = TASK_GIT,
+                    title = appContext.getString(R.string.po_sync_and_publish),
+                    subtitle = commitMessage,
+                    accentColor = ACCENT_SYSTEM,
+                    progress = -1
+                )
+            )
+            when (val result = gitController.commitAndPush(commitMessage, "NewCatroid_user", "nc_user@email.com", token)) {
+                is GitResult.Success -> {
+                    DynamicIslandManager.completeTask(
+                        id = TASK_GIT,
+                        title = appContext.getString(R.string.po_sync_done),
+                        subtitle = commitMessage
+                    )
                 }
+                is GitResult.Error -> {
+                    DynamicIslandManager.failTask(
+                        id = TASK_GIT,
+                        title = appContext.getString(R.string.common_error_with_message, result.message)
+                    )
+                }
+                else -> DynamicIslandManager.removeTaskSilently(TASK_GIT)
             }
         }
     }
 
     private fun handleGitUpdate() {
         val token = TokenManager.getToken(requireContext()) ?: return
-        showProgressDialog(getString(R.string.po_updating_project))
-        lifecycleScope.launch(Dispatchers.IO) {
-            val result = gitController.pullAndMerge(token)
-            withContext(Dispatchers.Main) {
-                hideProgressDialog()
-                when (result) {
-                    is GitResult.Success -> {
-                        ToastUtil.showSuccess(requireContext(), getString(R.string.po_project_updated))
+        val appContext = requireContext().applicationContext
+
+        activeGitJob?.cancel()
+        activeGitJob = DynamicIslandManager.backgroundScope.launch(Dispatchers.IO) {
+            DynamicIslandManager.startTask(
+                IslandTask(
+                    id = TASK_GIT,
+                    title = appContext.getString(R.string.po_updating_project),
+                    accentColor = ACCENT_SYSTEM,
+                    progress = -1
+                )
+            )
+            when (val result = gitController.pullAndMerge(token)) {
+                is GitResult.Success -> {
+                    DynamicIslandManager.completeTask(
+                        id = TASK_GIT,
+                        title = appContext.getString(R.string.po_project_updated)
+                    )
+                    withContext(Dispatchers.Main) {
                         shouldSaveOnPause = false
-
-
-
-
                         val mergedProject = result.data.mergedProject
                         project = mergedProject
                         projectManager.currentProject = mergedProject
 
+                        if (!isAdded) return@withContext
 
                         if (result.data.conflicts.isNotEmpty()) {
                             val conflictsString = result.data.conflicts.joinToString("\n") { "- ${it.path}" }
-                            AlertDialog.Builder(requireContext())
+                            AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
                                 .setTitle(R.string.po_conflicts_detected_title)
                                 .setMessage(getString(R.string.po_conflicts_detected_msg, conflictsString))
-                                .setPositiveButton("OK") { _, _ ->
-                                    showProjectReloadDialog()
-                                }
+                                .setPositiveButton("OK") { _, _ -> showProjectReloadDialog() }
                                 .show()
                         } else {
                             showProjectReloadDialog()
                         }
                     }
-                    is GitResult.Error -> ToastUtil.showError(requireContext(), getString(R.string.common_error_with_message, result.message))
-                    is GitResult.MergeConflict -> {
+                }
+                is GitResult.Error -> {
+                    DynamicIslandManager.failTask(
+                        id = TASK_GIT,
+                        title = appContext.getString(R.string.common_error_with_message, result.message)
+                    )
+                }
+                is GitResult.MergeConflict -> {
+                    DynamicIslandManager.removeTaskSilently(TASK_GIT)
+                    withContext(Dispatchers.Main) {
+                        if (!isAdded) return@withContext
                         val conflictsString = result.conflicts.joinToString("\n") { "- ${it.fieldName}" }
-                        AlertDialog.Builder(requireContext())
+                        AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
                             .setTitle(R.string.po_merge_conflicts_title)
                             .setMessage(getString(R.string.po_merge_conflicts_msg, conflictsString))
                             .setPositiveButton("OK", null)
@@ -1834,25 +2131,11 @@ class ProjectOptionsFragment : Fragment() {
         }
     }
 
-    private fun showProgressDialog(message: String) {
-        DynamicIslandManager.showProgress(title = message)
-    }
-
-    private fun updateProgressDialogMessage(message: String) {
-        val percent = Regex("(\\d+)%").find(message)?.groupValues?.get(1)?.toIntOrNull() ?: -1
-        DynamicIslandManager.updateProgress(progress = percent, title = message)
-    }
-
-    private fun hideProgressDialog() {
-        DynamicIslandManager.dismiss()
-    }
-
     private fun showProjectReloadDialog() {
-        AlertDialog.Builder(requireContext())
+        AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
             .setTitle(R.string.po_restart_required_title)
             .setMessage(R.string.po_restart_required_msg)
             .setPositiveButton(R.string.button_restart) { _, _ ->
-
                 requireActivity().finish()
             }
             .setCancelable(false)
@@ -1867,7 +2150,7 @@ class ProjectOptionsFragment : Fragment() {
             setText(project?.name)
             addTextChangedListener(object : NewProjectNameTextWatcher<Nameable>() {
                 override fun afterTextChanged(s: Editable?) {
-                    val error = if (s.toString() != project!!.name) {
+                    val error = if (s.toString() != project?.name) {
                         validateInput(s.toString(), getContext())
                     } else {
                         null
@@ -1884,7 +2167,7 @@ class ProjectOptionsFragment : Fragment() {
             setText(xml?.getPhysicsWidthArea().toString())
             addTextChangedListener(object : NewProjectNameTextWatcher<Nameable>() {
                 override fun afterTextChanged(s: Editable?) {
-                    val error = if (s.toString() != project!!.name) {
+                    val error = if (s.toString() != project?.name) {
                         validatePhysicsInput(s.toString(), getContext())
                     } else {
                         null
@@ -1897,7 +2180,7 @@ class ProjectOptionsFragment : Fragment() {
             setText(xml?.getPhysicsHeightArea().toString())
             addTextChangedListener(object : NewProjectNameTextWatcher<Nameable>() {
                 override fun afterTextChanged(s: Editable?) {
-                    val error = if (s.toString() != project!!.name) {
+                    val error = if (s.toString() != project?.name) {
                         validatePhysicsInput(s.toString(), getContext())
                     } else {
                         null
@@ -1923,13 +2206,13 @@ class ProjectOptionsFragment : Fragment() {
         }
 
         if (imageFiles.isNullOrEmpty()) {
-            ToastUtil.showInfoLong(requireContext(), getString(R.string.po_no_images_in_project))
+            DynamicIslandManager.showInfo(getString(R.string.po_no_images_in_project), durationMs = 3000L)
             return
         }
 
         val imageFileNames = imageFiles.map { it.name }.toTypedArray()
 
-        AlertDialog.Builder(requireContext())
+        AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
             .setTitle(R.string.po_insert_image)
             .setItems(imageFileNames) { _, which ->
                 val selectedFileName = imageFileNames[which]
@@ -1943,7 +2226,7 @@ class ProjectOptionsFragment : Fragment() {
         val editText = binding.projectOptionsDescriptionLayout.editText ?: return
         val markdownToInsert = "\n![${fileName}]($fileName)\n"
 
-        val cursorPosition = editText.selectionStart
+        val cursorPosition = editText.selectionStart.coerceAtLeast(0)
         editText.text?.insert(cursorPosition, markdownToInsert)
     }
 
@@ -1953,17 +2236,24 @@ class ProjectOptionsFragment : Fragment() {
 
     private fun addTags() {
         binding.chipGroupTags.removeAllViews()
-        val tags = project!!.tags
+        val tags = project?.tags ?: return
 
-        if (tags.size == 1 && tags[0].isEmpty()) {
+        if (tags.isEmpty() || (tags.size == 1 && tags[0].isEmpty())) {
             binding.tags.visibility = View.GONE
             return
         }
+        val ctx = requireContext()
         binding.tags.visibility = View.VISIBLE
         for (tag in tags) {
-            val chip = Chip(context)
-            chip.text = tag
-            chip.isClickable = false
+            val chip = Chip(ctx).apply {
+                text = tag
+                isClickable = false
+                isCheckable = false
+                setChipBackgroundColorResource(R.color.nc_surface_elevated)
+                setChipStrokeColorResource(R.color.nc_outline)
+                chipStrokeWidth = resources.displayMetrics.density * 1f
+                setTextColor(ContextCompat.getColor(ctx, R.color.nc_text_primary))
+            }
             binding.chipGroupTags.addView(chip)
         }
     }
@@ -1995,24 +2285,65 @@ class ProjectOptionsFragment : Fragment() {
     private fun exportMatryoshkaForServer() {
         saveProject()
         val currentProject = project ?: return
+        val appContext = requireContext().applicationContext
+        val cancelLabel = appContext.getString(R.string.cancel)
+        val shareLabel = resolveShareLabel(appContext)
+        val matryoshkaDone = appContext.getString(R.string.po_matryoshka_done)
+        val saveTitle = appContext.getString(R.string.po_save_baked)
 
-        showProgressDialog(getString(R.string.po_build_matryoshka))
-
-        lifecycleScope.launch(Dispatchers.IO) {
+        activeMatryoshkaJob?.cancel()
+        activeMatryoshkaJob = DynamicIslandManager.backgroundScope.launch(Dispatchers.IO) {
+            DynamicIslandManager.startTask(
+                IslandTask(
+                    id = TASK_MATRYOSHKA,
+                    title = appContext.getString(R.string.po_build_matryoshka),
+                    subtitle = currentProject.name,
+                    accentColor = ACCENT_SYSTEM,
+                    progress = -1,
+                    cancellable = true,
+                    cancelLabel = cancelLabel,
+                    onCancel = {
+                        activeMatryoshkaJob?.cancel()
+                        DynamicIslandManager.showInfo(cancelLabel)
+                    }
+                )
+            )
             try {
-                val readyToUploadZip = org.catrobat.catroid.utils.MatryoshkaManager.packForUpload(requireContext(), currentProject)
+                val readyToUploadZip = MatryoshkaManager.packForUpload(appContext, currentProject)
 
-                withContext(Dispatchers.Main) {
-                    hideProgressDialog()
-                    ToastUtil.showSuccess(requireContext(), getString(R.string.po_matryoshka_done))
-                    shareFile(readyToUploadZip)
+                ensureActive()
+
+                val shareAction = {
+                    val chooser = createShareChooserIntent(
+                        appContext = appContext,
+                        file = readyToUploadZip,
+                        mimeType = "application/zip",
+                        chooserTitle = saveTitle
+                    )
+                    appContext.startActivity(chooser)
                 }
+
+                DynamicIslandManager.completeTask(
+                    id = TASK_MATRYOSHKA,
+                    title = matryoshkaDone,
+                    subtitle = readyToUploadZip.name,
+                    durationMs = 5000L,
+                    actionLabel = shareLabel,
+                    onAction = shareAction
+                )
+                withContext(Dispatchers.Main) {
+                    if (isAdded) {
+                        shareFile(readyToUploadZip)
+                    }
+                }
+            } catch (_: CancellationException) {
+                DynamicIslandManager.removeTaskSilently(TASK_MATRYOSHKA)
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    hideProgressDialog()
-                    ToastUtil.showError(requireContext(), getString(R.string.common_error_with_message, e.message))
-                    e.printStackTrace()
-                }
+                DynamicIslandManager.failTask(
+                    TASK_MATRYOSHKA,
+                    appContext.getString(R.string.common_error_with_message, e.message ?: "")
+                )
+                e.printStackTrace()
             }
         }
     }
@@ -2068,7 +2399,7 @@ class ProjectOptionsFragment : Fragment() {
     private fun handleDeleteButtonPressed() {
         val currentProject = project ?: return
 
-        org.catrobat.catroid.utils.ProjectTrashManager.showDeleteProjectDialog(
+        ProjectTrashManager.showDeleteProjectDialog(
             requireContext(),
             currentProject.directory
         ) {
@@ -2093,12 +2424,12 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun saveProject() {
-        project ?: return
+        val currentProject = project ?: return
         setProjectName()
         setPhysicsArea()
         saveDescription()
         saveCreditsAndNotes()
-        saveProjectSerial(project, requireContext())
+        saveProjectSerial(project ?: currentProject, requireContext())
     }
 
     override fun onResume() {
@@ -2115,11 +2446,11 @@ class ProjectOptionsFragment : Fragment() {
 
     private fun setProjectName() {
         val name = binding.projectOptionsNameLayout.editText?.text.toString().trim()
-        project ?: return
+        val currentProject = project ?: return
 
-        if (project!!.name != name) {
-            XstreamSerializer.getInstance().saveProject(project)
-            val renamedDirectory = renameProject(project!!.directory, name)
+        if (currentProject.name != name && name.isNotEmpty()) {
+            XstreamSerializer.getInstance().saveProject(currentProject)
+            val renamedDirectory = renameProject(currentProject.directory, name)
             if (renamedDirectory == null) {
                 Log.e(TAG, "Creating renamed directory failed!")
                 return
@@ -2131,13 +2462,13 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     private fun setPhysicsArea() {
-        val width = binding.projectOptionsPhysicsWidthLayout.editText?.text.toString().toFloat()
-        val height = binding.projectOptionsPhysicsHeightLayout.editText?.text.toString().toFloat()
-        project ?: return
-
-        val xml = project?.xmlHeader
-        xml?.setPhysicsWidthArea(width)
-        xml?.setPhysicsHeightArea(height)
+        val xml = project?.xmlHeader ?: return
+        binding.projectOptionsPhysicsWidthLayout.editText?.text?.toString()?.trim()?.toFloatOrNull()?.let {
+            xml.setPhysicsWidthArea(it)
+        }
+        binding.projectOptionsPhysicsHeightLayout.editText?.text?.toString()?.trim()?.toFloatOrNull()?.let {
+            xml.setPhysicsHeightArea(it)
+        }
     }
 
     fun saveDescription() {
@@ -2145,7 +2476,7 @@ class ProjectOptionsFragment : Fragment() {
         if (project?.description == null || project?.description != description) {
             project?.description = description
             if (!XstreamSerializer.getInstance().saveProject(project)) {
-                ToastUtil.showError(activity, R.string.error_set_description)
+                DynamicIslandManager.showError(getString(R.string.error_set_description))
             }
         }
     }
@@ -2156,7 +2487,7 @@ class ProjectOptionsFragment : Fragment() {
         if (project?.notesAndCredits == null || project?.notesAndCredits != notesAndCredits) {
             project?.notesAndCredits = notesAndCredits
             if (!XstreamSerializer.getInstance().saveProject(project)) {
-                ToastUtil.showError(requireContext(), R.string.error_set_notes_and_credits)
+                DynamicIslandManager.showError(getString(R.string.error_set_notes_and_credits))
             }
         }
     }
@@ -2172,9 +2503,7 @@ class ProjectOptionsFragment : Fragment() {
         val currentProject = projectManager.currentProject
 
         if (Utils.isDefaultProject(currentProject, activity)) {
-            binding.root.apply {
-                Snackbar.make(binding.root, R.string.error_upload_default_project, Snackbar.LENGTH_LONG).show()
-            }
+            DynamicIslandManager.showError(getString(R.string.error_upload_default_project))
             return
         }
 
@@ -2194,29 +2523,21 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     fun createApkFromTemplate(context: Context, projectZipFile: File): File {
-
         val assetFile = "apk_template.zip"
-
-
         val tempDir = File(context.cacheDir, "apk_temp")
         tempDir.mkdirs()
 
-
         unzip(context.assets.open(assetFile), tempDir)
-
 
         val projectFile = File(tempDir, "assets/project.zip")
         projectZipFile.copyTo(projectFile, overwrite = true)
-
 
         val unsignedApkFile = File(context.cacheDir, "unsigned_project_build.apk")
         ZipOutputStream(FileOutputStream(unsignedApkFile)).use { zos ->
             zipDirectory3(tempDir, zos)
         }
 
-
         tempDir.deleteRecursively()
-
 
         val signedApkFile = File(context.cacheDir, "signed_project_build.apk")
         val keystoreInputStream = CatroidApplication.getAppContext().assets.open("debug.jks")
@@ -2225,9 +2546,7 @@ class ProjectOptionsFragment : Fragment() {
         copyInputStreamToFile(CatroidApplication.getAppContext(), keystoreInputStream, outputFile)
         signApkWithApksig(context, unsignedApkFile, signedApkFile, "debug.p12", "keystore", "dbg", "keystore")
 
-
         unsignedApkFile.delete()
-
         return signedApkFile
     }
 
@@ -2249,25 +2568,20 @@ class ProjectOptionsFragment : Fragment() {
         keyPassword: String
     ) {
         try {
-
             val keystoreFile = File(context.filesDir, keystoreAssetName)
             if (!keystoreFile.exists()) {
                 copyKeystoreFromAssets(context, keystoreAssetName, keystoreFile)
             }
 
-
             val keyStore = KeyStore.getInstance("PKCS12").apply {
                 load(FileInputStream(keystoreFile), keystorePassword.toCharArray())
             }
 
-
             val privateKey = keyStore.getKey(keyAlias, keyPassword.toCharArray()) as PrivateKey
-
 
             val certificates = keyStore.getCertificateChain(keyAlias)
                 .map { it as X509Certificate }
                 .toList()
-
 
             val signerConfig = ApkSigner.SignerConfig.Builder(
                 keyAlias,
@@ -2285,7 +2599,6 @@ class ProjectOptionsFragment : Fragment() {
         }
     }
 
-
     fun unzip(inputStream: InputStream, outDir: File) {
         ZipInputStream(inputStream).use { zis ->
             var entry: ZipEntry?
@@ -2294,7 +2607,7 @@ class ProjectOptionsFragment : Fragment() {
                 if (entry!!.isDirectory) {
                     file.mkdirs()
                 } else {
-                    file.parentFile.mkdirs()
+                    file.parentFile?.mkdirs()
                     FileOutputStream(file).use { fos ->
                         zis.copyTo(fos)
                     }
@@ -2305,23 +2618,16 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     fun zipDirectory3(dir: File, zos: ZipOutputStream, basePath: String = "") {
-
-
-
         dir.listFiles()?.forEach { file ->
             val filePath = if (basePath.isEmpty()) file.name else "$basePath/${file.name}"
 
             if (file.isDirectory) {
-
-
                 val dirEntry = ZipEntry("$filePath/")
                 zos.putNextEntry(dirEntry)
                 zos.closeEntry()
 
-
                 zipDirectory3(file, zos, filePath)
             } else {
-
                 FileInputStream(file).use { fis ->
                     zos.putNextEntry(ZipEntry(filePath))
                     fis.copyTo(zos)
@@ -2330,7 +2636,6 @@ class ProjectOptionsFragment : Fragment() {
             }
         }
     }
-
 
     private fun exportProject() {
         saveProject()
@@ -2342,13 +2647,7 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     fun showToast(toast: String) {
-        if (StageActivity.messageHandler != null) {
-            val params = ArrayList<Any>(listOf(toast))
-            StageActivity.messageHandler.obtainMessage(StageActivity.SHOW_TOAST, params).sendToTarget()
-        } else {
-
-            Log.e("ShowToast", "messageHandler is null!")
-        }
+        DynamicIslandManager.showInfo(toast)
     }
 
     fun getRandomMessage(): String {
@@ -2369,56 +2668,42 @@ class ProjectOptionsFragment : Fragment() {
         val height = project?.xmlHeader?.getVirtualScreenHeight() ?: 1080
         project?.xmlHeader?.setVirtualScreenWidth(height)
         project?.xmlHeader?.setVirtualScreenHeight(width)
-        showToast(getRandomMessage())
+        MotionKit.hapticTick(binding.projectOptionsChangeOrientation)
+        DynamicIslandManager.showSuccess(getRandomMessage(), "${height} × ${width}")
     }
 
     private fun changeIcon() {
         saveProject()
         project?.let { proj ->
-            val directory: File = proj.directory
-
-
-            val oldIconFile = File(directory, "automatic_screenshot.png")
-            val newIconFile = File(directory, "manual_screenshot.png")
-
-
+            val oldIconFile = File(proj.directory, "automatic_screenshot.png")
             if (oldIconFile.exists()) {
                 oldIconFile.delete()
             }
-
 
             val intent = Intent(Intent.ACTION_GET_CONTENT)
             intent.type = "image/*"
             startActivityForResult(intent, REQUEST_SELECT_IMAGE)
         } ?: run {
-            showToast(getRandomError())
+            DynamicIslandManager.showError(getRandomError())
         }
     }
-
 
     private fun clearVars() {
         saveProject()
         project?.let {
             val directory: File = it.directory
-
             val deviceVariablesFile = File(directory, "DeviceVariables.json")
             val deviceListsFile = File(directory, "DeviceLists.json")
 
+            deviceVariablesFile.delete()
+            deviceListsFile.delete()
 
-            val variablesDeleted = deviceVariablesFile.delete()
-            val listsDeleted = deviceListsFile.delete()
-
-
-            if (variablesDeleted || listsDeleted) {
-                showToast(getRandomMessage())
-            } else {
-                showToast(getRandomMessage())
-            }
+            MotionKit.hapticTick(binding.projectOptionsClearVars)
+            DynamicIslandManager.showSuccess(getRandomMessage())
         } ?: run {
-            showToast(getRandomError())
+            DynamicIslandManager.showError(getRandomError())
         }
     }
-
 
     private fun buildApk() {
         saveProject()
@@ -2426,7 +2711,6 @@ class ProjectOptionsFragment : Fragment() {
             buildUsingSystemFilePicker()
         } else {
             buildToExternalMemory()
-            //Log.e("BUILD", "Version SDK is not supported")
         }
     }
 
@@ -2445,44 +2729,32 @@ class ProjectOptionsFragment : Fragment() {
     fun zipDirectory(sourceDir: File, zipFile: File): File {
         ZipOutputStream(FileOutputStream(zipFile)).use { zipOut ->
             sourceDir.walk().forEach { file ->
-
-                if(file.name != "undo_code.xml") {
+                if (file.name != "undo_code.xml") {
                     val zipEntry = ZipEntry(file.relativeTo(sourceDir).path)
                     zipOut.putNextEntry(zipEntry)
-
-
                     if (file.isFile) {
                         FileInputStream(file).use { fis ->
                             fis.copyTo(zipOut)
                         }
                     }
-
                     zipOut.closeEntry()
                 }
             }
         }
-
         return zipFile
     }
 
     @RequiresApi(api = Build.VERSION_CODES.O)
     private fun buildUsingSystemFilePicker() {
         try {
-            Log.d("BUILD", project?.directory?.name.toString())
-            Log.d("BUILD", project?.directory.toString())
             val projectDirectory = project?.directory ?: return
-
             val tempDir = File(CatroidApplication.getAppContext().cacheDir, "for_build")
             tempDir.mkdirs()
             zipTempDir = tempDir
 
-
             val zipFile = File(tempDir, "project.zip")
-
-
             projectInZip = zipDirectory(projectDirectory, zipFile)
 
-            Log.d("BUILD", "Zip файл успешно создан: ${zipFile.absolutePath}")
             val fileName = project?.name + Constants.APK_EXTENSION
             buildFilename = fileName
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
@@ -2504,33 +2776,21 @@ class ProjectOptionsFragment : Fragment() {
             R.string.runtime_permission_general
         ) {
             override fun task() {
-                Log.d("BUILD", project?.directory?.name.toString())
-                Log.d("BUILD", project?.directory.toString())
                 val projectDirectory = project?.directory ?: return
-
                 val tempDir = File(CatroidApplication.getAppContext().cacheDir, "for_build")
                 tempDir.mkdirs()
                 zipTempDir = tempDir
 
-
                 val zipFile = File(tempDir, "project.zip")
-
-
                 projectInZip = zipDirectory(projectDirectory, zipFile)
 
-                Log.d("BUILD", "Zip файл успешно создан: ${zipFile.absolutePath}")
                 val fileName = project?.name + Constants.APK_EXTENSION
                 buildFilename = fileName
                 val projectZip = File(Constants.DOWNLOAD_DIRECTORY, fileName)
                 Constants.DOWNLOAD_DIRECTORY.mkdirs()
-                if (!Constants.DOWNLOAD_DIRECTORY.isDirectory) {
-                    return
-                }
-                if (projectZip.exists()) {
-                    projectZip.delete()
-                }
-                val projectDestination = Uri.fromFile(projectZip)
-                startAsyncProjectBuild(projectDestination)
+                if (!Constants.DOWNLOAD_DIRECTORY.isDirectory) return
+                if (projectZip.exists()) projectZip.delete()
+                startAsyncProjectBuild(Uri.fromFile(projectZip))
             }
         }.execute(requireActivity())
     }
@@ -2545,14 +2805,9 @@ class ProjectOptionsFragment : Fragment() {
                 val fileName = project?.name + Constants.CATROBAT_EXTENSION
                 val projectZip = File(Constants.DOWNLOAD_DIRECTORY, fileName)
                 Constants.DOWNLOAD_DIRECTORY.mkdirs()
-                if (!Constants.DOWNLOAD_DIRECTORY.isDirectory) {
-                    return
-                }
-                if (projectZip.exists()) {
-                    projectZip.delete()
-                }
-                val projectDestination = Uri.fromFile(projectZip)
-                startAsyncProjectExport(projectDestination)
+                if (!Constants.DOWNLOAD_DIRECTORY.isDirectory) return
+                if (projectZip.exists()) projectZip.delete()
+                startAsyncProjectExport(Uri.fromFile(projectZip))
             }
         }.execute(requireActivity())
     }
@@ -2569,24 +2824,23 @@ class ProjectOptionsFragment : Fragment() {
             startAsyncProjectBuild(projectDestination)
         }
         if (requestCode == REQUEST_SELECT_IMAGE && resultCode == Activity.RESULT_OK) {
-            data?.data?.let { uri ->
+            data.data?.let { uri ->
                 try {
                     val contentResolver: ContentResolver = CatroidApplication.getAppContext().contentResolver
-
                     val inputStream = contentResolver.openInputStream(uri)
                     val outputStream = FileOutputStream(File(project?.directory, "manual_screenshot.png"))
-
-
-                    inputStream?.copyTo(outputStream)
-
-                    inputStream?.close()
-                    outputStream.close()
-
-                    showToast(getRandomMessage())
+                    inputStream?.use { input ->
+                        outputStream.use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    DynamicIslandManager.showSuccess(getRandomMessage())
                 } catch (e: Exception) {
-                    showToast(CatroidApplication.getAppContext().getString(R.string.po_image_save_error, e.message))
+                    DynamicIslandManager.showError(
+                        CatroidApplication.getAppContext().getString(R.string.po_image_save_error, e.message)
+                    )
                 }
-            } ?: showToast(getRandomError())
+            } ?: DynamicIslandManager.showError(getRandomError())
         }
         if (requestCode == REQUEST_CODE_SELECT_KEYSTORE && resultCode == Activity.RESULT_OK) {
             data.data?.let { uri ->
@@ -2602,10 +2856,10 @@ class ProjectOptionsFragment : Fragment() {
 
                     selectedCustomKeystoreFile = tempKeystore
                     tvSelectedKeystorePathTag?.text = getString(R.string.keystore_loaded)
-                    ToastUtil.showSuccess(requireContext(), getString(R.string.keystore_loaded))
+                    DynamicIslandManager.showSuccess(getString(R.string.keystore_loaded))
                 } catch (e: Exception) {
                     tvSelectedKeystorePathTag?.text = getString(R.string.error_loading_key)
-                    ToastUtil.showError(requireContext(), getString(R.string.error_load_keystore, e.message))
+                    DynamicIslandManager.showError(getString(R.string.error_load_keystore, e.message))
                 }
             }
         }
@@ -2650,12 +2904,12 @@ class ProjectOptionsFragment : Fragment() {
                         rgKeystore?.check(R.id.rbCustomKeystore)
                     }
 
-                    ToastUtil.showSuccess(requireContext(), getString(R.string.success_key_generated))
+                    DynamicIslandManager.showSuccess(getString(R.string.success_key_generated))
                 } else {
-                    ToastUtil.showError(requireContext(), getString(R.string.error_key_failed))
+                    DynamicIslandManager.showError(getString(R.string.error_key_failed))
                 }
             } catch (e: Exception) {
-                ToastUtil.showError(requireContext(), getString(R.string.common_error_with_message, e.message))
+                DynamicIslandManager.showError(getString(R.string.common_error_with_message, e.message))
             } finally {
                 tempGenAlias = null
                 tempGenPass = null
@@ -2665,21 +2919,14 @@ class ProjectOptionsFragment : Fragment() {
     }
 
     fun copyFileToUri(context: Context, sourceFile: File, directoryUri: Uri, fileName: String) {
-
         val resolver: ContentResolver = context.contentResolver
-
-
         val fileUri = Uri.withAppendedPath(directoryUri, fileName)
 
-
         resolver.openOutputStream(fileUri)?.use { outputStream: OutputStream ->
-
             FileInputStream(sourceFile).use { inputStream ->
-
                 inputStream.copyTo(outputStream)
             }
         } ?: run {
-
             println("Ошибка: Не удалось создать файл в указанной директории.")
         }
     }
@@ -2694,9 +2941,12 @@ class ProjectOptionsFragment : Fragment() {
         }
     }
 
-
     private fun startAsyncProjectExport(projectDestination: Uri) {
         project?.let {
+            DynamicIslandManager.showInfo(
+                getString(R.string.export_project),
+                "${it.name}${Constants.CATROBAT_EXTENSION}"
+            )
             val notificationData = StatusBarNotificationManager(requireContext())
                 .createSaveProjectToExternalMemoryNotification(
                     requireContext(),
@@ -2718,17 +2968,20 @@ class ProjectOptionsFragment : Fragment() {
                             projectDestination,
                             it.name
                         )
-                    //ProjectExportTask(it.directory, projectDestination, notificationData, requireContext())
-                    //    .execute()
                     if (zip.exists()) {
                         Log.d("BUILD", "Project directory: ${zip.absolutePath}")
-                        val builded_apk = createApkFromTemplate(CatroidApplication.getAppContext(), zip)
-                        requireContext().grantUriPermission(requireActivity().packageName, projectDestination, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                        copyFileToUri2(CatroidApplication.getAppContext(), builded_apk, projectDestination, fileName)
-                        builded_apk.delete()
+                        val buildedApk = createApkFromTemplate(CatroidApplication.getAppContext(), zip)
+                        requireContext().grantUriPermission(
+                            requireActivity().packageName,
+                            projectDestination,
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        )
+                        copyFileToUri2(CatroidApplication.getAppContext(), buildedApk, projectDestination, fileName)
+                        buildedApk.delete()
                         zipTempDir?.deleteRecursively()
                         StatusBarNotificationManager(context).showOrUpdateNotification(
-                            context, notificationData, 100, null)
+                            context, notificationData, 100, null
+                        )
                     } else {
                         Log.e("BUILD", "Файл project.zip не существует по состоянию на момент копирования!")
                     }
@@ -2750,9 +3003,12 @@ class ProjectOptionsFragment : Fragment() {
             args.putSerializable(ProjectDetailsFragment.SELECTED_PROJECT_KEY, projectData)
         }
         fragment.arguments = args
-        requireActivity().supportFragmentManager.beginTransaction()
-            .replace(R.id.fragment_container, fragment, ProjectDetailsFragment.TAG)
-            .addToBackStack(ProjectDetailsFragment.TAG).commit()
+        NcTransitions.pushFragment(
+            requireActivity().supportFragmentManager,
+            R.id.fragment_container,
+            fragment,
+            ProjectDetailsFragment.TAG
+        )
     }
 
     private fun deleteProject(selectedProject: ProjectData) {
@@ -2761,8 +3017,7 @@ class ProjectOptionsFragment : Fragment() {
         } catch (exception: IOException) {
             Log.e(TAG, Log.getStackTraceString(exception))
         }
-        ToastUtil.showSuccess(
-            requireContext(),
+        DynamicIslandManager.showSuccess(
             resources.getQuantityString(R.plurals.deleted_projects, 1, 1)
         )
         project = null
@@ -2777,6 +3032,18 @@ class ProjectOptionsFragment : Fragment() {
         private const val REQUEST_EXPORT_PROJECT = 10
         private const val REQUEST_BUILD_PROJECT = 11
         private const val REQUEST_SELECT_IMAGE = 12
+        private const val REQUEST_CODE_SELECT_KEYSTORE = 1002
         private const val REQUEST_CODE_GENERATE_KEYSTORE = 1003
+
+        private const val TASK_APK_BUILD = "apk_build"
+        private const val TASK_FETCH_TEMPLATES = "fetch_templates"
+        private const val TASK_COMMUNITY_PUBLISH = "community_publish"
+        private const val TASK_REBUILD_CACHE = "rebuild_cache"
+        private const val TASK_BAKE_PROJECT = "bake_project"
+        private const val TASK_MATRYOSHKA = "export_matryoshka"
+        private const val TASK_GIT = "git_operation"
+
+        private const val ACCENT_SYSTEM = 0xFF7CC4FF.toInt()
+        private const val ACCENT_COMPILE = 0xFF7AD9A2.toInt()
     }
 }

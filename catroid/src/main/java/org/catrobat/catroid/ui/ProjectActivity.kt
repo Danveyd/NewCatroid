@@ -22,6 +22,8 @@
  */
 package org.catrobat.catroid.ui
 
+import org.catrobat.catroid.ui.design.applySpringTouch
+import org.catrobat.catroid.ui.design.NcTransitions
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -205,15 +207,10 @@ class ProjectActivity : BaseCastActivity() {
         showWarningForSuspiciousBricksOnce(this)
         showLegoSensorConfigInfo()
         binding.bottomBar.apply {
-            buttonAdd.setOnClickListener {
-                handleAddButton()
-            }
-            buttonPlay.setOnClickListener {
-                handlePlayButton()
-            }
-            //buttonAiAssist.setOnClickListener {
-            //    handleAiButton()
-            //}
+            buttonAdd.applySpringTouch()
+            buttonPlay.applySpringTouch()
+            buttonAdd.setOnClickListener { handleAddButton() }
+            buttonPlay.setOnClickListener { handlePlayButton() }
         }
         projectManager.currentProject.checkIfSpriteNameEqualBackground(this)
         MyActivityManager.project_activity = this
@@ -304,30 +301,22 @@ class ProjectActivity : BaseCastActivity() {
             R.id.project_options ->
                 if (isWorkspaceMode) {
                     workspace?.openWindow(ProjectOptionsFragment.TAG, getString(R.string.tab_project_options)) { ProjectOptionsFragment() }
-                } else {
-                    supportFragmentManager.beginTransaction()
-                        .replace(R.id.fragment_container, ProjectOptionsFragment(), ProjectOptionsFragment.TAG)
-                        .addToBackStack(ProjectOptionsFragment.TAG).commit()
+                else {
+                    NcTransitions.pushFragment(supportFragmentManager, R.id.fragment_container, ProjectOptionsFragment(), ProjectOptionsFragment.TAG)
                 }
             R.id.project_files ->
-                if (isWorkspaceMode) {
-                    workspace?.openWindow(ProjectFilesFragment.TAG, getString(R.string.tab_project_files)) { ProjectFilesFragment() }
-                } else {
-                    supportFragmentManager.beginTransaction()
-                        .replace(R.id.fragment_container, ProjectFilesFragment(), ProjectFilesFragment.TAG)
-                        .addToBackStack(ProjectFilesFragment.TAG).commit()
+                if (isWorkspaceMode) { ... }
+                else {
+                    NcTransitions.pushFragment(supportFragmentManager, R.id.fragment_container, ProjectFilesFragment(), ProjectFilesFragment.TAG)
                 }
             R.id.project_libs ->
-                if (isWorkspaceMode) {
-                    workspace?.openWindow(ProjectLibsFragment.TAG, getString(R.string.tab_libraries)) { ProjectLibsFragment() }
-                } else {
-                    supportFragmentManager.beginTransaction()
-                        .replace(R.id.fragment_container, ProjectLibsFragment(), ProjectLibsFragment.TAG)
-                        .addToBackStack(ProjectLibsFragment.TAG).commit()
+                if (isWorkspaceMode) { ... }
+                else {
+                    NcTransitions.pushFragment(supportFragmentManager, R.id.fragment_container, ProjectLibsFragment(), ProjectLibsFragment.TAG)
                 }
             R.id.editor3d -> {
-                val intent = Intent(this, EditorActivity::class.java)
-                startActivity(intent)
+                startActivity(Intent(this, EditorActivity::class.java))
+                NcTransitions.applyModalEnterTransition(this)
             }
             else -> return super.onOptionsItemSelected(item)
         }
@@ -369,9 +358,12 @@ class ProjectActivity : BaseCastActivity() {
         }
         val multiSceneProject = projectManager.currentProject.sceneList.size > 1
         if (currentFragment is SpriteListFragment && multiSceneProject) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.fragment_container, SceneListFragment(), SceneListFragment.TAG)
-                .commit()
+            NcTransitions.popFragmentReplace(
+                supportFragmentManager,
+                R.id.fragment_container,
+                SceneListFragment(),
+                SceneListFragment.TAG
+            )
         } else {
             super.onBackPressed()
         }
@@ -1048,7 +1040,7 @@ class ProjectActivity : BaseCastActivity() {
     }
 
     private fun handlePlayButton() {
-        StageActivity.handlePlayButton(projectManager, this)
+        StageActivity.handlePlayButton(projectManager, this, binding.bottomBar.buttonPlay)
     }
 
     private fun handleAiButton() {

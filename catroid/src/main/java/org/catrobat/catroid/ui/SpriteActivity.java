@@ -22,6 +22,7 @@
  */
 package org.catrobat.catroid.ui;
 
+import org.catrobat.catroid.ui.design.NcTransitions;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -1151,7 +1152,7 @@ public class SpriteActivity extends BaseActivity {
             getSupportFragmentManager().popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
         }
 
-        StageActivity.handlePlayButton(projectManager, this);
+        org.catrobat.catroid.stage.StageActivity.handlePlayButton(projectManager, this, view);
     }
 
 	@Nullable

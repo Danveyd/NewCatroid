@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shareInterpolator="false">
+    <translate
+        android:duration="290"
+        android:fromXDelta="-10%"
+        android:interpolator="@interpolator/nc_emphasized_decelerate"
+        android:toXDelta="0%" />
+    <scale
+        android:duration="290"
+        android:fromXScale="0.97"
+        android:fromYScale="0.97"
+        android:interpolator="@interpolator/nc_emphasized_decelerate"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="1.0"
+        android:toYScale="1.0" />
+    <alpha
+        android:duration="260"
+        android:fromAlpha="0.65"
+        android:interpolator="@interpolator/nc_emphasized_decelerate"
+        android:toAlpha="1.0" />
+</set>
