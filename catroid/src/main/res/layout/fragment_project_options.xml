@@ -105,11 +105,12 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/TextAppearance.NewCatroid.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/nc_space_xs"
-                        android:text="@string/project_options_tags" />
+                        android:text="@string/project_options_tags"
+                        android:textColor="@color/nc_text_secondary"
+                        android:textSize="12sp" />
 
                     <com.google.android.material.chip.ChipGroup
                         android:id="@+id/chip_group_tags"
