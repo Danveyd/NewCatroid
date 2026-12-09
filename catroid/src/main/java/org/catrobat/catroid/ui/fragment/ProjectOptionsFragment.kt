@@ -1,5 +1,6 @@
 package org.catrobat.catroid.ui.fragment
 
+import org.catrobat.catroid.ui.design.NcTransitions
 import android.Manifest.permission
 import android.app.Activity
 import android.content.ContentResolver
