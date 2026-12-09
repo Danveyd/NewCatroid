@@ -72,7 +72,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
-                <!-- ШАГ 1 -->
                 <LinearLayout
                     android:id="@+id/step1Container"
                     android:layout_width="match_parent"
@@ -185,7 +184,6 @@
                         android:layout_marginBottom="@dimen/nc_space_xs" />
                 </LinearLayout>
 
-                <!-- ШАГ 2 -->
                 <LinearLayout
                     android:id="@+id/step2Container"
                     android:layout_width="match_parent"
@@ -267,7 +265,6 @@
                         android:text="@string/arch_armv7" />
                 </LinearLayout>
 
-                <!-- ШАГ 3 -->
                 <LinearLayout
                     android:id="@+id/step3Container"
                     android:layout_width="match_parent"
@@ -391,7 +388,6 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- ШАГ 4 -->
                 <LinearLayout
                     android:id="@+id/step4Container"
                     android:layout_width="match_parent"

@@ -123,7 +123,6 @@ object DynamicIslandManager {
         }
     }
 
-    // ==================== MULTI-TASK API ====================
 
     @JvmStatic
     fun startTask(task: IslandTask) {
@@ -255,8 +254,6 @@ object DynamicIslandManager {
         }
     }
 
-    // ==================== LEGACY / SIMPLE API ====================
-
     @JvmStatic
     @JvmOverloads
     fun showProgress(
@@ -315,8 +312,6 @@ object DynamicIslandManager {
             clearToast()
         }
     }
-
-    // ==================== INTERNAL ====================
 
     private fun showToastInternal(toast: IslandToast, durationMs: Long) {
         cancelToastTimer()
@@ -377,8 +372,6 @@ object DynamicIslandManager {
             mainHandler.post(block)
         }
     }
-
-    // ==================== DEBUG DEMO ====================
 
     @JvmStatic
     fun runDebugMultiTaskDemo() {
@@ -442,7 +435,7 @@ object DynamicIslandManager {
                         return
                     }
                 }
-                mainHandler.postDelayed({ tick1() }, 500L) // ~50 секунд
+                mainHandler.postDelayed({ tick1() }, 500L)
             }
             mainHandler.postDelayed({ tick1() }, 500L)
 
@@ -482,7 +475,7 @@ object DynamicIslandManager {
                                 footerMeta = stepLabels[step2]
                             )
                         }
-                        mainHandler.postDelayed({ tick2() }, 9000L) // 45 секунд
+                        mainHandler.postDelayed({ tick2() }, 9000)
                     } else {
                         completeTask("demo_2", "3D-модель импортирована")
                     }

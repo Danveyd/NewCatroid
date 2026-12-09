@@ -33,7 +33,6 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintWidth_max="@dimen/nc_content_max_width">
 
-                <!-- Поля проекта -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/project_options_name_layout"
                     style="@style/Widget.NewCatroid.Input"
@@ -120,7 +119,6 @@
                         android:layout_height="wrap_content" />
                 </LinearLayout>
 
-                <!-- Тумблеры -->
                 <LinearLayout
                     android:id="@+id/group_switches"
                     android:layout_width="match_parent"
@@ -158,7 +156,6 @@
                         android:text="@string/project_options_disable_scientific_notation" />
                 </LinearLayout>
 
-                <!-- Область физики (скругление 12dp только сверху) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -207,7 +204,6 @@
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
-                <!-- Группа 1: Публикация, экспорт и билд в APK -->
                 <LinearLayout
                     android:id="@+id/group_publish_build"
                     android:layout_width="match_parent"
@@ -243,8 +239,9 @@
                         android:paddingHorizontal="@dimen/nc_space_l"
                         android:paddingVertical="17dp"
                         android:text="@string/save_to_external_storage_button"
-                        android:textColor="@color/nc_text_primary"
-                        android:textSize="15sp" />
+                        aandroid:textColor="@color/nc_accent"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/project_options_bake"
@@ -278,7 +275,6 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Группа 2: Инструменты проекта (мгновенные действия — без стрелок) -->
                 <LinearLayout
                     android:id="@+id/group_project_tools"
                     android:layout_width="match_parent"
@@ -342,7 +338,6 @@
                         android:textSize="15sp" />
                 </LinearLayout>
 
-                <!-- Группа 3: Расширения и Подробнее -->
                 <LinearLayout
                     android:id="@+id/group_extra"
                     android:layout_width="match_parent"
@@ -382,7 +377,6 @@
                         android:textSize="15sp" />
                 </LinearLayout>
 
-                <!-- Группа 4: GitHub -->
                 <TextView
                     style="@style/TextAppearance.NewCatroid.SectionHeader"
                     android:layout_width="match_parent"
@@ -446,7 +440,6 @@
                         android:visibility="gone" />
                 </LinearLayout>
 
-                <!-- Кнопка удаления -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/project_options_delete"
                     style="@style/Widget.NewCatroid.Button.Danger"
@@ -459,7 +452,6 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
 
-    <!-- Скрытая заглушка для ViewBinding -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/publishProgressPill"
         android:layout_width="0dp"

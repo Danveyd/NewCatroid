@@ -122,11 +122,13 @@
         <item name="android:textColorHint">@color/nc_text_secondary</item>
         <item name="errorTextColor">@color/nc_danger</item>
         <item name="android:defaultFocusHighlightEnabled">false</item>
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
     </style>
 
     <style name="Widget.NewCatroid.Input.Physics" parent="Widget.NewCatroid.Input">
-        <item name="boxCornerRadiusTopStart">12dp</item>
-        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
     </style>
 
     <style name="Widget.NewCatroid.Input.Dialog" parent="Widget.NewCatroid.Input">

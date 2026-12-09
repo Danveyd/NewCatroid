@@ -32,11 +32,9 @@ class NcSwitch @JvmOverloads constructor(
             invalidate()
         }
 
-    // M3 Motion cubic-bezier(0.2, 0, 0, 1)
     private val m3Interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
     private val argbEvaluator = ArgbEvaluator()
 
-    // Exact colors aligned to NewCatroid Tinted Blue-Dark
     private val trackColorOn = ContextCompat.getColor(context, R.color.nc_accent)
     private val trackColorOff = ContextCompat.getColor(context, R.color.nc_surface_elevated)
     private val borderColorOff = ContextCompat.getColor(context, R.color.nc_outline_field)
@@ -84,7 +82,6 @@ class NcSwitch @JvmOverloads constructor(
     }
 
     override fun getCompoundPaddingRight(): Int {
-        // 52dp track + 14dp gap between text and switch
         return super.getCompoundPaddingRight() + dpInt(66f)
     }
 
@@ -155,7 +152,6 @@ class NcSwitch @JvmOverloads constructor(
         val trackTop = cy - trackH / 2f
         val trackRadius = trackH / 2f
 
-        // 1. Track fill + 2dp border
         trackRect.set(
             trackLeft + halfStroke,
             trackTop + halfStroke,
@@ -170,17 +166,14 @@ class NcSwitch @JvmOverloads constructor(
         canvas.drawRoundRect(trackRect, trackRadius, trackRadius, trackFillPaint)
         canvas.drawRoundRect(trackRect, trackRadius, trackRadius, trackStrokePaint)
 
-        // 2. Thumb center (travels 20dp: 16dp -> 36dp inside 52dp track)
         val thumbCx = trackLeft + dp(16f) + dp(20f) * checkFraction
 
-        // 3. 40dp circular state layer on press
         if (pressFraction > 0.01f) {
             val layerCol = argbEvaluator.evaluate(checkFraction, stateLayerOff, stateLayerOn) as Int
             stateLayerPaint.color = applyAlpha(layerCol, pressFraction * alphaMult)
             canvas.drawCircle(thumbCx, cy, dp(20f), stateLayerPaint)
         }
 
-        // 4. Thumb diameter: 24dp (or 16dp off without icon), expands to 28dp (or 24dp) on press
         val restOffDiam = if (showIcon) dp(24f) else dp(16f)
         val restDiam = restOffDiam + (dp(24f) - restOffDiam) * checkFraction
         val pressedOffDiam = if (showIcon) dp(28f) else dp(24f)
@@ -191,9 +184,7 @@ class NcSwitch @JvmOverloads constructor(
         thumbPaint.color = applyAlpha(thumbCol, alphaMult)
         canvas.drawCircle(thumbCx, cy, currentDiam / 2f, thumbPaint)
 
-        // 5. Animated icons inside thumb (checkmark vs cross)
         if (showIcon) {
-            // Checkmark (visible when checked)
             if (checkFraction > 0.05f) {
                 val s = 0.5f + 0.5f * checkFraction
                 iconPaint.color = applyAlpha(iconColorOn, checkFraction * alphaMult)
@@ -201,7 +192,6 @@ class NcSwitch @JvmOverloads constructor(
                 canvas.drawLine(thumbCx - r * 0.85f, cy + r * 0.05f, thumbCx - r * 0.15f, cy + r * 0.7f, iconPaint)
                 canvas.drawLine(thumbCx - r * 0.15f, cy + r * 0.7f, thumbCx + r * 0.9f, cy - r * 0.55f, iconPaint)
             }
-            // Cross (visible when unchecked)
             val inv = 1f - checkFraction
             if (inv > 0.05f) {
                 val s = 0.5f + 0.5f * inv

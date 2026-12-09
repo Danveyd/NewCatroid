@@ -79,11 +79,9 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private fun dpInt(v: Float): Int = (v * density).toInt()
     private fun isTablet(): Boolean = resources.configuration.smallestScreenWidthDp >= 600
 
-    // M3 Expressive Motion curves
     private val easingEnter = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
     private val easingExit = PathInterpolator(0.3f, 0.0f, 0.8f, 0.15f)
 
-    // Colors
     private val colorBgDefault = ContextCompat.getColor(context, R.color.nc_island_bg)
     private val colorBgRow = ContextCompat.getColor(context, R.color.nc_surface_elevated)
     private val colorBgCancel = ContextCompat.getColor(context, R.color.nc_danger_container)
@@ -98,7 +96,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private val colorTrack = Color.argb(42, 200, 224, 255)
     private val argbEvaluator = ArgbEvaluator()
 
-    // Paints
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = colorBgDefault
@@ -140,18 +137,15 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         textAlign = Paint.Align.CENTER
     }
 
-    // Icon cache & reusable rects
     private val drawableCache = HashMap<Long, Drawable?>()
     private val tempRectF = RectF()
     private val layerRectF = RectF()
 
-    // 3D Tilt
     private val camera3d = Camera()
     private val tiltMatrix = Matrix()
     private var tiltRotX = 0f
     private var tiltRotY = 0f
 
-    // Geometry & springs
     private val pillRect = RectF()
     private val clipPath = Path()
     private var curCx = 0f
@@ -163,12 +157,10 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private var startClockMs = SystemClock.uptimeMillis()
     private var wavePhase = 0f
 
-    // Smooth single-card progress/step interpolation
     private var singleProgressTaskId: String? = null
     private var singleDisplayedProgress = 0f
     private var singleDisplayedStep = 0f
 
-    // Orb & floating badge animations
     private var orbVisualAlpha = 0f
     private var orbVisualScale = 0.72f
     private var orbVisualAnimator: ValueAnimator? = null
@@ -194,7 +186,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         invalidate()
     }
 
-    // State
     private var snapshot = IslandSnapshot(emptyList(), null, -1)
     private var mode = IslandMode.HIDDEN
     private var dockCorner = DockCorner.BOTTOM_RIGHT
@@ -205,7 +196,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private var lastCompactKey: String = ""
     private var hasLaidOutOnce = false
 
-    // Timers
     private val handler = Handler(Looper.getMainLooper())
     private val autoCollapseRunnable = Runnable {
         if (mode == IslandMode.COMPACT_PILL && snapshot.activeToast == null && snapshot.tasks.isNotEmpty() && !isDragging) {
@@ -221,7 +211,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         }
     }
 
-    // Gesture state
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var velocityTracker: VelocityTracker? = null
     private var gestureInitialized = false
@@ -242,10 +231,8 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     var onDismissToastRequested: (() -> Unit)? = null
     var onUiStateChanged: ((IslandMode, DockCorner) -> Unit)? = null
 
-    // Inner views
     private val contentHost: FrameLayout
 
-    // 1. Compact pill
     private val compactRow: LinearLayout
     private val compactTitle: TextView
     private val compactBadge: TextView
@@ -253,7 +240,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private val compactActionBtn: TextView
     private val compactActionBg: GradientDrawable
 
-    // 2. Single expanded card
     private val singleExpandedBox: LinearLayout
     private val singleBackBtn: BackChevronView
     private val singleTitle: TextView
@@ -268,13 +254,11 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
     private val singleFooterMeta: TextView
     private val singleActionsRow: LinearLayout
 
-    // 3. Multi expanded list
     private val multiExpandedBox: LinearLayout
     private val multiHeaderTitle: TextView
     private val multiListContainer: LinearLayout
     private val multiRows = LinkedHashMap<String, MultiRowHolder>()
 
-    // 4. Confirm cancel card
     private val confirmCancelBox: LinearLayout
     private val confirmTitle: TextView
     private val confirmSubtitle: TextView
@@ -305,7 +289,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             clipToPadding = false
         }
 
-        // --- 1. COMPACT PILL ---
         compactRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -368,7 +351,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         compactRow.addView(compactBadge)
         compactRow.addView(compactActionBtn)
 
-        // --- 2. EXPANDED SINGLE CARD ---
         singleExpandedBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dpInt(18f), dpInt(16f), dpInt(18f), dpInt(16f))
@@ -483,7 +465,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         singleExpandedBox.addView(singleCustomBodySlot)
         singleExpandedBox.addView(singleFooterRow)
 
-        // --- 3. EXPANDED MULTI-TASK LIST ---
         multiExpandedBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dpInt(14f), dpInt(12f), dpInt(14f), dpInt(12f))
@@ -525,7 +506,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         multiExpandedBox.addView(multiHeader)
         multiExpandedBox.addView(multiScroll)
 
-        // --- 4. CONFIRM CANCEL CARD ---
         confirmCancelBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dpInt(18f), dpInt(16f), dpInt(18f), dpInt(16f))
@@ -672,16 +652,10 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         }
     }
 
-    /**
-     * Живая анимация перехода содержимого между режимами:
-     * - EXPANDED_MULTI <-> EXPANDED_SINGLE: M3 Shared-Axis X (слайд влево/вправо + fade)
-     * - COMPACT/ORB <-> EXPANDED/CONFIRM: мягкий кросс-фейд + лёгкий сдвиг и масштаб
-     */
     private fun animateContentTransition(fromMode: IslandMode, toMode: IslandMode) {
         val outView = viewForMode(fromMode)
         val inView = viewForMode(toMode)
 
-        // Синхронная анимация кружочка на Canvas
         if (toMode == IslandMode.DOCKED_ORB && fromMode != IslandMode.DOCKED_ORB) {
             animateOrbVisual(visible = true, immediate = false)
         } else if (fromMode == IslandMode.DOCKED_ORB && toMode != IslandMode.DOCKED_ORB) {
@@ -693,7 +667,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         val isDetailToMaster = fromMode == IslandMode.EXPANDED_SINGLE && toMode == IslandMode.EXPANDED_MULTI
         val slideDist = dp(38f)
 
-        // Прячем неактивные вьюхи, не участвующие в текущем переходе
         listOf(compactRow, singleExpandedBox, multiExpandedBox, confirmCancelBox).forEach { v ->
             if (v !== outView && v !== inView) {
                 v.animate().cancel()
@@ -777,7 +750,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 .setUpdateListener { invalidate() }
                 .start()
 
-            // Каскадное выплывание строк при открытии списка из пилюли/кружочка
             if (toMode == IslandMode.EXPANDED_MULTI && !isDetailToMaster) {
                 animateMultiRowsStagger()
             }
@@ -1116,7 +1088,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         val task = currentSingleTask() ?: return
         val accent = task.accentColor ?: colorAccent
 
-        // Сброс сглаженного прогресса при переключении на другую задачу
         if (singleProgressTaskId != task.id) {
             singleProgressTaskId = task.id
             when (val pm = task.resolvedProgressMode()) {
@@ -1684,7 +1655,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         val elapsedMs = SystemClock.uptimeMillis() - startClockMs
         var needsNextFrame = false
 
-        // 1. Кружочек (плавно проявляется/гаснет во время морфинга)
         if (orbVisualAlpha > 0.01f) {
             val useLayer = orbVisualAlpha < 0.99f
             val orbSave = if (useLayer) {
@@ -1699,7 +1669,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             canvas.restoreToCount(orbSave)
         }
 
-        // 2. Иконка компактной пилюли (синхронно едет и гаснет с compactRow)
         if (compactRow.visibility == View.VISIBLE && compactRow.alpha > 0.01f) {
             val a = compactRow.alpha
             val cSave = if (a < 0.99f) {
@@ -1711,7 +1680,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
             canvas.restoreToCount(cSave)
         }
 
-        // 3. Иконка + прогресс-бар детальной карточки (синхронно едут и гаснут со singleExpandedBox)
         if (singleExpandedBox.visibility == View.VISIBLE && singleExpandedBox.alpha > 0.01f) {
             val a = singleExpandedBox.alpha
             val sSave = if (a < 0.99f) {
@@ -1727,7 +1695,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
 
         canvas.restoreToCount(saveClip)
 
-        // Парящий кружок-счётчик с пружинным масштабом
         if (orbBadgeScale > 0.02f && snapshot.tasks.size > 1) {
             val r = dp(9.5f) * orbBadgeScale
             val bx = pillRect.right - dp(3f)
@@ -1825,7 +1792,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
         }
     }
 
-    /** Возвращает true, если прогресс ещё доигрывает сглаживание и нужен следующий кадр. */
     private fun drawSingleExpandedVisuals(canvas: Canvas, elapsedMs: Long): Boolean {
         val task = currentSingleTask() ?: return false
         val accent = task.accentColor ?: colorAccent
@@ -1912,7 +1878,7 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                 for (i in 0 until total) {
                     val x0 = barLeft + i * (segW + gap)
                     tempRectF.set(x0, barCy - r, x0 + segW, barCy + r)
-                    // Фон сегмента
+                    tempRectF.set(x0, barCy - r, x0 + segW, barCy + r)
                     stepFillPaint.color = if (i == pm.current && i < total) {
                         val pulse = (0.35f + 0.3f * sin(wavePhase * 1.4f)).coerceIn(0.18f, 0.75f)
                         Color.argb((255 * pulse).toInt(), Color.red(accent), Color.green(accent), Color.blue(accent))
@@ -1921,7 +1887,6 @@ class DynamicIslandView(context: Context) : FrameLayout(context) {
                     }
                     canvas.drawRoundRect(tempRectF, r, r, stepFillPaint)
 
-                    // Плавная заливка пройденного/заполняющегося сегмента
                     if (i < fullCount) {
                         stepFillPaint.color = accent
                         canvas.drawRoundRect(tempRectF, r, r, stepFillPaint)

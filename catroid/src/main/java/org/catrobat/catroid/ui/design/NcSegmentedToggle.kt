@@ -198,7 +198,6 @@ class NcSegmentedToggle @JvmOverloads constructor(
             val right = left + segW
             val frac = selectFractions[i]
 
-            // 1. Заливка выбранного сегмента
             if (frac > 0.005f) {
                 fillPaint.color = colorSelectedBg
                 fillPaint.alpha = (255 * frac).toInt().coerceIn(0, 255)
@@ -206,7 +205,6 @@ class NcSegmentedToggle @JvmOverloads constructor(
                 canvas.drawRect(segRect, fillPaint)
             }
 
-            // 2. Ripple внутри сегмента
             if (i == pressedIndex && rippleAlpha > 0.01f) {
                 val saveSeg = canvas.save()
                 canvas.clipRect(left, 0f, right, h)
@@ -215,7 +213,6 @@ class NcSegmentedToggle @JvmOverloads constructor(
                 canvas.restoreToCount(saveSeg)
             }
 
-            // 3. Галочка + текст (единый ровный baseline, ноль вертикальных прыжков)
             val label = labels[i]
             val textW = textPaint.measureText(label)
             val animSlot = checkTotalSlot * frac
@@ -233,7 +230,6 @@ class NcSegmentedToggle @JvmOverloads constructor(
             textPaint.color = blendColors(colorNormalFg, colorSelectedFg, frac)
             canvas.drawText(label, startX + animSlot, textBaseline, textPaint)
 
-            // 4. Вертикальный разделитель между сегментами
             if (i > 0) {
                 canvas.drawLine(left, 0f, left, h, borderPaint)
             }
@@ -241,7 +237,6 @@ class NcSegmentedToggle @JvmOverloads constructor(
 
         canvas.restoreToCount(saveClip)
 
-        // Внешняя тонкая рамка пилюли
         canvas.drawRoundRect(outerRect, r, r, borderPaint)
     }
 
