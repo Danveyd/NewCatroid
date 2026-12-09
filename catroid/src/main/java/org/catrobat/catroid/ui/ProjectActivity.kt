@@ -209,8 +209,12 @@ class ProjectActivity : BaseCastActivity() {
         binding.bottomBar.apply {
             buttonAdd.applySpringTouch()
             buttonPlay.applySpringTouch()
-            buttonAdd.setOnClickListener { handleAddButton() }
-            buttonPlay.setOnClickListener { handlePlayButton() }
+            buttonAdd.setOnClickListener {
+                handleAddButton()
+            }
+            buttonPlay.setOnClickListener {
+                handlePlayButton()
+            }
         }
         projectManager.currentProject.checkIfSpriteNameEqualBackground(this)
         MyActivityManager.project_activity = this
@@ -301,21 +305,39 @@ class ProjectActivity : BaseCastActivity() {
             R.id.project_options ->
                 if (isWorkspaceMode) {
                     workspace?.openWindow(ProjectOptionsFragment.TAG, getString(R.string.tab_project_options)) { ProjectOptionsFragment() }
-                else {
-                    NcTransitions.pushFragment(supportFragmentManager, R.id.fragment_container, ProjectOptionsFragment(), ProjectOptionsFragment.TAG)
+                } else {
+                    NcTransitions.pushFragment(
+                        supportFragmentManager,
+                        R.id.fragment_container,
+                        ProjectOptionsFragment(),
+                        ProjectOptionsFragment.TAG
+                    )
                 }
             R.id.project_files ->
-                if (isWorkspaceMode) { ... }
-                else {
-                    NcTransitions.pushFragment(supportFragmentManager, R.id.fragment_container, ProjectFilesFragment(), ProjectFilesFragment.TAG)
+                if (isWorkspaceMode) {
+                    workspace?.openWindow(ProjectFilesFragment.TAG, getString(R.string.tab_project_files)) { ProjectFilesFragment() }
+                } else {
+                    NcTransitions.pushFragment(
+                        supportFragmentManager,
+                        R.id.fragment_container,
+                        ProjectFilesFragment(),
+                        ProjectFilesFragment.TAG
+                    )
                 }
             R.id.project_libs ->
-                if (isWorkspaceMode) { ... }
-                else {
-                    NcTransitions.pushFragment(supportFragmentManager, R.id.fragment_container, ProjectLibsFragment(), ProjectLibsFragment.TAG)
+                if (isWorkspaceMode) {
+                    workspace?.openWindow(ProjectLibsFragment.TAG, getString(R.string.tab_libraries)) { ProjectLibsFragment() }
+                } else {
+                    NcTransitions.pushFragment(
+                        supportFragmentManager,
+                        R.id.fragment_container,
+                        ProjectLibsFragment(),
+                        ProjectLibsFragment.TAG
+                    )
                 }
             R.id.editor3d -> {
-                startActivity(Intent(this, EditorActivity::class.java))
+                val intent = Intent(this, EditorActivity::class.java)
+                startActivity(intent)
                 NcTransitions.applyModalEnterTransition(this)
             }
             else -> return super.onOptionsItemSelected(item)
