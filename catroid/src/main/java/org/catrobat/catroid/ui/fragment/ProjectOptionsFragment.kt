@@ -2528,17 +2528,6 @@ class ProjectOptionsFragment : Fragment() {
         }
     }
 
-    fun saveCreditsAndNotes() {
-        val notesAndCredits = binding.projectOptionsNotesAndCreditsLayout.editText
-            ?.text.toString().trim()
-        if (project?.notesAndCredits == null || project?.notesAndCredits != notesAndCredits) {
-            project?.notesAndCredits = notesAndCredits
-            if (!XstreamSerializer.getInstance().saveProject(project)) {
-                DynamicIslandManager.showError(getString(R.string.error_set_notes_and_credits))
-            }
-        }
-    }
-
     fun projectUpload() {
         val currentProject = projectManager.currentProject
         ProjectSaver(currentProject, requireContext())
