@@ -36,6 +36,49 @@ object MotionKit {
     private val emphasizedDecelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
     private val emphasizedAccelerate = PathInterpolator(0.3f, 0.0f, 0.8f, 0.15f)
     private val basePaddings = WeakHashMap<View, Pair<Int, Int>>()
+    private val styledCards = WeakHashMap<View, Boolean>()
+
+    @JvmStatic
+    @JvmOverloads
+    fun styleListCard(
+        view: View,
+        selected: Boolean = false,
+        cornerRadiusDp: Float = 18f
+    ) {
+        val density = view.resources.displayMetrics.density
+        val radiusPx = cornerRadiusDp * density
+
+        if (styledCards.put(view, true) == null) {
+            val lp = view.layoutParams
+            if (lp is ViewGroup.MarginLayoutParams) {
+                val mH = (12f * density).toInt()
+                val mV = (4f * density).toInt()
+                lp.setMargins(mH, mV, mH, mV)
+                view.layoutParams = lp
+            }
+            applySpringTouch(view, scaleDown = 0.975f, haptic = false)
+        }
+
+        val bgColor = ContextCompat.getColor(
+            view.context,
+            if (selected) R.color.nc_accent_container else R.color.nc_surface
+        )
+        val accentColor = ContextCompat.getColor(view.context, R.color.nc_accent)
+        val rippleColor = Color.argb(38, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+
+        val shape = GradientDrawable().apply {
+            setColor(bgColor)
+            cornerRadius = radiusPx
+            if (selected) {
+                setStroke((1.5f * density).toInt().coerceAtLeast(1), accentColor)
+            }
+        }
+        val mask = GradientDrawable().apply {
+            setColor(Color.WHITE)
+            cornerRadius = radiusPx
+        }
+        view.background = RippleDrawable(ColorStateList.valueOf(rippleColor), shape, mask)
+    }
 
     @JvmStatic
     @JvmOverloads

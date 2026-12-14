@@ -182,6 +182,7 @@ public class StageListener implements ApplicationListener {
 	private boolean finished = false;
 	private boolean reloadProject = false;
 	public boolean firstFrameDrawn = false;
+	private boolean firstFrameNotified = false;
 
 	private boolean makeScreenshot = false;
 	private int screenshotWidth;
@@ -326,6 +327,7 @@ public class StageListener implements ApplicationListener {
 
     public void create() {
         isFirstResize = true;
+		firstFrameNotified = false;
         org.catrobat.catroid.utils.ActionThreadRegistry.clear();
 
         deltaActionTimeDivisor = 10f;
@@ -1765,6 +1767,10 @@ public class StageListener implements ApplicationListener {
                     Log.e("RENDER", "FATAL ERROR: " + e);
                 }
                 firstFrameDrawn = true;
+                if (!firstFrameNotified) {
+                    firstFrameNotified = true;
+                    StageActivity.notifyFirstFrameRendered();
+                }
             }
 
             if (makeScreenshot) {

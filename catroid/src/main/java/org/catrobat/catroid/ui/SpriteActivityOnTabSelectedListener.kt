@@ -1,34 +1,11 @@
-/*
- * Catroid: An on-device visual programming system for Android devices
- * Copyright (C) 2010-2022 The Catrobat Team
- * (<http://developer.catrobat.org/credits>)
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as
- * published by the Free Software Foundation, either version 3 of the
- * License, or (at your option) any later version.
- *
- * An additional term exception under section 7 of the GNU Affero
- * General Public License, version 3, is available at
- * http://developer.catrobat.org/license_additional_term
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
-
 package org.catrobat.catroid.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentTransaction
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayout.OnTabSelectedListener
 import com.google.android.material.tabs.TabLayout.Tab
@@ -37,6 +14,8 @@ import org.catrobat.catroid.R
 import org.catrobat.catroid.ui.SpriteActivity.FRAGMENT_LOOKS
 import org.catrobat.catroid.ui.SpriteActivity.FRAGMENT_SCRIPTS
 import org.catrobat.catroid.ui.SpriteActivity.FRAGMENT_SOUNDS
+import org.catrobat.catroid.ui.design.MotionKit
+import org.catrobat.catroid.ui.design.NcTransitions
 import org.catrobat.catroid.ui.recyclerview.fragment.CatblocksScriptFragment
 import org.catrobat.catroid.ui.recyclerview.fragment.CatblocksScriptFragment.Companion.TAG
 import org.catrobat.catroid.ui.recyclerview.fragment.LookListFragment
@@ -53,6 +32,7 @@ private class SpriteActivityOnTabSelectedListener(val loadFragment: KFunction1<I
     override fun onTabUnselected(tab: Tab?) {}
 
     override fun onTabSelected(tab: Tab?) {
+        tab?.view?.let { MotionKit.hapticTick(it) }
         loadFragment(tab?.position ?: FRAGMENT_SCRIPTS)
     }
 }
@@ -82,47 +62,64 @@ fun Activity?.addTabLayout(selectedTabPosition: Int) {
         val gv = findViewById<ViewGroup?>(R.id.activity_sprite)
         gv?.addView(tabLayoutView, 1)
         val tabLayout = findViewById<TabLayout?>(R.id.tab_layout)
-        tabLayout?.getTabAt(selectedTabPosition)?.select()
-        tabLayout?.addOnTabSelectedListener(SpriteActivityOnTabSelectedListener(this::loadFragment))
+        tabLayout?.apply {
+            setBackgroundColor(ContextCompat.getColor(this@addTabLayout, R.color.nc_bg))
+            setTabTextColors(
+                ContextCompat.getColor(this@addTabLayout, R.color.nc_text_secondary),
+                ContextCompat.getColor(this@addTabLayout, R.color.nc_accent)
+            )
+            setSelectedTabIndicatorColor(ContextCompat.getColor(this@addTabLayout, R.color.nc_accent))
+            elevation = 0f
+            getTabAt(selectedTabPosition)?.select()
+            addOnTabSelectedListener(SpriteActivityOnTabSelectedListener(this@addTabLayout::loadFragment))
+        }
     }
 }
 
 fun SpriteActivity.loadFragment(fragmentPosition: Int) {
-    val fragmentTransaction: FragmentTransaction = supportFragmentManager.beginTransaction()
-    if (unableToSelectNewFragmentFromCurrent(currentFragment)) {
-        setTabSelection(currentFragment)
+    val current = currentFragment
+    if (unableToSelectNewFragmentFromCurrent(current)) {
+        setTabSelection(current)
         return
     }
 
+    val newFragment: Fragment
+    val newTag: String
     when (fragmentPosition) {
-        FRAGMENT_SCRIPTS -> showScripts(fragmentTransaction)
-        FRAGMENT_LOOKS -> fragmentTransaction.replace(
-            R.id.fragment_container,
-            LookListFragment(),
-            LookListFragment.TAG
-        )
-        FRAGMENT_SOUNDS -> fragmentTransaction.replace(
-            R.id.fragment_container,
-            SoundListFragment(),
-            SoundListFragment.TAG
-        )
+        FRAGMENT_SCRIPTS -> {
+            if (!BuildConfig.FEATURE_CATBLOCKS_ENABLED || !SettingsFragment.useCatBlocks(this)) {
+                newFragment = ScriptFragment()
+                newTag = ScriptFragment.TAG
+            } else {
+                newFragment = CatblocksScriptFragment(null)
+                newTag = TAG
+            }
+        }
+        FRAGMENT_LOOKS -> {
+            newFragment = LookListFragment()
+            newTag = LookListFragment.TAG
+        }
+        FRAGMENT_SOUNDS -> {
+            newFragment = SoundListFragment()
+            newTag = SoundListFragment.TAG
+        }
         else -> throw IllegalArgumentException("Invalid fragmentPosition in Activity.")
     }
 
-    fragmentTransaction.commit()
-}
-
-private fun SpriteActivity.showScripts(fragmentTransaction: FragmentTransaction) {
-    if (!BuildConfig.FEATURE_CATBLOCKS_ENABLED || !SettingsFragment.useCatBlocks(this)) {
-        fragmentTransaction.replace(
-            R.id.fragment_container, ScriptFragment(),
-            ScriptFragment.TAG
-        )
+    if (current == null) {
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, newFragment, newTag)
+            .commit()
     } else {
-        fragmentTransaction.replace(
+        val oldPos = current.getTabPositionInSpriteActivity()
+        if (oldPos == fragmentPosition && current.isFragmentWithTablayout()) return
+        val movingForward = fragmentPosition > oldPos
+        NcTransitions.switchTabFragment(
+            supportFragmentManager,
             R.id.fragment_container,
-            CatblocksScriptFragment(null),
-            TAG
+            newFragment,
+            newTag,
+            movingForward
         )
     }
 }

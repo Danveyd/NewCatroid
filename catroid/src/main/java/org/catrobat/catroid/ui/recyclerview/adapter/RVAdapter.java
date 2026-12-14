@@ -28,6 +28,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import org.catrobat.catroid.ui.design.MotionKit;
 
 import org.catrobat.catroid.R;
 import org.catrobat.catroid.ui.recyclerview.adapter.draganddrop.TouchHelperAdapterInterface;
@@ -88,6 +89,8 @@ public abstract class RVAdapter<T> extends RecyclerView.Adapter<CheckableViewHol
 	@Override
 	public void onBindViewHolder(CheckableViewHolder holder, int position) {
 		T item = items.get(position);
+		boolean isCardSelected = showCheckBoxes && selectionManager.isPositionSelected(position);
+        MotionKit.styleListCard(holder.itemView, isCardSelected);
 
 		holder.checkBox.setOnClickListener(v -> onCheckBoxClick(holder.getAdapterPosition()));
 		holder.itemView.setOnClickListener(v -> onItemClickListener.onItemClick(item, selectionManager));
@@ -113,10 +116,11 @@ public abstract class RVAdapter<T> extends RecyclerView.Adapter<CheckableViewHol
 
 		ImageButton settings = holder.itemView.findViewById(R.id.settings_button);
 		if (settings != null && showSettings) {
-			settings.setVisibility(View.VISIBLE);
-		} else if (settings != null && !showSettings) {
-			settings.setVisibility(View.GONE);
-		}
+            settings.setVisibility(View.VISIBLE);
+            MotionKit.applySpringTouch(settings, 0.88f);
+        } else if (settings != null) {
+            settings.setVisibility(View.GONE);
+        }
 	}
 
 	protected void onCheckBoxClick(int position) {

@@ -22,7 +22,9 @@
  */
 package org.catrobat.catroid.stage;
 
+import org.catrobat.catroid.ui.design.DynamicIslandManager;
 import org.catrobat.catroid.ui.design.NcTransitions;
+import java.util.concurrent.atomic.AtomicBoolean;
 import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -190,6 +192,9 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 	StageDialog stageDialog;
 	BrickDialogManager brickDialogManager;
 	private boolean resizePossible;
+
+	private View stageRevealOverlay;
+    private final AtomicBoolean firstFrameRevealTriggered = new AtomicBoolean(false);
 
 	static int numberOfSpritesCloned;
 
@@ -408,15 +413,14 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 
             canvas.addView(window);
             setContentView(canvas);
-
-			NcTransitions.animateFloatingWindowEnter(window);
+            DynamicIslandManager.removeTaskSilently(NcTransitions.TASK_STAGE_LAUNCH);
+            NcTransitions.clearPendingStageReveal();
+            NcTransitions.animateFloatingWindowEnter(window);
 
             updateStageSize(width, height);
         } else {
             setContentView(rootLayout);
-			if (getIntent().getBooleanExtra(NcTransitions.EXTRA_REVEAL_FROM_BUTTON, false)) {
-				NcTransitions.attachStageEnterVeil(this, rootLayout, gameView);
-			}
+            stageRevealOverlay = NcTransitions.attachStageEnterOverlay(this, rootLayout);
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
@@ -455,6 +459,19 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 
         handleNotificationIntent(getIntent());
 	}
+
+	public static void notifyFirstFrameRendered() {
+        StageActivity activity = activeStageActivity != null ? activeStageActivity.get() : null;
+        if (activity == null) return;
+        if (activity.firstFrameRevealTriggered.compareAndSet(false, true)) {
+            activity.runOnUiThread(() -> {
+                DynamicIslandManager.removeTaskSilently(NcTransitions.TASK_STAGE_LAUNCH);
+                if (activity.stageRevealOverlay != null) {
+                    NcTransitions.startStageReveal(activity.stageRevealOverlay);
+                }
+            });
+        }
+    }
 
     public static volatile boolean isKeyboardVisible = false;
     public static volatile int realKeyboardHeight = 0;
@@ -1682,6 +1699,9 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 	@Override
 	protected void onDestroy() {
 		super.onDestroy();
+
+		DynamicIslandManager.removeTaskSilently(NcTransitions.TASK_STAGE_LAUNCH);
+        NcTransitions.clearPendingStageReveal();
 
 		if (NativeBridge.INSTANCE.isWorking()) NativeBridge.INSTANCE.cleanupAllInstances();
 

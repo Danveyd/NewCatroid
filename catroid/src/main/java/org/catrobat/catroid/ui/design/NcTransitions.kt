@@ -6,24 +6,42 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
+import android.graphics.RectF
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import org.catrobat.catroid.ProjectManager
 import org.catrobat.catroid.R
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.Locale
 import kotlin.math.hypot
 
 object NcTransitions {
 
-    const val EXTRA_REVEAL_FROM_BUTTON = "nc_extra_reveal_from_button"
-    private const val TAG_STAGE_REVEAL = "nc_stage_reveal_overlay"
-
+    const val TASK_STAGE_LAUNCH = "stage_launch"
+    private const val TAG_STAGE_REVEAL_GATE = "nc_stage_reveal_gate"
     private val emphasizedDecelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+
+    private class PendingStageReveal(
+        val bitmap: Bitmap?,
+        val cx: Float,
+        val cy: Float,
+        val startRadius: Float,
+        val sourceWidth: Int,
+        val sourceHeight: Int,
+        val sourceOrientation: Int
+    )
+
+    @Volatile
+    private var pendingReveal: PendingStageReveal? = null
 
     @JvmStatic
     @JvmOverloads
@@ -134,137 +152,104 @@ object NcTransitions {
         anchorView: View? = null
     ) {
         if (activity.isFinishing || activity.isDestroyed) return
-        val decorView = activity.window?.decorView as? ViewGroup ?: run {
-            startDirectly(activity, intent, requestCode, withRevealExtra = false)
-            return
-        }
 
-        if (decorView.findViewWithTag<View>(TAG_STAGE_REVEAL) != null) return
-
-        val width = decorView.width
-        val height = decorView.height
-        if (width <= 0 || height <= 0) {
-            startDirectly(activity, intent, requestCode, withRevealExtra = false)
-            return
-        }
-
-        val density = activity.resources.displayMetrics.density
-        val cx: Float
-        val cy: Float
-        val startRadius: Float
-
-        if (anchorView != null && anchorView.isAttachedToWindow && anchorView.width > 0 && anchorView.height > 0) {
-            val anchorLoc = IntArray(2)
-            val decorLoc = IntArray(2)
-            anchorView.getLocationInWindow(anchorLoc)
-            decorView.getLocationInWindow(decorLoc)
-            cx = (anchorLoc[0] - decorLoc[0]) + anchorView.width * 0.5f
-            cy = (anchorLoc[1] - decorLoc[1]) + anchorView.height * 0.5f
-            startRadius = (minOf(anchorView.width, anchorView.height) * 0.45f).coerceAtLeast(16f * density)
-            MotionKit.hapticThreshold(anchorView)
+        val projectName = ProjectManager.getInstance().currentProject?.name
+        val prepTitle = if (Locale.getDefault().language == "ru") {
+            "Подготовка ресурсов"
         } else {
-            cx = width * 0.5f
-            cy = height - (56f * density)
-            startRadius = 24f * density
+            activity.getString(R.string.preparing_project)
         }
+        DynamicIslandManager.startTask(
+            IslandTask(
+                id = TASK_STAGE_LAUNCH,
+                title = prepTitle,
+                subtitle = projectName,
+                accentColor = 0xFF7CC4FF.toInt(),
+                progress = -1,
+                cancellable = false
+            )
+        )
 
-        val maxDx = maxOf(cx, width - cx)
-        val maxDy = maxOf(cy, height - cy)
-        val maxRadius = hypot(maxDx, maxDy) + 16f * density
+        val decorView = activity.window?.decorView as? ViewGroup
+        if (decorView != null && decorView.width > 0 && decorView.height > 0) {
+            val density = activity.resources.displayMetrics.density
+            val cx: Float
+            val cy: Float
+            val startRadius: Float
 
-        val overlay = StageRevealOverlay(
-            context = activity,
-            cx = cx,
-            cy = cy,
-            startRadius = startRadius,
-            maxRadius = maxRadius,
-            bgColor = ContextCompat.getColor(activity, R.color.nc_bg),
-            accentColor = ContextCompat.getColor(activity, R.color.nc_accent)
-        ).apply {
-            tag = TAG_STAGE_REVEAL
-            isClickable = true
-            elevation = 16f * density
-        }
+            if (anchorView != null && anchorView.isAttachedToWindow && anchorView.width > 0 && anchorView.height > 0) {
+                val anchorLoc = IntArray(2)
+                val decorLoc = IntArray(2)
+                anchorView.getLocationInWindow(anchorLoc)
+                decorView.getLocationInWindow(decorLoc)
+                cx = (anchorLoc[0] - decorLoc[0]) + anchorView.width * 0.5f
+                cy = (anchorLoc[1] - decorLoc[1]) + anchorView.height * 0.5f
+                startRadius = (minOf(anchorView.width, anchorView.height) * 0.35f).coerceAtLeast(12f * density)
+                MotionKit.hapticThreshold(anchorView)
+            } else {
+                cx = decorView.width * 0.5f
+                cy = decorView.height - (56f * density)
+                startRadius = 20f * density
+            }
 
-        val islandHost = decorView.findViewById<View>(R.id.nc_dynamic_island_host)
-        val insertIndex = if (islandHost != null) decorView.indexOfChild(islandHost).coerceAtLeast(0) else -1
-        if (insertIndex >= 0) {
-            decorView.addView(
-                overlay,
-                insertIndex,
-                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            val snapshot = captureDecorSnapshot(decorView)
+            clearPendingStageReveal()
+            pendingReveal = PendingStageReveal(
+                bitmap = snapshot,
+                cx = cx,
+                cy = cy,
+                startRadius = startRadius,
+                sourceWidth = decorView.width,
+                sourceHeight = decorView.height,
+                sourceOrientation = activity.resources.configuration.orientation
             )
         } else {
-            decorView.addView(
-                overlay,
-                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            )
+            clearPendingStageReveal()
         }
 
-        var launched = false
-        val launchOnce = {
-            if (!launched && !activity.isFinishing && !activity.isDestroyed) {
-                launched = true
-                startDirectly(activity, intent, requestCode, withRevealExtra = true)
-            }
+        if (requestCode >= 0) {
+            activity.startActivityForResult(intent, requestCode)
+        } else {
+            activity.startActivity(intent)
         }
-
-        val launchRunnable = Runnable { launchOnce() }
-        overlay.postDelayed(launchRunnable, 210L)
-
-        ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 250L
-            interpolator = emphasizedDecelerate
-            addUpdateListener { anim ->
-                overlay.updateProgress(anim.animatedValue as Float)
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    launchOnce()
-                    overlay.postDelayed({
-                        (overlay.parent as? ViewGroup)?.removeView(overlay)
-                    }, 450L)
-                }
-
-                override fun onAnimationCancel(animation: Animator) {
-                    overlay.removeCallbacks(launchRunnable)
-                    (overlay.parent as? ViewGroup)?.removeView(overlay)
-                }
-            })
-            start()
-        }
+        @Suppress("DEPRECATION")
+        activity.overridePendingTransition(0, 0)
     }
 
     @JvmStatic
-    fun attachStageEnterVeil(activity: Activity, rootLayout: ViewGroup, gameView: View) {
-        val veil = View(activity).apply {
-            setBackgroundColor(ContextCompat.getColor(activity, R.color.nc_bg))
-            isClickable = false
+    fun attachStageEnterOverlay(activity: Activity, rootLayout: ViewGroup): View? {
+        val data = pendingReveal
+        pendingReveal = null
+        if (data == null) return null
+
+        val gateView = StageRevealGateView(
+            context = activity,
+            revealData = data,
+            bgColor = ContextCompat.getColor(activity, R.color.nc_bg),
+            accentColor = ContextCompat.getColor(activity, R.color.nc_accent)
+        ).apply {
+            tag = TAG_STAGE_REVEAL_GATE
         }
+
         rootLayout.addView(
-            veil,
+            gateView,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
+        return gateView
+    }
 
-        val dismissed = AtomicBoolean(false)
-        val dismissVeil = Runnable {
-            if (!dismissed.compareAndSet(false, true) || !veil.isAttachedToWindow) return@Runnable
-            veil.animate()
-                .alpha(0f)
-                .scaleX(1.04f)
-                .scaleY(1.04f)
-                .setDuration(240L)
-                .setInterpolator(emphasizedDecelerate)
-                .withEndAction {
-                    (veil.parent as? ViewGroup)?.removeView(veil)
-                }
-                .start()
-        }
+    @JvmStatic
+    fun startStageReveal(overlayView: View?) {
+        val gate = overlayView as? StageRevealGateView ?: return
+        gate.startReveal()
+    }
 
-        gameView.post {
-            veil.postDelayed(dismissVeil, 90L)
+    @JvmStatic
+    fun clearPendingStageReveal() {
+        pendingReveal?.bitmap?.let {
+            if (!it.isRecycled) it.recycle()
         }
-        veil.postDelayed(dismissVeil, 600L)
+        pendingReveal = null
     }
 
     @JvmStatic
@@ -287,60 +272,131 @@ object NcTransitions {
         }
     }
 
-    private fun startDirectly(
-        activity: Activity,
-        intent: Intent,
-        requestCode: Int,
-        withRevealExtra: Boolean
-    ) {
-        if (withRevealExtra) {
-            intent.putExtra(EXTRA_REVEAL_FROM_BUTTON, true)
+    private fun captureDecorSnapshot(decorView: ViewGroup): Bitmap? {
+        return try {
+            val islandHost = decorView.findViewById<View>(R.id.nc_dynamic_island_host)
+            val prevVis = islandHost?.visibility
+            if (islandHost != null && prevVis == View.VISIBLE) {
+                islandHost.visibility = View.INVISIBLE
+            }
+            val bmp = Bitmap.createBitmap(decorView.width, decorView.height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            decorView.draw(canvas)
+            if (islandHost != null && prevVis != null) {
+                islandHost.visibility = prevVis
+            }
+            bmp
+        } catch (_: Throwable) {
+            null
         }
-        if (requestCode >= 0) {
-            activity.startActivityForResult(intent, requestCode)
-        } else {
-            activity.startActivity(intent)
-        }
-        @Suppress("DEPRECATION")
-        activity.overridePendingTransition(0, 0)
     }
 
-    private class StageRevealOverlay(
+    private class StageRevealGateView(
         context: Context,
-        private val cx: Float,
-        private val cy: Float,
-        private val startRadius: Float,
-        private val maxRadius: Float,
-        bgColor: Int,
+        private val revealData: PendingStageReveal,
+        private val bgColor: Int,
         accentColor: Int
     ) : View(context) {
 
-        private var progress = 0f
+        private var revealProgress = 0f
+        private var revealStarted = false
 
-        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = bgColor
-            style = Paint.Style.FILL
+        private val srcRect = Rect()
+        private val dstRect = RectF()
+
+        private val clearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
         }
 
         private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = accentColor
             style = Paint.Style.STROKE
-            strokeWidth = 2.5f * resources.displayMetrics.density
+            strokeWidth = 3f * resources.displayMetrics.density
         }
 
-        fun updateProgress(value: Float) {
-            progress = value.coerceIn(0f, 1f)
-            invalidate()
+        init {
+            isClickable = false
+            isFocusable = false
+            setLayerType(LAYER_TYPE_HARDWARE, null)
+        }
+
+        fun startReveal() {
+            if (revealStarted) return
+            revealStarted = true
+
+            if (width <= 0 || height <= 0) {
+                finishAndDetach()
+                return
+            }
+
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 460L
+                interpolator = emphasizedDecelerate
+                addUpdateListener { anim ->
+                    revealProgress = anim.animatedValue as Float
+                    invalidate()
+                }
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        finishAndDetach()
+                    }
+
+                    override fun onAnimationCancel(animation: Animator) {
+                        finishAndDetach()
+                    }
+                })
+                start()
+            }
+        }
+
+        private fun finishAndDetach() {
+            revealData.bitmap?.let {
+                if (!it.isRecycled) it.recycle()
+            }
+            (parent as? ViewGroup)?.removeView(this)
+        }
+
+        override fun onDetachedFromWindow() {
+            super.onDetachedFromWindow()
+            revealData.bitmap?.let {
+                if (!it.isRecycled) it.recycle()
+            }
         }
 
         override fun onDraw(canvas: Canvas) {
-            val radius = startRadius + (maxRadius - startRadius) * progress
-            canvas.drawCircle(cx, cy, radius, fillPaint)
+            val bmp = revealData.bitmap
+            val sameOrientation = resources.configuration.orientation == revealData.sourceOrientation
+            if (sameOrientation && bmp != null && !bmp.isRecycled) {
+                srcRect.set(0, 0, bmp.width, bmp.height)
+                dstRect.set(0f, 0f, width.toFloat(), height.toFloat())
+                canvas.drawBitmap(bmp, srcRect, dstRect, null)
+            } else {
+                canvas.drawColor(bgColor)
+            }
 
-            val rimAlpha = ((1f - progress) * 190f).toInt().coerceIn(0, 190)
-            if (rimAlpha > 0) {
-                rimPaint.alpha = rimAlpha
-                canvas.drawCircle(cx, cy, radius, rimPaint)
+            if (revealProgress > 0f) {
+                val cx: Float
+                val cy: Float
+                if (sameOrientation && revealData.sourceWidth > 0 && revealData.sourceHeight > 0) {
+                    cx = revealData.cx * (width.toFloat() / revealData.sourceWidth)
+                    cy = revealData.cy * (height.toFloat() / revealData.sourceHeight)
+                } else {
+                    cx = width * 0.5f
+                    cy = height * 0.5f
+                }
+
+                val maxDx = maxOf(cx, width - cx)
+                val maxDy = maxOf(cy, height - cy)
+                val maxRadius = hypot(maxDx, maxDy) + 16f * resources.displayMetrics.density
+                val radius = revealData.startRadius + (maxRadius - revealData.startRadius) * revealProgress
+
+                canvas.drawCircle(cx, cy, radius, clearPaint)
+
+                val rimAlpha = ((1f - revealProgress) * 200f).toInt().coerceIn(0, 200)
+                if (rimAlpha > 0) {
+                    rimPaint.alpha = rimAlpha
+                    canvas.drawCircle(cx, cy, radius, rimPaint)
+                }
             }
         }
     }
