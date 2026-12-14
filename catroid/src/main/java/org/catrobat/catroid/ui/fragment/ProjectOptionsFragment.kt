@@ -230,6 +230,13 @@ class ProjectOptionsFragment : Fragment() {
 
         hideBottomBar(requireActivity())
 
+        MotionKit.bindActivityFloatingHeader(
+            requireActivity(),
+            binding.projectOptionsScroll,
+            addTopBarPadding = true,
+            addBottomPadding = false
+        )
+
         MotionKit.applyExpressiveGroup(binding.groupSwitches)
         MotionKit.applyExpressiveGroup(binding.groupPublishBuild)
         MotionKit.applyExpressiveGroup(binding.groupProjectTools)
@@ -2419,18 +2426,67 @@ class ProjectOptionsFragment : Fragment() {
 
     override fun onPause() {
         if (shouldSaveOnPause) {
-            saveProject()
+            saveProjectAsyncOnPause()
         }
         super.onPause()
+    }
+
+    private fun saveProjectAsyncOnPause() {
+        val currentProject = project ?: return
+        setProjectName()
+        val latestProject = project ?: return
+        setPhysicsArea()
+        applyDescriptionToProject(latestProject)
+        applyNotesToProject(latestProject)
+        ProjectSaver(latestProject, requireContext().applicationContext).saveProjectAsync()
     }
 
     private fun saveProject() {
         val currentProject = project ?: return
         setProjectName()
+        val latestProject = project ?: return
         setPhysicsArea()
-        saveDescription()
-        saveCreditsAndNotes()
-        saveProjectSerial(project ?: currentProject, requireContext())
+        applyDescriptionToProject(latestProject)
+        applyNotesToProject(latestProject)
+        saveProjectSerial(latestProject, requireContext())
+    }
+
+    private fun applyDescriptionToProject(targetProject: Project) {
+        val description = binding.projectOptionsDescriptionLayout.editText?.text.toString().trim()
+        if (targetProject.description == null || targetProject.description != description) {
+            targetProject.description = description
+        }
+    }
+
+    private fun applyNotesToProject(targetProject: Project) {
+        val notesAndCredits = binding.projectOptionsNotesAndCreditsLayout.editText
+            ?.text.toString().trim()
+        if (targetProject.notesAndCredits == null || targetProject.notesAndCredits != notesAndCredits) {
+            targetProject.notesAndCredits = notesAndCredits
+        }
+    }
+
+    fun saveDescription() {
+        val currentProject = project ?: return
+        val description = binding.projectOptionsDescriptionLayout.editText?.text.toString().trim()
+        if (currentProject.description == null || currentProject.description != description) {
+            currentProject.description = description
+            if (!XstreamSerializer.getInstance().saveProject(currentProject)) {
+                DynamicIslandManager.showError(getString(R.string.error_set_description))
+            }
+        }
+    }
+
+    fun saveCreditsAndNotes() {
+        val currentProject = project ?: return
+        val notesAndCredits = binding.projectOptionsNotesAndCreditsLayout.editText
+            ?.text.toString().trim()
+        if (currentProject.notesAndCredits == null || currentProject.notesAndCredits != notesAndCredits) {
+            currentProject.notesAndCredits = notesAndCredits
+            if (!XstreamSerializer.getInstance().saveProject(currentProject)) {
+                DynamicIslandManager.showError(getString(R.string.error_set_notes_and_credits))
+            }
+        }
     }
 
     override fun onResume() {
@@ -2469,16 +2525,6 @@ class ProjectOptionsFragment : Fragment() {
         }
         binding.projectOptionsPhysicsHeightLayout.editText?.text?.toString()?.trim()?.toFloatOrNull()?.let {
             xml.setPhysicsHeightArea(it)
-        }
-    }
-
-    fun saveDescription() {
-        val description = binding.projectOptionsDescriptionLayout.editText?.text.toString().trim()
-        if (project?.description == null || project?.description != description) {
-            project?.description = description
-            if (!XstreamSerializer.getInstance().saveProject(project)) {
-                DynamicIslandManager.showError(getString(R.string.error_set_description))
-            }
         }
     }
 

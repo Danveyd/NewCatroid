@@ -28,8 +28,10 @@
     android:id="@+id/toolbar"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/toolbar_background"
+    android:background="@android:color/transparent"
+    android:elevation="0dp"
     android:theme="@style/ToolbarTheme"
     app:titleTextAppearance="@style/ToolbarTitle"
-    app:titleMarginStart="32dp"
-    android:tag="toolbar_background"/>
+    app:titleTextColor="@color/nc_text_primary"
+    app:titleMarginStart="16dp"
+    android:tag="toolbar_background" />

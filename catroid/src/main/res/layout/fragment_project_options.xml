@@ -7,6 +7,7 @@
     android:background="@color/nc_bg">
 
     <ScrollView
+        android:id="@+id/project_options_scroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipToPadding="false"

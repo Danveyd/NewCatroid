@@ -170,6 +170,7 @@ class ProjectActivity : BaseCastActivity() {
             binding.fragmentContainer.visibility = View.GONE
             binding.bottomBar.root.visibility = View.GONE
             binding.toolbar.toolbar.visibility = View.GONE
+            binding.ncToolbarScrim.visibility = View.GONE
             workspaceLayout?.visibility = View.VISIBLE
 
             val creators = mapOf(
@@ -202,6 +203,27 @@ class ProjectActivity : BaseCastActivity() {
             if (bundle != null) {
                 fragmentPosition = bundle.getInt(EXTRA_FRAGMENT_POSITION, FRAGMENT_SCENES)
             }
+            supportFragmentManager.registerFragmentLifecycleCallbacks(
+                object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                    override fun onFragmentViewCreated(
+                        fm: androidx.fragment.app.FragmentManager,
+                        f: Fragment,
+                        v: View,
+                        savedInstanceState: Bundle?
+                    ) {
+                        if (f is ProjectOptionsFragment || f is RecyclerViewFragment<*>) return
+                        org.catrobat.catroid.ui.design.MotionKit.applyToolbarTopPadding(this@ProjectActivity, v)
+                    }
+
+                    override fun onFragmentResumed(
+                        fm: androidx.fragment.app.FragmentManager,
+                        f: Fragment
+                    ) {
+                        org.catrobat.catroid.ui.design.MotionKit.syncFloatingHeader(this@ProjectActivity, f.view)
+                    }
+                },
+                false
+            )
             loadFragment(fragmentPosition)
         }
         showWarningForSuspiciousBricksOnce(this)

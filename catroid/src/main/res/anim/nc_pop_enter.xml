@@ -3,12 +3,12 @@
     android:shareInterpolator="false">
     <translate
         android:duration="280"
-        android:fromXDelta="-14%"
+        android:fromXDelta="-22%"
         android:interpolator="@interpolator/nc_emphasized_decelerate"
         android:toXDelta="0%" />
     <alpha
-        android:duration="240"
-        android:fromAlpha="0.55"
+        android:duration="260"
+        android:fromAlpha="0.65"
         android:interpolator="@interpolator/nc_emphasized_decelerate"
         android:toAlpha="1.0" />
 </set>

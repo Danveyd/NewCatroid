@@ -23,6 +23,9 @@
 
 package org.catrobat.catroid.ui.recyclerview.fragment;
 
+import androidx.core.content.ContextCompat;
+import org.catrobat.catroid.ui.design.DynamicIslandManager;
+import org.catrobat.catroid.ui.design.MotionKit;
 import android.content.Context;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
@@ -244,8 +247,11 @@ public abstract class RecyclerViewFragment<T extends Nameable> extends Fragment 
 	@Override
 	public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 		parentView = inflater.inflate(R.layout.fragment_list_view, container, false);
+		parentView.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.nc_bg));
 		recyclerView = parentView.findViewById(R.id.recycler_view);
 		emptyView = parentView.findViewById(R.id.empty_view);
+		MotionKit.applySpringOverscroll(recyclerView, 48f);
+		MotionKit.bindActivityFloatingHeader(requireActivity(), recyclerView, true, true);
 		setShowProgressBar(true);
 		setHasOptionsMenu(true);
 		return parentView;
@@ -391,7 +397,7 @@ public abstract class RecyclerViewFragment<T extends Nameable> extends Fragment 
 
 	private void startActionMode(@ActionModeType int type) {
 		if (adapter.getItems().isEmpty()) {
-			ToastUtil.showError(getActivity(), R.string.am_empty_list);
+			DynamicIslandManager.showError(getString(R.string.am_empty_list));
 			resetActionModeParameters();
 		} else {
 			actionModeType = type;
@@ -495,7 +501,7 @@ public abstract class RecyclerViewFragment<T extends Nameable> extends Fragment 
 
 	protected void showBackpackModeChooser() {
 		CharSequence[] items = new CharSequence[] {getString(R.string.pack), getString(R.string.unpack)};
-		new AlertDialog.Builder(requireContext())
+		new AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
 				.setTitle(R.string.backpack_title)
 				.setItems(items, (dialog, which) -> {
 					switch (which) {
@@ -519,7 +525,7 @@ public abstract class RecyclerViewFragment<T extends Nameable> extends Fragment 
 	protected abstract int getDeleteAlertTitleId();
 
 	protected void showDeleteAlert(final List<T> selectedItems) {
-		new AlertDialog.Builder(requireContext())
+		new AlertDialog.Builder(requireContext(), R.style.Theme_NewCatroid_Dialog)
 				.setTitle(getResources().getQuantityString(getDeleteAlertTitleId(), selectedItems.size()))
 				.setMessage(R.string.dialog_confirm_delete)
 				.setPositiveButton(R.string.delete, (dialog, id) -> deleteItems(selectedItems))
@@ -552,7 +558,7 @@ public abstract class RecyclerViewFragment<T extends Nameable> extends Fragment 
 
 	protected void showMergeDialog(List<T> selectedItems) {
 		if (adapter.getSelectedItems().size() <= 1) {
-			ToastUtil.showError(getContext(), R.string.am_merge_error);
+			DynamicIslandManager.showError(getString(R.string.am_merge_error));
 		} else {
 			TextInputDialog.Builder builder = new TextInputDialog.Builder(requireContext());
 
@@ -581,7 +587,7 @@ public abstract class RecyclerViewFragment<T extends Nameable> extends Fragment 
 	}
 
 	protected void mergeProjects(List<T> selectedProjects, String mergeProjectName) {
-		ToastUtil.showSuccess(getContext(), R.string.merging_project_text);
+		DynamicIslandManager.showSuccess(getString(R.string.merging_project_text));
 		finishActionMode();
 	}
 }

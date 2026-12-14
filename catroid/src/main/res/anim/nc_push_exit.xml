@@ -5,10 +5,10 @@
         android:duration="300"
         android:fromXDelta="0%"
         android:interpolator="@interpolator/nc_emphasized_decelerate"
-        android:toXDelta="-14%" />
+        android:toXDelta="-22%" />
     <alpha
         android:duration="300"
         android:fromAlpha="1.0"
         android:interpolator="@interpolator/nc_emphasized_decelerate"
-        android:toAlpha="0.55" />
+        android:toAlpha="0.65" />
 </set>

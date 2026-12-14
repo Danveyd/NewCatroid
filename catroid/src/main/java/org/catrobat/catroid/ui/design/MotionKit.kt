@@ -2,25 +2,40 @@ package org.catrobat.catroid.ui.design
 
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
+import android.util.TypedValue
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
+import android.widget.EdgeEffect
+import android.widget.ScrollView
 import androidx.core.content.ContextCompat
+import androidx.core.widget.NestedScrollView
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
+import androidx.recyclerview.widget.RecyclerView
 import org.catrobat.catroid.R
+import java.util.WeakHashMap
+import kotlin.math.abs
 
 enum class GroupPosition { TOP, MIDDLE, BOTTOM, SINGLE }
 
 object MotionKit {
+
+    private val emphasizedDecelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+    private val emphasizedAccelerate = PathInterpolator(0.3f, 0.0f, 0.8f, 0.15f)
+    private val basePaddings = WeakHashMap<View, Pair<Int, Int>>()
 
     @JvmStatic
     @JvmOverloads
@@ -62,7 +77,11 @@ object MotionKit {
                 index == count - 1 -> GroupPosition.BOTTOM
                 else -> GroupPosition.MIDDLE
             }
-            applyExpressiveTile(view, pos, interactive = animateInteractive && (view.isClickable || view is android.widget.CompoundButton))
+            applyExpressiveTile(
+                view,
+                pos,
+                interactive = animateInteractive && (view.isClickable || view is android.widget.CompoundButton)
+            )
         }
     }
 
@@ -107,13 +126,294 @@ object MotionKit {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     morphTileCorners(v, shape, mask, baseTop, baseBottom, pressedR, pressedR, 110L)
+                    animateScale(v, 0.985f, SpringForce.STIFFNESS_MEDIUM, SpringForce.DAMPING_RATIO_NO_BOUNCY)
                     hapticTick(v)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     morphTileCorners(v, shape, mask, pressedR, pressedR, baseTop, baseBottom, 220L)
+                    animateScale(v, 1f, SpringForce.STIFFNESS_LOW, SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY)
                 }
             }
             false
+        }
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun applySpringOverscroll(recyclerView: RecyclerView, maxOffsetDp: Float = 48f) {
+        val density = recyclerView.resources.displayMetrics.density
+        val maxOffsetPx = maxOffsetDp * density
+
+        recyclerView.edgeEffectFactory = object : RecyclerView.EdgeEffectFactory() {
+            override fun createEdgeEffect(view: RecyclerView, direction: Int): EdgeEffect {
+                val isHorizontal = direction == DIRECTION_LEFT || direction == DIRECTION_RIGHT
+                val sign = if (direction == DIRECTION_TOP || direction == DIRECTION_LEFT) 1f else -1f
+                val prop = if (isHorizontal) DynamicAnimation.TRANSLATION_X else DynamicAnimation.TRANSLATION_Y
+
+                val spring = SpringAnimation(view, prop, 0f).apply {
+                    spring = SpringForce(0f).apply {
+                        stiffness = 280f
+                        dampingRatio = 0.82f
+                    }
+                }
+
+                return object : EdgeEffect(view.context) {
+                    private var rawPull = 0f
+
+                    override fun onPull(deltaDistance: Float) {
+                        onPull(deltaDistance, 0.5f)
+                    }
+
+                    override fun onPull(deltaDistance: Float, displacement: Float) {
+                        spring.cancel()
+                        val span = if (isHorizontal) view.width.coerceAtLeast(1) else view.height.coerceAtLeast(1)
+                        rawPull = (rawPull + deltaDistance * span).coerceAtLeast(0f)
+                        val damped = (rawPull * maxOffsetPx) / (rawPull + maxOffsetPx * 1.4f)
+                        if (isHorizontal) {
+                            view.translationX = sign * damped
+                        } else {
+                            view.translationY = sign * damped
+                        }
+                    }
+
+                    override fun onRelease() {
+                        rawPull = 0f
+                        spring.animateToFinalPosition(0f)
+                    }
+
+                    override fun onAbsorb(velocity: Int) {
+                        rawPull = 0f
+                        spring.setStartVelocity(sign * abs(velocity) * 0.14f)
+                        spring.animateToFinalPosition(0f)
+                    }
+
+                    override fun isFinished(): Boolean = rawPull <= 0f
+
+                    override fun draw(canvas: Canvas?): Boolean = false
+                }
+            }
+        }
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun bindActivityFloatingHeader(
+        activity: Activity,
+        scrollable: View,
+        addTopBarPadding: Boolean = true,
+        addBottomPadding: Boolean = false,
+        bottomPaddingDp: Float = 112f
+    ) {
+        val scrim = activity.findViewById<View?>(R.id.nc_toolbar_scrim)
+        val toolbar = activity.findViewById<View?>(R.id.toolbar)
+        val hasFloatingToolbar = scrim != null && toolbar != null && toolbar.visibility == View.VISIBLE
+
+        val density = activity.resources.displayMetrics.density
+        val topInset = if (addTopBarPadding && hasFloatingToolbar) {
+            resolveActionBarHeight(activity) + (6f * density).toInt()
+        } else {
+            0
+        }
+        val bottomInset = if (addBottomPadding) (bottomPaddingDp * density).toInt() else 0
+
+        bindFloatingHeader(scrollable, if (hasFloatingToolbar) scrim else null, topInset, bottomInset)
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun bindFloatingHeader(
+        scrollable: View,
+        headerScrim: View?,
+        topInsetPx: Int = 0,
+        bottomInsetPx: Int = 0,
+        fadeDistanceDp: Float = 28f
+    ) {
+        val (origTop, origBottom) = basePaddings.getOrPut(scrollable) {
+            scrollable.paddingTop to scrollable.paddingBottom
+        }
+
+        if (scrollable is ViewGroup && (topInsetPx > 0 || bottomInsetPx > 0)) {
+            scrollable.clipToPadding = false
+            scrollable.setPadding(
+                scrollable.paddingLeft,
+                origTop + topInsetPx,
+                scrollable.paddingRight,
+                maxOf(origBottom, bottomInsetPx)
+            )
+        }
+
+        if (headerScrim == null) return
+
+        val fadePx = (fadeDistanceDp * scrollable.resources.displayMetrics.density).coerceAtLeast(1f)
+        val updateScrim = {
+            headerScrim.alpha = computeScrollProgress(scrollable, fadePx)
+        }
+        scrollable.post { updateScrim() }
+
+        when (scrollable) {
+            is RecyclerView -> {
+                scrollable.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                    override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                        updateScrim()
+                    }
+                })
+            }
+            is NestedScrollView -> {
+                scrollable.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, _, _, _ ->
+                    updateScrim()
+                })
+            }
+            is ScrollView -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    scrollable.setOnScrollChangeListener { _, _, _, _, _ ->
+                        updateScrim()
+                    }
+                } else {
+                    scrollable.viewTreeObserver.addOnScrollChangedListener {
+                        if (scrollable.isAttachedToWindow) {
+                            updateScrim()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @JvmStatic
+    fun applyToolbarTopPadding(activity: Activity, view: View) {
+        val scrim = activity.findViewById<View?>(R.id.nc_toolbar_scrim) ?: return
+        val toolbar = activity.findViewById<View?>(R.id.toolbar) ?: return
+        if (toolbar.visibility != View.VISIBLE) return
+
+        val (origTop, _) = basePaddings.getOrPut(view) {
+            view.paddingTop to view.paddingBottom
+        }
+        val topInset = resolveActionBarHeight(activity)
+        if (view is ViewGroup) {
+            view.clipToPadding = false
+        }
+        view.setPadding(view.paddingLeft, origTop + topInset, view.paddingRight, view.paddingBottom)
+        scrim.alpha = 0f
+    }
+
+    @JvmStatic
+    fun syncFloatingHeader(activity: Activity, fragmentRoot: View?) {
+        val scrim = activity.findViewById<View?>(R.id.nc_toolbar_scrim) ?: return
+        val toolbar = activity.findViewById<View?>(R.id.toolbar)
+        if (toolbar == null || toolbar.visibility != View.VISIBLE) {
+            scrim.alpha = 0f
+            return
+        }
+        val scrollable = findFirstScrollable(fragmentRoot)
+        if (scrollable == null) {
+            scrim.alpha = 0f
+            return
+        }
+        val fadePx = (28f * activity.resources.displayMetrics.density).coerceAtLeast(1f)
+        scrim.alpha = computeScrollProgress(scrollable, fadePx)
+    }
+
+    private fun computeScrollProgress(scrollable: View, fadePx: Float): Float {
+        val offset = when (scrollable) {
+            is RecyclerView -> {
+                if (!scrollable.canScrollVertically(-1)) 0f
+                else scrollable.computeVerticalScrollOffset().toFloat().coerceAtLeast(1f)
+            }
+            else -> scrollable.scrollY.toFloat().coerceAtLeast(0f)
+        }
+        return (offset / fadePx).coerceIn(0f, 1f)
+    }
+
+    private fun findFirstScrollable(view: View?): View? {
+        if (view == null) return null
+        if (view is RecyclerView || view is ScrollView || view is NestedScrollView) {
+            return view
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val found = findFirstScrollable(view.getChildAt(i))
+                if (found != null) return found
+            }
+        }
+        return null
+    }
+
+    @JvmStatic
+    fun resolveActionBarHeight(context: Context): Int {
+        val tv = TypedValue()
+        if (context.theme.resolveAttribute(android.R.attr.actionBarSize, tv, true)) {
+            return TypedValue.complexToDimensionPixelSize(tv.data, context.resources.displayMetrics)
+        }
+        return (56f * context.resources.displayMetrics.density).toInt()
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun animateVisibility(
+        view: View,
+        visible: Boolean,
+        scaleFrom: Float = 0.94f,
+        durationMs: Long = 220L
+    ) {
+        view.animate().cancel()
+        if (visible) {
+            if (view.visibility == View.VISIBLE && view.alpha == 1f) return
+            view.visibility = View.VISIBLE
+            view.alpha = 0f
+            view.scaleX = scaleFrom
+            view.scaleY = scaleFrom
+            view.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(durationMs)
+                .setInterpolator(emphasizedDecelerate)
+                .withLayer()
+                .start()
+        } else {
+            if (view.visibility != View.VISIBLE) return
+            view.animate()
+                .alpha(0f)
+                .scaleX(scaleFrom)
+                .scaleY(scaleFrom)
+                .setDuration((durationMs * 0.75f).toLong().coerceAtLeast(120L))
+                .setInterpolator(emphasizedAccelerate)
+                .withLayer()
+                .withEndAction {
+                    view.visibility = View.GONE
+                    view.alpha = 1f
+                    view.scaleX = 1f
+                    view.scaleY = 1f
+                }
+                .start()
+        }
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun staggerChildren(
+        container: ViewGroup,
+        stepDelayMs: Long = 24L,
+        maxAnimated: Int = 8,
+        offsetDp: Float = 14f
+    ) {
+        val offsetPx = offsetDp * container.resources.displayMetrics.density
+        var index = 0
+        for (i in 0 until container.childCount) {
+            val child = container.getChildAt(i)
+            if (child.visibility != View.VISIBLE) continue
+            if (index >= maxAnimated) break
+            child.alpha = 0f
+            child.translationY = offsetPx
+            child.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(index * stepDelayMs)
+                .setDuration(240L)
+                .setInterpolator(emphasizedDecelerate)
+                .withLayer()
+                .start()
+            index++
         }
     }
 
