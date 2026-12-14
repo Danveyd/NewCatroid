@@ -32,7 +32,7 @@
     <color name="checkbox_and_radio_button_description">#F0F5FA</color>
     <color name="dialog_title_and_text_view">#F0F5FA</color>
     <color name="view_holder_headline">#F0F5FA</color>
-    <color name="view_holder_item_title">#7CC4FF</color>
+    <color name="view_holder_item_title">#F0F5FA</color>
     <color name="view_holder_item_details">#8FA3BF</color>
     <color name="spinner_icon_and_inactive_elements">#8FA3BF</color>
 
@@ -97,8 +97,8 @@
     <color name="bluetooth_device_color">#AADBF0</color>
 
     <!-- Icon Colors -->
-    <color name="landing_page_icons">@color/accent</color>
-    <color name="project_icons">@color/accent</color>
+    <color name="landing_page_icons">@color/solid_white</color>
+    <color name="project_icons">#8FA3BF</color>
     <color name="stage_icons_pressed">#e3f9fd</color>
 
     <color name="seekBarBackgroundTint">#FFA3A3A3</color>

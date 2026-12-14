@@ -28,7 +28,7 @@ import android.os.Bundle;
 import org.catrobat.catroid.R;
 import org.catrobat.catroid.ui.settingsfragments.AccessibilitySettingsFragment;
 import org.catrobat.catroid.ui.settingsfragments.SettingsFragment;
-
+import org.catrobat.catroid.ui.design.NcPreferenceStyler;
 import androidx.appcompat.widget.Toolbar;
 
 import static org.catrobat.catroid.ui.settingsfragments.AccessibilityProfilesFragment.SETTINGS_FRAGMENT_INTENT_KEY;
@@ -60,6 +60,7 @@ public class SettingsActivity extends BaseActivity {
 		getSupportActionBar().setDisplayHomeAsUpEnabled(true);
 		getSupportActionBar().setHomeButtonEnabled(true);
 		getSupportActionBar().setTitle(R.string.preference_title);
+		NcPreferenceStyler.setupSettingsActivity(this);
 	}
 
 	@Override

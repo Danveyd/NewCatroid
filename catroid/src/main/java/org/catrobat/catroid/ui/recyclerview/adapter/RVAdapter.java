@@ -23,6 +23,10 @@
 
 package org.catrobat.catroid.ui.recyclerview.adapter;
 
+import org.catrobat.catroid.ui.design.GroupPosition;
+import androidx.core.widget.ImageViewCompat;
+import androidx.core.content.ContextCompat;
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -89,8 +93,10 @@ public abstract class RVAdapter<T> extends RecyclerView.Adapter<CheckableViewHol
 	@Override
 	public void onBindViewHolder(CheckableViewHolder holder, int position) {
 		T item = items.get(position);
-		boolean isCardSelected = showCheckBoxes && selectionManager.isPositionSelected(position);
-        MotionKit.styleListCard(holder.itemView, isCardSelected);
+		if (shouldStyleAsCard(position)) {
+            boolean isCardSelected = showCheckBoxes && selectionManager.isPositionSelected(position);
+            MotionKit.styleListCard(holder.itemView, isCardSelected, getGroupPositionForAdapterPosition(position));
+        }
 
 		holder.checkBox.setOnClickListener(v -> onCheckBoxClick(holder.getAdapterPosition()));
 		holder.itemView.setOnClickListener(v -> onItemClickListener.onItemClick(item, selectionManager));
@@ -103,20 +109,29 @@ public abstract class RVAdapter<T> extends RecyclerView.Adapter<CheckableViewHol
 		holder.checkBox.setChecked(selectionManager.isPositionSelected(position));
 
 		ImageView ripples = holder.itemView.findViewById(R.id.ic_ripples);
-		if (ripples != null && showRipples) {
-			ripples.setVisibility(View.VISIBLE);
-			holder.itemView.setOnLongClickListener(v -> {
-				onItemClickListener.onItemLongClick(item, holder);
-				return true;
-			});
-		} else if (ripples != null && !showRipples) {
-			ripples.setVisibility(View.GONE);
-			holder.itemView.setOnLongClickListener(v -> true);
-		}
+        if (ripples != null && showRipples) {
+            ripples.setVisibility(View.VISIBLE);
+            ImageViewCompat.setImageTintList(
+                    ripples,
+                    ColorStateList.valueOf(ContextCompat.getColor(ripples.getContext(), R.color.nc_text_secondary))
+            );
+            ripples.setAlpha(0.5f);
+            holder.itemView.setOnLongClickListener(v -> {
+                onItemClickListener.onItemLongClick(item, holder);
+                return true;
+            });
+        } else if (ripples != null) {
+            ripples.setVisibility(View.GONE);
+            holder.itemView.setOnLongClickListener(v -> true);
+        }
 
-		ImageButton settings = holder.itemView.findViewById(R.id.settings_button);
-		if (settings != null && showSettings) {
+        ImageButton settings = holder.itemView.findViewById(R.id.settings_button);
+        if (settings != null && showSettings) {
             settings.setVisibility(View.VISIBLE);
+            ImageViewCompat.setImageTintList(
+                    settings,
+                    ColorStateList.valueOf(ContextCompat.getColor(settings.getContext(), R.color.nc_text_secondary))
+            );
             MotionKit.applySpringTouch(settings, 0.88f);
         } else if (settings != null) {
             settings.setVisibility(View.GONE);
@@ -270,4 +285,16 @@ public abstract class RVAdapter<T> extends RecyclerView.Adapter<CheckableViewHol
 
 		void onSettingsClick(T item, View view);
 	}
+
+	protected boolean shouldStyleAsCard(int position) {
+        return true;
+    }
+
+    protected GroupPosition getGroupPositionForAdapterPosition(int position) {
+        int count = getItemCount();
+        if (count <= 1) return GroupPosition.SINGLE;
+        if (position == 0) return GroupPosition.TOP;
+        if (position == count - 1) return GroupPosition.BOTTOM;
+        return GroupPosition.MIDDLE;
+    }
 }

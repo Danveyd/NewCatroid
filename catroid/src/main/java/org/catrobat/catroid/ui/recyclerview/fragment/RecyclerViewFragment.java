@@ -251,6 +251,7 @@ public abstract class RecyclerViewFragment<T extends Nameable> extends Fragment 
 		recyclerView = parentView.findViewById(R.id.recycler_view);
 		emptyView = parentView.findViewById(R.id.empty_view);
 		MotionKit.applySpringOverscroll(recyclerView, 48f);
+		MotionKit.bindResponsiveContentWidth(recyclerView, 16f);
 		MotionKit.bindActivityFloatingHeader(requireActivity(), recyclerView, true, true);
 		setShowProgressBar(true);
 		setHasOptionsMenu(true);

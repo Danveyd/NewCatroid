@@ -1,355 +1,330 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ~ Catroid: An on-device visual programming system for Android devices
-  ~ Copyright (C) 2010-2022 The Catrobat Team
-  ~ (<http://developer.catrobat.org/credits>)
-  ~
-  ~ This program is free software: you can redistribute it and/or modify
-  ~ it under the terms of the GNU Affero General Public License as
-  ~ published by the Free Software Foundation, either version 3 of the
-  ~ License, or (at your option) any later version.
-  ~
-  ~ An additional term exception under section 7 of the GNU Affero
-  ~ General Public License, version 3, is available at
-  ~ http://developer.catrobat.org/license_additional_term
-  ~
-  ~ This program is distributed in the hope that it will be useful,
-  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-  ~ GNU Affero General Public License for more details.
-  ~
-  ~ You should have received a copy of the GNU Affero General Public License
-  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
-  -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory android:title="@string/preference_title">
+        <ListPreference
+            android:defaultValue="false"
+            android:key="setting_multilingual"
+            android:summary="@string/preference_description_language"
+            android:title="@string/preference_title_language" />
 
-    <ListPreference
-        android:defaultValue="false"
-        android:key="setting_multilingual"
-        android:summary="@string/preference_description_language"
-        android:title="@string/preference_title_language" />
-
-    <!--<TrustListEditorPreference
-        android:defaultValue=""
-        android:key="setting_trusted_domains"
-        android:summary="@string/preference_description_web_access"
-        android:title="@string/preference_title_web_access" />-->
-
-    <PreferenceScreen
-        android:key="setting_ai_screen"
-        android:summary="@string/preference_description_ai"
-        android:title="@string/preference_title_ai" />
-
-    <CheckBoxPreference
-        android:defaultValue="false"
-        android:key="setting_multiplayer_variables_enabled"
-        android:summary="@string/preference_description_multiplayer_variables_enabled"
-        android:title="@string/preference_title_multiplayer_variables_enabled" />
-
-    <Preference
-        android:key="setting_embroidery_bricks_preference"
-        android:summary="@string/preference_description_embroidery_bricks"
-        android:title="@string/preference_title_enable_embroidery_bricks" />
-
-    <CheckBoxPreference
-        android:defaultValue="false"
-        android:key="setting_old_drag"
-        android:summary="@string/preference_title_old_dragd"
-        android:title="@string/preference_title_old_drag" />
-
-    <CheckBoxPreference
-        android:key="pref_pc_mode_enabled"
-        android:title="PC Mode"
-        android:summary="@string/preference_title_pcmode"
-        android:defaultValue="false" />
-
-    <PreferenceScreen
-        android:key="setting_workspace_screen"
-        android:title="@string/free_window_mode"
-        android:summary="@string/free_window_mode_sum">
-
-        <CheckBoxPreference
-            android:key="pref_free_window_mode"
-            android:title="@string/free_window_base"
-            android:summary=""
-            android:defaultValue="false" />
-
-        <CheckBoxPreference
-            android:key="pref_workspace_project_level"
-            android:title="@string/free_window_mode_project"
-            android:summary="@string/free_window_mode_project_sum"
-            android:defaultValue="false" />
-
-        <CheckBoxPreference
-            android:key="pref_workspace_stage"
-            android:title="@string/free_window_mode_stage"
-            android:summary="@string/free_window_mode_stage_sum"
-            android:defaultValue="false" />
-
-    </PreferenceScreen>
-
-    <CheckBoxPreference
-        android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
-        android:key="setting_embroidery_bricks_checkbox_preference"
-        android:summary="@string/preference_description_embroidery_bricks"
-        android:title="@string/preference_title_enable_embroidery_bricks" />
-
-    <CheckBoxPreference
-        android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
-        android:key="setting_plot_bricks"
-        android:summary="@string/preference_description_plot_bricks"
-        android:title="@string/preference_title_enable_plot_bricks" />
-
-    <CheckBoxPreference
-        android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
-        android:key="setting_neural_bricks"
-        android:summary="@string/preference_description_neural_bricks"
-        android:title="@string/preference_title_enable_neural_bricks" />
-
-    <CheckBoxPreference
-        android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
-        android:key="setting_pocketensor_bricks"
-        android:summary="@string/preference_description_pocketensor_bricks"
-        android:title="@string/pocketensor" />
-
-    <CheckBoxPreference
-        android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
-        android:key="setting_fast2d_bricks"
-        android:summary="@string/preference_description_fast2d_bricks"
-        android:title="@string/fast2d" />
-
-    <CheckBoxPreference
-        android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
-        android:key="setting_threed_bricks"
-        android:summary="@string/preference_description_threed"
-        android:title="@string/preference_title_enable_threed_bricks" />
-
-    <CheckBoxPreference
-        android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
-        android:key="setting_internet_bricks"
-        android:summary="@string/preference_description_internet_bricks"
-        android:title="@string/preference_title_enable_internet_bricks" />
-
-    <PreferenceScreen
-        android:key="setting_nxt_screen"
-        android:summary="@string/preference_description_mindstorms_nxt_bricks"
-        android:title="@string/preference_title_enable_mindstorms_nxt_bricks" />
-
-
-    <PreferenceScreen
-        android:key="setting_ev3_screen"
-        android:summary="@string/preference_description_mindstorms_ev3_bricks"
-        android:title="@string/preference_title_enable_mindstorms_ev3_bricks" />
-
-    <PreferenceScreen
-        android:key="settings_drone_screen"
-        android:summary="@string/preference_description_quadcopter_bricks"
-        android:title="@string/preference_title_enable_quadcopter_bricks" />
-
-    <CheckBoxPreference
-        android:defaultValue="false"
-        android:key="setting_parrot_jumping_sumo_bricks"
-        android:summary="@string/preference_description_jumpingsumo_bricks"
-        android:title="@string/preference_title_enable_jumpingsumo_bricks" />
-
-     <CheckBoxPreference
-         android:defaultValue="false"
-         android:key="setting_arduino_bricks"
-         android:summary="@string/preference_description_arduino_bricks"
-         android:title="@string/preference_title_enable_arduino_bricks" />
-
-    <CheckBoxPreference
-        android:defaultValue="false"
-        android:key="setting_nfc_bricks"
-        android:summary="@string/preference_description_nfc_bricks"
-        android:title="@string/preference_title_enable_nfc_bricks" />
-
-    <PreferenceScreen
-        android:key="settings_raspberry_screen"
-        android:summary="@string/preference_description_raspi_bricks"
-        android:title="@string/preference_title_enable_raspi_bricks" />
-
-    <Preference
-        android:key="setting_enable_phiro_bricks_preference"
-        android:summary="@string/preference_description_phiro_bricks"
-        android:title="@string/preference_title_enable_phiro_bricks" />
-
-    <CheckBoxPreference
-        android:defaultValue="@string/FEATURE_PHIRO_PREFERENCES_ENABLED"
-        android:key="setting_enable_phiro_bricks_checkbox_preference"
-        android:summary="@string/preference_description_phiro_bricks"
-        android:title="@string/preference_title_enable_phiro_bricks" />
-
-    <CheckBoxPreference
-        android:defaultValue="false"
-        android:key="setting_cast_globally_enabled"
-        android:summary="@string/preference_description_cast_feature_globally_enabled"
-        android:title="@string/preference_title_cast_feature_globally_enabled" />
-
-    <PreferenceScreen
-        android:key="setting_accessibility_screen"
-        android:summary="@string/preference_description_accessibility"
-        android:title="@string/preference_title_accessibility" />
-
-    <PreferenceScreen
-        android:key="setting_block_grouping_screen"
-        android:summary="@string/preference_description_block_grouping"
-        android:title="@string/preference_title_block_grouping">
+        <PreferenceScreen
+            android:key="setting_accessibility_screen"
+            android:summary="@string/preference_description_accessibility"
+            android:title="@string/preference_title_accessibility" />
 
         <CheckBoxPreference
             android:defaultValue="false"
-            android:key="pref_grouping_event"
-            android:summary="@string/preference_description_grouping_event"
-            android:title="@string/preference_title_grouping_event" />
+            android:key="pref_pc_mode_enabled"
+            android:summary="@string/preference_title_pcmode"
+            android:title="PC Mode" />
 
+        <PreferenceScreen
+            android:key="setting_workspace_screen"
+            android:summary="@string/free_window_mode_sum"
+            android:title="@string/free_window_mode">
+
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="pref_free_window_mode"
+                android:summary=""
+                android:title="@string/free_window_base" />
+
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="pref_workspace_project_level"
+                android:summary="@string/free_window_mode_project_sum"
+                android:title="@string/free_window_mode_project" />
+
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="pref_workspace_stage"
+                android:summary="@string/free_window_mode_stage_sum"
+                android:title="@string/free_window_mode_stage" />
+        </PreferenceScreen>
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/tab_scripts">
         <CheckBoxPreference
             android:defaultValue="false"
-            android:key="pref_grouping_control"
-            android:summary="@string/preference_description_grouping_control"
-            android:title="@string/preference_title_grouping_control" />
+            android:key="setting_old_drag"
+            android:summary="@string/preference_title_old_dragd"
+            android:title="@string/preference_title_old_drag" />
 
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:key="pref_grouping_motion"
-            android:summary="@string/preference_description_grouping_motion"
-            android:title="@string/preference_title_grouping_motion" />
+        <PreferenceScreen
+            android:key="setting_block_grouping_screen"
+            android:summary="@string/preference_description_block_grouping"
+            android:title="@string/preference_title_block_grouping">
 
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:key="pref_grouping_sound"
-            android:summary="@string/preference_description_grouping_sound"
-            android:title="@string/preference_title_grouping_sound" />
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="pref_grouping_event"
+                android:summary="@string/preference_description_grouping_event"
+                android:title="@string/preference_title_grouping_event" />
 
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:key="pref_grouping_looks"
-            android:summary="@string/preference_description_grouping_looks"
-            android:title="@string/preference_title_grouping_looks" />
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="pref_grouping_control"
+                android:summary="@string/preference_description_grouping_control"
+                android:title="@string/preference_title_grouping_control" />
 
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:key="pref_grouping_data"
-            android:summary="@string/preference_description_grouping_data"
-            android:title="@string/preference_title_grouping_data" />
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="pref_grouping_motion"
+                android:summary="@string/preference_description_grouping_motion"
+                android:title="@string/preference_title_grouping_motion" />
 
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:key="pref_grouping_device"
-            android:summary="@string/preference_description_grouping_device"
-            android:title="@string/preference_title_grouping_device" />
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="pref_grouping_sound"
+                android:summary="@string/preference_description_grouping_sound"
+                android:title="@string/preference_title_grouping_sound" />
+
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="pref_grouping_looks"
+                android:summary="@string/preference_description_grouping_looks"
+                android:title="@string/preference_title_grouping_looks" />
+
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="pref_grouping_data"
+                android:summary="@string/preference_description_grouping_data"
+                android:title="@string/preference_title_grouping_data" />
+
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="pref_grouping_device"
+                android:summary="@string/preference_description_grouping_device"
+                android:title="@string/preference_title_grouping_device" />
+
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:key="pref_grouping_threed"
+                android:summary="@string/preference_description_grouping_threed"
+                android:title="@string/preference_title_grouping_threed" />
+        </PreferenceScreen>
 
         <CheckBoxPreference
             android:defaultValue="true"
-            android:key="pref_grouping_threed"
-            android:summary="@string/preference_description_grouping_threed"
-            android:title="@string/preference_title_grouping_threed" />
+            android:key="pref_code_analysis_enabled"
+            android:summary="@string/code_analysis_desc"
+            android:title="@string/code_analysis_title" />
 
-    </PreferenceScreen>
+        <CheckBoxPreference
+            android:defaultValue="@string/SNACKBAR_HINTS_ENABLED"
+            android:key="setting_enable_hints"
+            android:summary="@string/preference_description_hints"
+            android:title="@string/preference_title_enable_hints" />
 
-    <CheckBoxPreference
-        android:defaultValue="@string/SNACKBAR_HINTS_ENABLED"
-        android:key="setting_enable_hints"
-        android:summary="@string/preference_description_hints"
-        android:title="@string/preference_title_enable_hints" />
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="setting_multiplayer_variables_enabled"
+            android:summary="@string/preference_description_multiplayer_variables_enabled"
+            android:title="@string/preference_title_multiplayer_variables_enabled" />
+    </PreferenceCategory>
 
-    <CheckBoxPreference
-        android:defaultValue="@string/DEBUG_MODE"
-        android:key="setting_test_bricks"
-        android:summary="@string/preference_description_test_bricks"
-        android:title="@string/preference_title_enable_test_bricks" />
+    <PreferenceCategory
+        android:key="category_extensions_bricks"
+        android:title="@string/project_options_extensions">
 
-    <CheckBoxPreference
-        android:key="pref_1_april_enabled"
-        android:title="1 APRIL"
-        android:summary=":]"
-        android:defaultValue="false" />
+        <PreferenceScreen
+            android:key="setting_ai_screen"
+            android:summary="@string/preference_description_ai"
+            android:title="@string/preference_title_ai" />
 
-    <CheckBoxPreference
-        android:key="pref_code_analysis_enabled"
-        android:title="@string/code_analysis_title"
-        android:summary="@string/code_analysis_desc"
-        android:defaultValue="true" />
+        <PreferenceScreen
+            android:icon="@drawable/ic_ai_sparkle"
+            android:key="setting_llm_screen"
+            android:summary="Настройка провайдеров Gemini, DeepSeek, OpenAI и скриптов"
+            android:title="Нейросети и генерация (LLM)" />
+
+        <Preference
+            android:key="setting_embroidery_bricks_preference"
+            android:summary="@string/preference_description_embroidery_bricks"
+            android:title="@string/preference_title_enable_embroidery_bricks" />
+
+        <CheckBoxPreference
+            android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
+            android:key="setting_embroidery_bricks_checkbox_preference"
+            android:summary="@string/preference_description_embroidery_bricks"
+            android:title="@string/preference_title_enable_embroidery_bricks" />
+
+        <CheckBoxPreference
+            android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
+            android:key="setting_plot_bricks"
+            android:summary="@string/preference_description_plot_bricks"
+            android:title="@string/preference_title_enable_plot_bricks" />
+
+        <CheckBoxPreference
+            android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
+            android:key="setting_neural_bricks"
+            android:summary="@string/preference_description_neural_bricks"
+            android:title="@string/preference_title_enable_neural_bricks" />
+
+        <CheckBoxPreference
+            android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
+            android:key="setting_pocketensor_bricks"
+            android:summary="@string/preference_description_pocketensor_bricks"
+            android:title="@string/pocketensor" />
+
+        <CheckBoxPreference
+            android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
+            android:key="setting_fast2d_bricks"
+            android:summary="@string/preference_description_fast2d_bricks"
+            android:title="@string/fast2d" />
+
+        <CheckBoxPreference
+            android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
+            android:key="setting_threed_bricks"
+            android:summary="@string/preference_description_threed"
+            android:title="@string/preference_title_enable_threed_bricks" />
+
+        <CheckBoxPreference
+            android:defaultValue="@string/FEATURE_EMBROIDERY_PREFERENCES_ENABLED"
+            android:key="setting_internet_bricks"
+            android:summary="@string/preference_description_internet_bricks"
+            android:title="@string/preference_title_enable_internet_bricks" />
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="setting_cast_globally_enabled"
+            android:summary="@string/preference_description_cast_feature_globally_enabled"
+            android:title="@string/preference_title_cast_feature_globally_enabled" />
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="setting_nfc_bricks"
+            android:summary="@string/preference_description_nfc_bricks"
+            android:title="@string/preference_title_enable_nfc_bricks" />
+
+        <PreferenceScreen
+            android:key="setting_nxt_screen"
+            android:summary="@string/preference_description_mindstorms_nxt_bricks"
+            android:title="@string/preference_title_enable_mindstorms_nxt_bricks" />
+
+        <PreferenceScreen
+            android:key="setting_ev3_screen"
+            android:summary="@string/preference_description_mindstorms_ev3_bricks"
+            android:title="@string/preference_title_enable_mindstorms_ev3_bricks" />
+
+        <PreferenceScreen
+            android:key="settings_drone_screen"
+            android:summary="@string/preference_description_quadcopter_bricks"
+            android:title="@string/preference_title_enable_quadcopter_bricks" />
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="setting_parrot_jumping_sumo_bricks"
+            android:summary="@string/preference_description_jumpingsumo_bricks"
+            android:title="@string/preference_title_enable_jumpingsumo_bricks" />
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="setting_arduino_bricks"
+            android:summary="@string/preference_description_arduino_bricks"
+            android:title="@string/preference_title_enable_arduino_bricks" />
+
+        <PreferenceScreen
+            android:key="settings_raspberry_screen"
+            android:summary="@string/preference_description_raspi_bricks"
+            android:title="@string/preference_title_enable_raspi_bricks" />
+
+        <Preference
+            android:key="setting_enable_phiro_bricks_preference"
+            android:summary="@string/preference_description_phiro_bricks"
+            android:title="@string/preference_title_enable_phiro_bricks" />
+
+        <CheckBoxPreference
+            android:defaultValue="@string/FEATURE_PHIRO_PREFERENCES_ENABLED"
+            android:key="setting_enable_phiro_bricks_checkbox_preference"
+            android:summary="@string/preference_description_phiro_bricks"
+            android:title="@string/preference_title_enable_phiro_bricks" />
+    </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/community_title">
         <Preference
             android:key="setting_community_login"
-            android:title="@string/acc_title"
-            android:summary="@string/acc_desc" />
+            android:summary="@string/acc_desc"
+            android:title="@string/acc_title" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/github_integration">
-
         <Preference
             android:key="setting_github_login"
-            android:title="@string/github_account"
-            android:summary="@string/github_not_logged_in" />
-
+            android:summary="@string/github_not_logged_in"
+            android:title="@string/github_account" />
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:title="@string/additions"
-        android:key="category_additions" >
+        android:key="category_additions"
+        android:title="@string/additions">
 
         <PreferenceScreen
+            android:icon="@android:drawable/ic_menu_add"
             android:key="setting_plugins_screen"
-            android:title="@string/plugins"
             android:summary="@string/plugins_desc"
-            android:icon="@android:drawable/ic_menu_add" />
+            android:title="@string/plugins" />
 
         <Preference
+            android:icon="@android:drawable/stat_sys_download_done"
             android:key="setting_manage_modules"
-            android:title="@string/modules_settings_title"
             android:summary="@string/modules_settings_desc"
-            android:icon="@android:drawable/stat_sys_download_done" />
+            android:title="@string/modules_settings_title" />
 
         <PreferenceScreen
+            android:icon="@android:drawable/ic_menu_add"
             android:key="setting_ide_screen"
-            android:title="IDE"
             android:summary="@string/ide_desc"
-            android:icon="@android:drawable/ic_menu_add" />
-
+            android:title="IDE" />
     </PreferenceCategory>
 
-    <!-- https://www.meme-arsenal.com/memes/d3d151ea76e2feed9edb2d82e14133ff.jpg -->
+    <PreferenceCategory
+        android:key="category_developer"
+        android:title="@string/pref_developer_mode_title">
 
-    <CheckBoxPreference
-        android:defaultValue="true"
-        android:key="setting_enable_crash_reports"
-        android:summary="@string/preference_description_crash_reports"
-        android:title="@string/preference_title_enable_crash_reports" />
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="setting_enable_crash_reports"
+            android:summary="@string/preference_description_crash_reports"
+            android:title="@string/preference_title_enable_crash_reports" />
 
-    <CheckBoxPreference
-        android:defaultValue="false"
-        android:key="setting_developer_mode_enabled"
-        android:summary="@string/pref_developer_mode_summary"
-        android:title="@string/pref_developer_mode_title" />
-
-    <PreferenceScreen
-        android:key="setting_kove_ai_screen"
-        android:title="@string/pref_ai_settings_title"
-        android:dependency="setting_developer_mode_enabled">
+        <CheckBoxPreference
+            android:defaultValue="@string/DEBUG_MODE"
+            android:key="setting_test_bricks"
+            android:summary="@string/preference_description_test_bricks"
+            android:title="@string/preference_title_enable_test_bricks" />
 
         <CheckBoxPreference
             android:defaultValue="false"
-            android:key="setting_kove_ai_autocomplete"
-            android:title="@string/pref_ai_autocomplete_title"
-            android:summary="@string/pref_ai_autocomplete_summary" />
-    </PreferenceScreen>
+            android:key="setting_developer_mode_enabled"
+            android:summary="@string/pref_developer_mode_summary"
+            android:title="@string/pref_developer_mode_title" />
 
-    <PreferenceScreen
-        android:key="setting_llm_screen"
-        android:title="Нейросети и генерация (LLM)"
-        android:summary="Настройка провайдеров Gemini, DeepSeek, OpenAI и скриптов"
-        android:icon="@drawable/ic_ai_sparkle" />
+        <PreferenceScreen
+            android:dependency="setting_developer_mode_enabled"
+            android:key="setting_kove_ai_screen"
+            android:title="@string/pref_ai_settings_title">
 
+            <CheckBoxPreference
+                android:defaultValue="false"
+                android:key="setting_kove_ai_autocomplete"
+                android:summary="@string/pref_ai_autocomplete_summary"
+                android:title="@string/pref_ai_autocomplete_title" />
+        </PreferenceScreen>
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="pref_1_april_enabled"
+            android:summary=":]"
+            android:title="1 APRIL" />
+    </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/recovery">
         <Preference
             android:key="setting_recover_projects"
-            android:title="@string/recovery_btn"
-            android:summary="@string/recovery_desc" />
+            android:summary="@string/recovery_desc"
+            android:title="@string/recovery_btn" />
     </PreferenceCategory>
 
 </PreferenceScreen>

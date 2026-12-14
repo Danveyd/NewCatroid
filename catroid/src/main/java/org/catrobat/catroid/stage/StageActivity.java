@@ -1701,7 +1701,7 @@ public class StageActivity extends AndroidApplication implements ContextProvider
 		super.onDestroy();
 
 		DynamicIslandManager.removeTaskSilently(NcTransitions.TASK_STAGE_LAUNCH);
-        NcTransitions.clearPendingStageReveal();
+        NcTransitions.resetStageLaunchState();
 
 		if (NativeBridge.INSTANCE.isWorking()) NativeBridge.INSTANCE.cleanupAllInstances();
 

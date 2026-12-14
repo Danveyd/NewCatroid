@@ -1,85 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ~ Catroid: An on-device visual programming system for Android devices
-  ~ Copyright (C) 2010-2022 The Catrobat Team
-  ~ (<http://developer.catrobat.org/credits>)
-  ~
-  ~ This program is free software: you can redistribute it and/or modify
-  ~ it under the terms of the GNU Affero General Public License as
-  ~ published by the Free Software Foundation, either version 3 of the
-  ~ License, or (at your option) any later version.
-  ~
-  ~ An additional term exception under section 7 of the GNU Affero
-  ~ General Public License, version 3, is available at
-  ~ http://developer.catrobat.org/license_additional_term
-  ~
-  ~ This program is distributed in the hope that it will be useful,
-  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-  ~ GNU Affero General Public License for more details.
-  ~
-  ~ You should have received a copy of the GNU Affero General Public License
-  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
-  -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="@dimen/user_data_view_holder_height"
-    android:paddingStart="@dimen/view_holder_padding"
-    android:paddingEnd="@dimen/view_holder_padding"
-    android:layout_marginTop="?attr/element_spacing"
-    android:layout_marginBottom="?attr/element_spacing"
-    xmlns:tools="http://schemas.android.com/tools"
-    tools:ignore="Overdraw"
-    android:background="@drawable/button_background_selector">
+    android:background="@drawable/nc_list_tile_bg"
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:paddingStart="14dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="8dp"
+    android:tag="nc_card_target"
+    tools:ignore="Overdraw">
 
     <CheckBox
         android:id="@+id/checkbox"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
-        android:layout_marginEnd="@dimen/checkbox_margin"
-        android:visibility="gone" />
+        android:layout_marginEnd="10dp"
+        android:visibility="gone"
+        app:buttonTint="@color/nc_accent" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
             android:id="@+id/title_view"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:paddingEnd="@dimen/details_spacing"
-            android:paddingStart="@dimen/details_spacing"
-            android:textColor="@color/view_holder_item_title"
-            android:textSize="?attr/large"
-            android:minWidth="@dimen/data_view_space"
             android:ellipsize="end"
-            android:maxLines="1"/>
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:paddingEnd="12dp"
+            android:textColor="@color/nc_text_primary"
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/value_view"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:minWidth="@dimen/data_view_space"
             android:layout_weight="1"
-            android:textColor="@color/solid_white"
-            android:textSize="?attr/large"
             android:ellipsize="end"
-            android:maxLines="1"/>
+            android:gravity="end"
+            android:maxLines="1"
+            android:paddingEnd="8dp"
+            android:textColor="@color/nc_accent"
+            android:textSize="14sp" />
 
-           <ImageButton
-               android:id="@+id/settings_button"
-               android:layout_width="wrap_content"
-               android:layout_height="wrap_content"
-               android:layout_weight="0"
-               android:gravity="center_vertical"
-               android:backgroundTint="@color/accent"
-               android:background="@drawable/ic_more_vert"
-               android:contentDescription="@string/settings"/>
-
+        <ImageButton
+            android:id="@+id/settings_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_weight="0"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/settings"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_more_vert"
+            app:tint="@color/nc_text_secondary" />
     </LinearLayout>
 </LinearLayout>

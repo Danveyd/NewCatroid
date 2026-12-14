@@ -23,6 +23,7 @@
 
 package org.catrobat.catroid.ui.recyclerview.adapter;
 
+import org.catrobat.catroid.ui.design.GroupPosition;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
@@ -111,14 +112,22 @@ public class MultiViewSpriteAdapter extends SpriteAdapter {
 		}
 
 		if (holder.getItemViewType() == SPRITE_GROUP_ITEM) {
-			LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams
-					.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-			holder.itemView.setLayoutParams(params);
-			if (((GroupItemSprite) item).isCollapsed()) {
-				params.height = 0;
-				holder.itemView.setLayoutParams(params);
-			}
-		}
+            boolean collapsed = ((GroupItemSprite) item).isCollapsed();
+            holder.itemView.setVisibility(collapsed ? View.GONE : View.VISIBLE);
+            ViewGroup.LayoutParams rawLp = holder.itemView.getLayoutParams();
+            if (rawLp instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) rawLp;
+                if (collapsed) {
+                    mlp.height = 0;
+                    mlp.setMargins(0, 0, 0, 0);
+                } else {
+                    int mV = (int) Math.max(1f, 1.5f * context.getResources().getDisplayMetrics().density);
+                    mlp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    mlp.setMargins(0, mV, 0, mV);
+                }
+                holder.itemView.setLayoutParams(mlp);
+            }
+        }
 
 		holder.image.setImageBitmap(null);
 		if (!item.getLookList().isEmpty()) {
@@ -241,4 +250,14 @@ public class MultiViewSpriteAdapter extends SpriteAdapter {
 			backgroundView.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
 		}
 	}
+
+    @Override
+    protected GroupPosition getGroupPositionForAdapterPosition(int position) {
+        if (position <= 0) return GroupPosition.SINGLE;
+        int actorCount = getItemCount() - 1;
+        if (actorCount <= 1) return GroupPosition.SINGLE;
+        if (position == 1) return GroupPosition.TOP;
+        if (position == getItemCount() - 1) return GroupPosition.BOTTOM;
+        return GroupPosition.MIDDLE;
+    }
 }

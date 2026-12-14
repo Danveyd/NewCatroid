@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -19,9 +20,14 @@ import android.view.animation.PathInterpolator
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.catrobat.catroid.ProjectManager
 import org.catrobat.catroid.R
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.hypot
 
 object NcTransitions {
@@ -29,6 +35,9 @@ object NcTransitions {
     const val TASK_STAGE_LAUNCH = "stage_launch"
     private const val TAG_STAGE_REVEAL_GATE = "nc_stage_reveal_gate"
     private val emphasizedDecelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
+    private val revealInterpolator = PathInterpolator(0.22f, 1.0f, 0.36f, 1.0f)
+
+    private val isLaunchingStage = AtomicBoolean(false)
 
     private class PendingStageReveal(
         val bitmap: Bitmap?,
@@ -152,68 +161,114 @@ object NcTransitions {
         anchorView: View? = null
     ) {
         if (activity.isFinishing || activity.isDestroyed) return
+        if (!isLaunchingStage.compareAndSet(false, true)) return
 
-        val projectName = ProjectManager.getInstance().currentProject?.name
+        val pm = ProjectManager.getInstance()
+        val currentProject = pm.currentProject
+        val playingScene = pm.currentlyPlayingScene
         val prepTitle = if (Locale.getDefault().language == "ru") {
             "Подготовка ресурсов"
         } else {
             activity.getString(R.string.preparing_project)
         }
+
+        if (anchorView != null) {
+            MotionKit.hapticThreshold(anchorView)
+        }
+
         DynamicIslandManager.startTask(
             IslandTask(
                 id = TASK_STAGE_LAUNCH,
                 title = prepTitle,
-                subtitle = projectName,
+                subtitle = currentProject?.name,
                 accentColor = 0xFF7CC4FF.toInt(),
                 progress = -1,
                 cancellable = false
             )
         )
 
-        val decorView = activity.window?.decorView as? ViewGroup
-        if (decorView != null && decorView.width > 0 && decorView.height > 0) {
-            val density = activity.resources.displayMetrics.density
-            val cx: Float
-            val cy: Float
-            val startRadius: Float
+        val targetOrientation = if (pm.isCurrentProjectLandscapeMode) {
+            Configuration.ORIENTATION_LANDSCAPE
+        } else {
+            Configuration.ORIENTATION_PORTRAIT
+        }
 
-            if (anchorView != null && anchorView.isAttachedToWindow && anchorView.width > 0 && anchorView.height > 0) {
-                val anchorLoc = IntArray(2)
-                val decorLoc = IntArray(2)
-                anchorView.getLocationInWindow(anchorLoc)
-                decorView.getLocationInWindow(decorLoc)
-                cx = (anchorLoc[0] - decorLoc[0]) + anchorView.width * 0.5f
-                cy = (anchorLoc[1] - decorLoc[1]) + anchorView.height * 0.5f
-                startRadius = (minOf(anchorView.width, anchorView.height) * 0.35f).coerceAtLeast(12f * density)
-                MotionKit.hapticThreshold(anchorView)
-            } else {
-                cx = decorView.width * 0.5f
-                cy = decorView.height - (56f * density)
-                startRadius = 20f * density
+        DynamicIslandManager.backgroundScope.launch {
+            try {
+                // Даём острову отрисоваться без тормозов на кадре нажатия
+                delay(70L)
+
+                // Прогреваем тяжёлые полигоны коллизий в фоне, пока крутится Dynamic Island
+                withContext(Dispatchers.IO) {
+                    val sprites = playingScene?.spriteList
+                    if (sprites != null) {
+                        for (i in 0 until sprites.size) {
+                            val looks = sprites[i]?.lookList ?: continue
+                            for (j in 0 until looks.size) {
+                                try {
+                                    looks[j]?.collisionInformation?.loadCollisionPolygon()
+                                } catch (_: Throwable) {
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (activity.isFinishing || activity.isDestroyed) {
+                    resetStageLaunchState()
+                    DynamicIslandManager.removeTaskSilently(TASK_STAGE_LAUNCH)
+                    return@launch
+                }
+
+                val decorView = activity.window?.decorView as? ViewGroup
+                val sameOrientation = activity.resources.configuration.orientation == targetOrientation
+                if (decorView != null && decorView.width > 0 && decorView.height > 0) {
+                    val density = activity.resources.displayMetrics.density
+                    val cx: Float
+                    val cy: Float
+                    val startRadius: Float
+
+                    if (anchorView != null && anchorView.isAttachedToWindow && anchorView.width > 0 && anchorView.height > 0) {
+                        val anchorLoc = IntArray(2)
+                        val decorLoc = IntArray(2)
+                        anchorView.getLocationInWindow(anchorLoc)
+                        decorView.getLocationInWindow(decorLoc)
+                        cx = (anchorLoc[0] - decorLoc[0]) + anchorView.width * 0.5f
+                        cy = (anchorLoc[1] - decorLoc[1]) + anchorView.height * 0.5f
+                        startRadius = (minOf(anchorView.width, anchorView.height) * 0.35f).coerceAtLeast(12f * density)
+                    } else {
+                        cx = decorView.width * 0.5f
+                        cy = decorView.height - (56f * density)
+                        startRadius = 20f * density
+                    }
+
+                    val snapshot = if (sameOrientation) captureHalfScaleSnapshot(decorView) else null
+                    clearPendingStageReveal()
+                    pendingReveal = PendingStageReveal(
+                        bitmap = snapshot,
+                        cx = cx,
+                        cy = cy,
+                        startRadius = startRadius,
+                        sourceWidth = decorView.width,
+                        sourceHeight = decorView.height,
+                        sourceOrientation = activity.resources.configuration.orientation
+                    )
+                } else {
+                    clearPendingStageReveal()
+                }
+
+                if (requestCode >= 0) {
+                    activity.startActivityForResult(intent, requestCode)
+                } else {
+                    activity.startActivity(intent)
+                }
+                @Suppress("DEPRECATION")
+                activity.overridePendingTransition(0, 0)
+            } catch (_: Throwable) {
+                resetStageLaunchState()
+                DynamicIslandManager.removeTaskSilently(TASK_STAGE_LAUNCH)
             }
-
-            val snapshot = captureDecorSnapshot(decorView)
-            clearPendingStageReveal()
-            pendingReveal = PendingStageReveal(
-                bitmap = snapshot,
-                cx = cx,
-                cy = cy,
-                startRadius = startRadius,
-                sourceWidth = decorView.width,
-                sourceHeight = decorView.height,
-                sourceOrientation = activity.resources.configuration.orientation
-            )
-        } else {
-            clearPendingStageReveal()
         }
-
-        if (requestCode >= 0) {
-            activity.startActivityForResult(intent, requestCode)
-        } else {
-            activity.startActivity(intent)
-        }
-        @Suppress("DEPRECATION")
-        activity.overridePendingTransition(0, 0)
     }
 
     @JvmStatic
@@ -240,6 +295,7 @@ object NcTransitions {
 
     @JvmStatic
     fun startStageReveal(overlayView: View?) {
+        isLaunchingStage.set(false)
         val gate = overlayView as? StageRevealGateView ?: return
         gate.startReveal()
     }
@@ -253,7 +309,14 @@ object NcTransitions {
     }
 
     @JvmStatic
+    fun resetStageLaunchState() {
+        isLaunchingStage.set(false)
+        clearPendingStageReveal()
+    }
+
+    @JvmStatic
     fun animateFloatingWindowEnter(windowView: View) {
+        isLaunchingStage.set(false)
         windowView.alpha = 0f
         windowView.scaleX = 0.86f
         windowView.scaleY = 0.86f
@@ -272,15 +335,18 @@ object NcTransitions {
         }
     }
 
-    private fun captureDecorSnapshot(decorView: ViewGroup): Bitmap? {
+    private fun captureHalfScaleSnapshot(decorView: ViewGroup): Bitmap? {
         return try {
+            val w = (decorView.width / 2).coerceAtLeast(1)
+            val h = (decorView.height / 2).coerceAtLeast(1)
             val islandHost = decorView.findViewById<View>(R.id.nc_dynamic_island_host)
             val prevVis = islandHost?.visibility
             if (islandHost != null && prevVis == View.VISIBLE) {
                 islandHost.visibility = View.INVISIBLE
             }
-            val bmp = Bitmap.createBitmap(decorView.width, decorView.height, Bitmap.Config.ARGB_8888)
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
+            canvas.scale(0.5f, 0.5f)
             decorView.draw(canvas)
             if (islandHost != null && prevVis != null) {
                 islandHost.visibility = prevVis
@@ -325,13 +391,22 @@ object NcTransitions {
             revealStarted = true
 
             if (width <= 0 || height <= 0) {
-                finishAndDetach()
+                post {
+                    if (width > 0 && height > 0) {
+                        beginRevealAnimator()
+                    } else {
+                        finishAndDetach()
+                    }
+                }
                 return
             }
+            beginRevealAnimator()
+        }
 
+        private fun beginRevealAnimator() {
             ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 460L
-                interpolator = emphasizedDecelerate
+                duration = 520L
+                interpolator = revealInterpolator
                 addUpdateListener { anim ->
                     revealProgress = anim.animatedValue as Float
                     invalidate()

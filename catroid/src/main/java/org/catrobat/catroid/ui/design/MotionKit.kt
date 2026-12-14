@@ -40,44 +40,81 @@ object MotionKit {
 
     @JvmStatic
     @JvmOverloads
+    fun bindResponsiveContentWidth(recyclerView: RecyclerView, minSideMarginDp: Float = 16f) {
+        val updatePadding = {
+            val width = recyclerView.width
+            if (width > 0) {
+                val density = recyclerView.resources.displayMetrics.density
+                val maxWidth = recyclerView.resources.getDimensionPixelSize(R.dimen.nc_content_max_width)
+                val minMargin = (minSideMarginDp * density).toInt()
+                val sidePad = if (width > maxWidth + minMargin * 2) {
+                    (width - maxWidth) / 2
+                } else {
+                    minMargin
+                }
+                if (recyclerView.paddingLeft != sidePad || recyclerView.paddingRight != sidePad) {
+                    recyclerView.clipToPadding = false
+                    recyclerView.setPadding(
+                        sidePad,
+                        recyclerView.paddingTop,
+                        sidePad,
+                        recyclerView.paddingBottom
+                    )
+                }
+            }
+        }
+        recyclerView.post(updatePadding)
+        recyclerView.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if ((right - left) != (oldRight - oldLeft)) {
+                recyclerView.post(updatePadding)
+            }
+        }
+    }
+
+    @JvmStatic
+    @JvmOverloads
     fun styleListCard(
         view: View,
         selected: Boolean = false,
-        cornerRadiusDp: Float = 18f
+        groupPosition: GroupPosition = GroupPosition.SINGLE
     ) {
-        val density = view.resources.displayMetrics.density
-        val radiusPx = cornerRadiusDp * density
+        val cardTarget = view.findViewWithTag<View>("nc_card_target") ?: view
+        val density = cardTarget.resources.displayMetrics.density
+        val bigR = 20f * density
+        val smallR = 5f * density
+        val topR = if (groupPosition == GroupPosition.TOP || groupPosition == GroupPosition.SINGLE) bigR else smallR
+        val bottomR = if (groupPosition == GroupPosition.BOTTOM || groupPosition == GroupPosition.SINGLE) bigR else smallR
 
-        if (styledCards.put(view, true) == null) {
-            val lp = view.layoutParams
+        if (styledCards.put(cardTarget, true) == null) {
+            val lp = cardTarget.layoutParams
             if (lp is ViewGroup.MarginLayoutParams) {
-                val mH = (12f * density).toInt()
-                val mV = (4f * density).toInt()
-                lp.setMargins(mH, mV, mH, mV)
-                view.layoutParams = lp
+                val mV = (1.5f * density).toInt().coerceAtLeast(1)
+                lp.setMargins(0, mV, 0, mV)
+                cardTarget.layoutParams = lp
             }
-            applySpringTouch(view, scaleDown = 0.975f, haptic = false)
+            applySpringTouch(cardTarget, scaleDown = 0.985f, haptic = false)
         }
 
         val bgColor = ContextCompat.getColor(
-            view.context,
+            cardTarget.context,
             if (selected) R.color.nc_accent_container else R.color.nc_surface
         )
-        val accentColor = ContextCompat.getColor(view.context, R.color.nc_accent)
+        val accentColor = ContextCompat.getColor(cardTarget.context, R.color.nc_accent)
         val rippleColor = Color.argb(38, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
 
+        val radii = floatArrayOf(topR, topR, topR, topR, bottomR, bottomR, bottomR, bottomR)
         val shape = GradientDrawable().apply {
             setColor(bgColor)
-            cornerRadius = radiusPx
+            cornerRadii = radii
             if (selected) {
                 setStroke((1.5f * density).toInt().coerceAtLeast(1), accentColor)
             }
         }
         val mask = GradientDrawable().apply {
             setColor(Color.WHITE)
-            cornerRadius = radiusPx
+            cornerRadii = radii
         }
-        view.background = RippleDrawable(ColorStateList.valueOf(rippleColor), shape, mask)
+        cardTarget.background = RippleDrawable(ColorStateList.valueOf(rippleColor), shape, mask)
     }
 
     @JvmStatic

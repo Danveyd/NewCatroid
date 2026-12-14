@@ -22,6 +22,8 @@
  */
 package org.catrobat.catroid.ui.settingsfragments;
 
+import org.catrobat.catroid.ui.design.DynamicIslandManager;
+import org.catrobat.catroid.ui.design.NcPreferenceStyler;
 import android.app.Activity;
 import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
@@ -197,34 +199,34 @@ public class SettingsFragment extends PreferenceFragment {
 			CheckBoxPreference embroideryPreference =
 					(CheckBoxPreference) findPreference(SETTINGS_SHOW_EMBROIDERY_BRICKS_CHECKBOX_PREFERENCE);
 			embroideryPreference.setEnabled(false);
-			screen.removePreference(embroideryPreference);
+			removePreferenceSafely(embroideryPreference);
 		}
 		if (!BuildConfig.FEATURE_PLOT_ENABLED) {
 			CheckBoxPreference plotPreference =
 					(CheckBoxPreference) findPreference(SETTINGS_SHOW_PLOT_BRICKS);
 			plotPreference.setEnabled(false);
-			screen.removePreference(plotPreference);
+			removePreferenceSafely(plotPreference);
 		}
 
 		if (!BuildConfig.FEATURE_NEURAL_ENABLED) {
 			CheckBoxPreference neuralPreference =
 					(CheckBoxPreference) findPreference(SETTINGS_SHOW_NEURAL_BRICKS);
 			neuralPreference.setEnabled(false);
-			screen.removePreference(neuralPreference);
+			removePreferenceSafely(neuralPreference);
 		}
 
 		if (!BuildConfig.FEATURE_THREED_ENABLED) {
 			CheckBoxPreference threedPreference =
 					(CheckBoxPreference) findPreference(SETTINGS_SHOW_THREED_BRICKS);
 			threedPreference.setEnabled(false);
-			screen.removePreference(threedPreference);
+			removePreferenceSafely(threedPreference);
 		}
 
 		if (!BuildConfig.FEATURE_INTERNET_ENABLED) {
 			CheckBoxPreference internetPreference =
 					(CheckBoxPreference) findPreference(SETTINGS_SHOW_INTERNET_BRICKS);
 			internetPreference.setEnabled(false);
-			screen.removePreference(internetPreference);
+			removePreferenceSafely(internetPreference);
 		}
 
 
@@ -232,51 +234,51 @@ public class SettingsFragment extends PreferenceFragment {
 			CheckBoxPreference phiroPreference =
 					(CheckBoxPreference) findPreference(SETTINGS_SHOW_PHIRO_BRICKS_CHECKBOX_PREFERENCE);
 			phiroPreference.setEnabled(false);
-			screen.removePreference(phiroPreference);
+			removePreferenceSafely(phiroPreference);
 		}
 
 		if (!BuildConfig.FEATURE_PARROT_JUMPING_SUMO_ENABLED) {
 			CheckBoxPreference jumpingSumoPreference = (CheckBoxPreference) findPreference(SETTINGS_SHOW_JUMPING_SUMO_BRICKS);
 			jumpingSumoPreference.setEnabled(false);
-			screen.removePreference(jumpingSumoPreference);
+			removePreferenceSafely(jumpingSumoPreference);
 		}
 
 		if (!BuildConfig.FEATURE_ARDUINO_ENABLED) {
 			CheckBoxPreference arduinoPreference = (CheckBoxPreference) findPreference(SETTINGS_SHOW_ARDUINO_BRICKS);
 			arduinoPreference.setEnabled(false);
-			screen.removePreference(arduinoPreference);
+			removePreferenceSafely(arduinoPreference);
 		}
 
 		if (!BuildConfig.FEATURE_RASPI_ENABLED) {
 			CheckBoxPreference raspiPreference = (CheckBoxPreference) findPreference(SETTINGS_SHOW_RASPI_BRICKS);
 			raspiPreference.setEnabled(false);
-			screen.removePreference(raspiPreference);
+			removePreferenceSafely(raspiPreference);
 		}
 
 		if (!BuildConfig.FEATURE_CAST_ENABLED) {
 			CheckBoxPreference globalCastPreference = (CheckBoxPreference) findPreference(SETTINGS_CAST_GLOBALLY_ENABLED);
 			globalCastPreference.setEnabled(false);
-			screen.removePreference(globalCastPreference);
+			removePreferenceSafely(globalCastPreference);
 		}
 
 		if (!BuildConfig.FEATURE_NFC_ENABLED) {
 			CheckBoxPreference nfcPreference = (CheckBoxPreference) findPreference(SETTINGS_SHOW_NFC_BRICKS);
 			nfcPreference.setEnabled(false);
-			screen.removePreference(nfcPreference);
+			removePreferenceSafely(nfcPreference);
 		}
 
 		if (!BuildConfig.FEATURE_MULTIPLAYER_VARIABLES_ENABLED) {
 			CheckBoxPreference multiplayerPreference =
 					(CheckBoxPreference) findPreference(SETTINGS_MULTIPLAYER_VARIABLES_ENABLED);
 			multiplayerPreference.setEnabled(false);
-			screen.removePreference(multiplayerPreference);
+			removePreferenceSafely(multiplayerPreference);
 		}
 
 		if (!BuildConfig.FEATURE_TESTBRICK_ENABLED) {
 			CheckBoxPreference testPreference =
 					(CheckBoxPreference) findPreference(SETTINGS_TEST_BRICKS);
 			testPreference.setEnabled(BuildConfig.DEBUG);
-			screen.removePreference(testPreference);
+			removePreferenceSafely(testPreference);
 		}
         Preference recoverPref = findPreference(SETTINGS_RECOVER_PROJECTS);
         if (recoverPref != null) {
@@ -318,10 +320,11 @@ public class SettingsFragment extends PreferenceFragment {
         final CheckBoxPreference devModePref = (CheckBoxPreference) findPreference("setting_developer_mode_enabled");
         final PreferenceScreen koveAiScreen = (PreferenceScreen) findPreference("setting_kove_ai_screen");
         final CheckBoxPreference aiAutocompletePref = (CheckBoxPreference) findPreference("setting_kove_ai_autocomplete");
+        final PreferenceCategory devCategory = (PreferenceCategory) findPreference("category_developer");
 
         if (devModePref != null && koveAiScreen != null) {
             if (!devModePref.isChecked()) {
-                getPreferenceScreen().removePreference(koveAiScreen);
+                removePreferenceSafely(koveAiScreen);
             }
         }
 
@@ -331,7 +334,7 @@ public class SettingsFragment extends PreferenceFragment {
                 public boolean onPreferenceChange(Preference preference, Object newValue) {
                     boolean isEnabled = (Boolean) newValue;
                     if (isEnabled) {
-                        new AlertDialog.Builder(getActivity())
+                        new AlertDialog.Builder(getActivity(), R.style.Theme_NewCatroid_Dialog)
                                 .setTitle(R.string.developer_mode_warning_title)
                                 .setMessage(R.string.developer_mode_warning_message)
                                 .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
@@ -343,7 +346,11 @@ public class SettingsFragment extends PreferenceFragment {
                                                 .edit().putBoolean("setting_developer_mode_enabled", true).apply();
 
                                         if (koveAiScreen != null) {
-                                            getPreferenceScreen().addPreference(koveAiScreen);
+                                            if (devCategory != null) {
+                                                devCategory.addPreference(koveAiScreen);
+                                            } else {
+                                                getPreferenceScreen().addPreference(koveAiScreen);
+                                            }
                                         }
                                     }
                                 })
@@ -358,7 +365,7 @@ public class SettingsFragment extends PreferenceFragment {
                         return false;
                     } else {
                         if (koveAiScreen != null) {
-                            getPreferenceScreen().removePreference(koveAiScreen);
+                            removePreferenceSafely(koveAiScreen);
                         }
                         if (aiAutocompletePref != null) {
                             aiAutocompletePref.setChecked(false);
@@ -367,32 +374,6 @@ public class SettingsFragment extends PreferenceFragment {
                         }
                         return true;
                     }
-                }
-            });
-        }
-
-        if (aiAutocompletePref != null) {
-            aiAutocompletePref.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
-                @Override
-                public boolean onPreferenceChange(Preference preference, Object newValue) {
-                    boolean isEnabled = (Boolean) newValue;
-                    if (isEnabled) {
-                        if (!org.catrobat.catroid.ai.KoveManager.isModelDownloaded(getActivity())) {
-                            org.catrobat.catroid.ai.KoveManager.showDownloadDialog(getActivity(), new org.catrobat.catroid.ai.KoveCallback() {
-                                @Override
-                                public void onResult(boolean success) {
-                                    if (success) {
-                                        aiAutocompletePref.setChecked(true);
-                                    } else {
-                                        aiAutocompletePref.setChecked(false);
-                                    }
-                                }
-                            });
-                            return false;
-                        }
-                        return true;
-                    }
-                    return true;
                 }
             });
         }
@@ -429,7 +410,7 @@ public class SettingsFragment extends PreferenceFragment {
     }
 
     private void showCommunityLogoutDialog() {
-        new AlertDialog.Builder(getActivity())
+        new AlertDialog.Builder(getActivity(), R.style.Theme_NewCatroid_Dialog)
                 .setTitle(R.string.sf_logout_confirm_title)
                 .setMessage(R.string.sf_logout_confirm_msg)
                 .setPositiveButton(R.string.sf_logout, (dialog, which) -> {
@@ -503,7 +484,7 @@ public class SettingsFragment extends PreferenceFragment {
                 org.catrobat.catroid.content.ProjectRecoveryManager.scanForLostProjects(getActivity());
 
         if (lostProjects.isEmpty()) {
-            android.widget.Toast.makeText(getActivity(), getString(R.string.sf_no_lost_projects), android.widget.Toast.LENGTH_SHORT).show();
+            DynamicIslandManager.showInfo(getString(R.string.sf_no_lost_projects));
             return;
         }
 
@@ -515,7 +496,7 @@ public class SettingsFragment extends PreferenceFragment {
             checkedItems[i] = true;
         }
 
-        new AlertDialog.Builder(getActivity())
+        new AlertDialog.Builder(getActivity(), R.style.Theme_NewCatroid_Dialog)
                 .setTitle(getString(R.string.sf_found_projects_title, lostProjects.size()))
                 .setMultiChoiceItems(displayNames, checkedItems, (dialog, which, isChecked) -> {
                     checkedItems[which] = isChecked;
@@ -542,7 +523,7 @@ public class SettingsFragment extends PreferenceFragment {
 
         String message = getString(R.string.sf_projects_processed, count);
 
-        new AlertDialog.Builder(getActivity())
+        new AlertDialog.Builder(getActivity(), R.style.Theme_NewCatroid_Dialog)
                 .setTitle(R.string.sf_done_title)
                 .setMessage(message)
                 .setCancelable(false)
@@ -568,7 +549,7 @@ public class SettingsFragment extends PreferenceFragment {
     }
 
 	private void showLogoutDialog() {
-		new AlertDialog.Builder(getActivity())
+		new AlertDialog.Builder(getActivity(), R.style.Theme_NewCatroid_Dialog)
 				.setTitle(R.string.github_logout_dialog_title)
 				.setMessage(R.string.github_logout_dialog_message)
 				.setPositiveButton(R.string.github_logout_button, (dialog, which) -> {
@@ -582,62 +563,69 @@ public class SettingsFragment extends PreferenceFragment {
 	@Override
 	public boolean onPreferenceTreeClick(PreferenceScreen preferenceScreen, Preference preference) {
 		String key = preference.getKey();
-		switch (key) {
-			case AI_SENSORS_SCREEN_KEY:
-				getFragmentManager().beginTransaction()
-						.replace(R.id.content_frame, new AISettingsFragment(),
-								AISettingsFragment.Companion.getTAG())
-						.addToBackStack(AISettingsFragment.Companion.getTAG())
-						.commit();
-				break;
-			case ACCESSIBILITY_SCREEN_KEY:
-				getFragmentManager().beginTransaction()
-						.replace(R.id.content_frame, new AccessibilitySettingsFragment(), AccessibilitySettingsFragment.TAG)
-						.addToBackStack(AccessibilitySettingsFragment.TAG)
-						.commit();
-				break;
-			case NXT_SCREEN_KEY:
-				getFragmentManager().beginTransaction()
-						.replace(R.id.content_frame, new NXTSensorsSettingsFragment(), NXTSensorsSettingsFragment.TAG)
-						.addToBackStack(NXTSensorsSettingsFragment.TAG)
-						.commit();
-				break;
-			case EV3_SCREEN_KEY:
-				getFragmentManager().beginTransaction()
-						.replace(R.id.content_frame, new Ev3SensorsSettingsFragment(), Ev3SensorsSettingsFragment.TAG)
-						.addToBackStack(Ev3SensorsSettingsFragment.TAG)
-						.commit();
-				break;
-			case DRONE_SCREEN_KEY:
-				getFragmentManager().beginTransaction()
-						.replace(R.id.content_frame, new ParrotARDroneSettingsFragment(),
-								ParrotARDroneSettingsFragment.TAG)
-						.addToBackStack(ParrotARDroneSettingsFragment.TAG)
-						.commit();
-				break;
-			case RASPBERRY_SCREEN_KEY:
-				getFragmentManager().beginTransaction()
-						.replace(R.id.content_frame, new RaspberryPiSettingsFragment(), RaspberryPiSettingsFragment.TAG)
-						.addToBackStack(RaspberryPiSettingsFragment.TAG)
-						.commit();
-				break;
-			case PLUGINS_SCREEN_KEY:
-				Intent intent = new Intent(getActivity(), PluginsActivity.class);
-				startActivity(intent);
-				break;
-            case IDE_SCREEN_KEY:
-                Intent intent2 = new Intent(getActivity(), IdeDashboardActivity.class);
-                startActivity(intent2);
-                break;
-			case LLM_SCREEN_KEY:
-				getFragmentManager().beginTransaction()
-						.replace(R.id.content_frame, new org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment(),
-								org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment.TAG)
-						.addToBackStack(org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment.TAG)
-						.commit();
-				break;
+		if (key != null) {
+			switch (key) {
+				case AI_SENSORS_SCREEN_KEY:
+					getFragmentManager().beginTransaction()
+							.replace(R.id.content_frame, new AISettingsFragment(),
+									AISettingsFragment.Companion.getTAG())
+							.addToBackStack(AISettingsFragment.Companion.getTAG())
+							.commit();
+					break;
+				case ACCESSIBILITY_SCREEN_KEY:
+					getFragmentManager().beginTransaction()
+							.replace(R.id.content_frame, new AccessibilitySettingsFragment(), AccessibilitySettingsFragment.TAG)
+							.addToBackStack(AccessibilitySettingsFragment.TAG)
+							.commit();
+					break;
+				case NXT_SCREEN_KEY:
+					getFragmentManager().beginTransaction()
+							.replace(R.id.content_frame, new NXTSensorsSettingsFragment(), NXTSensorsSettingsFragment.TAG)
+							.addToBackStack(NXTSensorsSettingsFragment.TAG)
+							.commit();
+					break;
+				case EV3_SCREEN_KEY:
+					getFragmentManager().beginTransaction()
+							.replace(R.id.content_frame, new Ev3SensorsSettingsFragment(), Ev3SensorsSettingsFragment.TAG)
+							.addToBackStack(Ev3SensorsSettingsFragment.TAG)
+							.commit();
+					break;
+				case DRONE_SCREEN_KEY:
+					getFragmentManager().beginTransaction()
+							.replace(R.id.content_frame, new ParrotARDroneSettingsFragment(),
+									ParrotARDroneSettingsFragment.TAG)
+							.addToBackStack(ParrotARDroneSettingsFragment.TAG)
+							.commit();
+					break;
+				case RASPBERRY_SCREEN_KEY:
+					getFragmentManager().beginTransaction()
+							.replace(R.id.content_frame, new RaspberryPiSettingsFragment(), RaspberryPiSettingsFragment.TAG)
+							.addToBackStack(RaspberryPiSettingsFragment.TAG)
+							.commit();
+					break;
+				case PLUGINS_SCREEN_KEY:
+					Intent intent = new Intent(getActivity(), PluginsActivity.class);
+					startActivity(intent);
+					break;
+				case IDE_SCREEN_KEY:
+					Intent intent2 = new Intent(getActivity(), IdeDashboardActivity.class);
+					startActivity(intent2);
+					break;
+				case LLM_SCREEN_KEY:
+					getFragmentManager().beginTransaction()
+							.replace(R.id.content_frame, new org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment(),
+									org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment.TAG)
+							.addToBackStack(org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment.TAG)
+							.commit();
+					break;
+			}
 		}
-		return super.onPreferenceTreeClick(preferenceScreen, preference);
+
+		boolean handled = super.onPreferenceTreeClick(preferenceScreen, preference);
+		if (preference instanceof PreferenceScreen && ((PreferenceScreen) preference).getDialog() != null) {
+			NcPreferenceStyler.stylePreferenceDialog(((PreferenceScreen) preference).getDialog());
+		}
+		return handled;
 	}
 
 	@SuppressWarnings("deprecation")
@@ -1058,4 +1046,17 @@ public class SettingsFragment extends PreferenceFragment {
 			getPreferenceScreen().removePreference(simplePreferenceField);
 		}
 	}
+
+	private void removePreferenceSafely(Preference pref) {
+        if (pref == null || screen == null) return;
+        if (screen.removePreference(pref)) return;
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            Preference p = screen.getPreference(i);
+            if (p instanceof PreferenceCategory) {
+                if (((PreferenceCategory) p).removePreference(pref)) {
+                    return;
+                }
+            }
+        }
+    }
 }
