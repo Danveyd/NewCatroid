@@ -23,6 +23,8 @@
 
 package org.catrobat.catroid.ui.recyclerview.adapter;
 
+import org.catrobat.catroid.ui.design.MotionKit;
+import org.catrobat.catroid.ui.design.GroupPosition;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -198,13 +200,16 @@ public class CategoryListRVAdapter extends RecyclerView.Adapter<ViewHolder> {
                 boolean isCollapsed = activeCollapsedHeaders.contains(visibleItem.headerTitle);
 
                 headlineView.setText(visibleItem.headerTitle.toUpperCase(Locale.getDefault()) + "   " + (isCollapsed ? "▶" : "▼"));
-                headlineView.setTextSize(15);
-                headlineView.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                headlineView.setTextSize(12.5f);
+                headlineView.setTextColor(androidx.core.content.ContextCompat.getColor(
+                        holder.itemView.getContext(), R.color.nc_accent));
+                headlineView.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+                headlineView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
 
-                headlineView.setBackgroundColor(0x0D000000);
-                int paddingLeft = (int) (16 * density);
-                int paddingTop = (int) (12 * density);
-                headlineView.setPadding(paddingLeft, paddingTop, paddingLeft, paddingTop);
+                int padH = (int) (12 * density);
+                int padTop = (int) (16 * density);
+                int padBot = (int) (8 * density);
+                headlineView.setPadding(padH, padTop, padH, padBot);
             }
 
             if (holder.title != null) {
@@ -237,6 +242,8 @@ public class CategoryListRVAdapter extends RecyclerView.Adapter<ViewHolder> {
                 holder.title.setText(item.text);
             }
 
+            MotionKit.styleListCard(holder.itemView, false, getGroupPosition(position));
+
             holder.itemView.setOnClickListener(v -> {
                 if (onItemClickListener != null) {
                     onItemClickListener.onItemClick(item);
@@ -263,5 +270,14 @@ public class CategoryListRVAdapter extends RecyclerView.Adapter<ViewHolder> {
 
     public interface OnItemClickListener {
         void onItemClick(CategoryListItem item);
+    }
+
+    private GroupPosition getGroupPosition(int position) {
+        boolean prevIsHeader = (position <= 0) || visibleItems.get(position - 1).isHeader;
+        boolean nextIsHeader = (position >= visibleItems.size() - 1) || visibleItems.get(position + 1).isHeader;
+        if (prevIsHeader && nextIsHeader) return GroupPosition.SINGLE;
+        if (prevIsHeader) return GroupPosition.TOP;
+        if (nextIsHeader) return GroupPosition.BOTTOM;
+        return GroupPosition.MIDDLE;
     }
 }

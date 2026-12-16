@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#04223F">
+    android:background="@color/nc_bg">
 
     <org.catrobat.catroid.ui.WaveLoadingView
         android:id="@+id/loading_progress_bar"
@@ -31,13 +31,13 @@
         android:layout_marginStart="40dp"
         android:layout_marginTop="24dp"
         android:layout_marginEnd="40dp"
+        android:alpha="0.85"
+        android:fontFamily="sans-serif"
         android:gravity="center"
-        android:text="@string/loading_fact_placeholder"
-        android:textColor="#A8DFF4"
-        android:textSize="14sp"
         android:lineSpacingMultiplier="1.25"
-        android:alpha="0.8"
-        android:fontFamily="sans-serif-light"
+        android:text="@string/loading_fact_placeholder"
+        android:textColor="@color/nc_text_secondary"
+        android:textSize="14sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/loading_progress_bar" />

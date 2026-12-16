@@ -1,5 +1,7 @@
 package org.catrobat.catroid.ui
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -40,8 +42,16 @@ class WaveLoadingView @JvmOverloads constructor(
     }
 
     private val density = resources.displayMetrics.density
-    private val accentColor = ContextCompat.getColor(context, R.color.accent) // #A8DFF4
+    private val accentColor = ContextCompat.getColor(context, R.color.nc_accent)
     private val random = Random()
+
+    private val paintGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = accentColor
+        alpha = 50
+        strokeWidth = 7f * density
+        strokeCap = Paint.Cap.ROUND
+    }
 
     private val paintMain = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -111,8 +121,8 @@ class WaveLoadingView @JvmOverloads constructor(
                 currentAmplitude = animation.animatedValue as Float
                 invalidate()
             }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) {
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
                     onComplete()
                 }
             })
@@ -136,9 +146,7 @@ class WaveLoadingView @JvmOverloads constructor(
         super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
-
         val centerY = h * 0.7f
-
         if (w <= 0 || h <= 0) return
 
         path1.reset()
@@ -174,6 +182,7 @@ class WaveLoadingView @JvmOverloads constructor(
             }
         }
 
+        canvas.drawPath(path1, paintGlow)
         canvas.drawPath(path1, paintMain)
     }
 }

@@ -431,12 +431,22 @@ public class FormulaEditorFragment extends Fragment implements ViewTreeObserver.
                         return true;
                     }
 
+					org.catrobat.catroid.ui.design.MotionKit.animateScale(view, 1f, 380f, 0.72f);
+
                     handleLongClick(view, event);
+                    return true;
+                }
+
+				if (event.getAction() == MotionEvent.ACTION_CANCEL) {
+                    view.setPressed(false);
+					org.catrobat.catroid.ui.design.MotionKit.animateScale(view, 1f, 380f, 0.72f);
                     return true;
                 }
 
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
                     view.setPressed(true);
+					org.catrobat.catroid.ui.design.MotionKit.animateScale(view, 0.92f, 500f, 0.85f);
+					org.catrobat.catroid.ui.design.MotionKit.hapticTick(view);
                     switch (view.getId()) {
 						case R.id.formula_editor_keyboard_compute:
 							showComputeDialog();
@@ -1377,6 +1387,7 @@ public class FormulaEditorFragment extends Fragment implements ViewTreeObserver.
 		fragment.onPrepareOptionsMenu(currentMenu);
 
 		getFragmentManager().beginTransaction()
+				.setCustomAnimations(R.anim.nc_push_enter, R.anim.nc_push_exit, R.anim.nc_pop_enter, R.anim.nc_pop_exit)
 				.hide(getFragmentManager().findFragmentByTag(FORMULA_EDITOR_FRAGMENT_TAG))
 				.add(R.id.fragment_container, fragment, tag)
 				.addToBackStack(tag)
@@ -1401,6 +1412,7 @@ public class FormulaEditorFragment extends Fragment implements ViewTreeObserver.
 		fragment.setArguments(bundle);
 
 		getFragmentManager().beginTransaction()
+				.setCustomAnimations(R.anim.nc_push_enter, R.anim.nc_push_exit, R.anim.nc_pop_enter, R.anim.nc_pop_exit)
 				.hide(getFragmentManager().findFragmentByTag(FORMULA_EDITOR_FRAGMENT_TAG))
 				.add(R.id.fragment_container, fragment, DataListFragment.TAG)
 				.addToBackStack(DataListFragment.TAG)

@@ -2,17 +2,27 @@
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:ordering="together">
     <objectAnimator
-        android:duration="260"
-        android:interpolator="@android:interpolator/fast_out_slow_in"
-        android:propertyName="translationX"
-        android:valueFrom="-80.0"
-        android:valueTo="0.0"
-        android:valueType="floatType" />
-    <objectAnimator
         android:duration="220"
         android:interpolator="@android:interpolator/fast_out_slow_in"
         android:propertyName="alpha"
+        android:startOffset="90"
         android:valueFrom="0.0"
+        android:valueTo="1.0"
+        android:valueType="floatType" />
+    <objectAnimator
+        android:duration="240"
+        android:interpolator="@android:interpolator/fast_out_slow_in"
+        android:propertyName="scaleX"
+        android:startOffset="90"
+        android:valueFrom="0.97"
+        android:valueTo="1.0"
+        android:valueType="floatType" />
+    <objectAnimator
+        android:duration="240"
+        android:interpolator="@android:interpolator/fast_out_slow_in"
+        android:propertyName="scaleY"
+        android:startOffset="90"
+        android:valueFrom="0.97"
         android:valueTo="1.0"
         android:valueType="floatType" />
 </set>

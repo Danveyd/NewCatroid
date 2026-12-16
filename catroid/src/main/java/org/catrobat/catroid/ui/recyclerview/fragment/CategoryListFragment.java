@@ -702,32 +702,36 @@ public class CategoryListFragment extends Fragment implements CategoryListRVAdap
         setHasOptionsMenu(true);
 
         float density = getResources().getDisplayMetrics().density;
-
-        recyclerView.setBackgroundColor(androidx.core.content.ContextCompat.getColor(getContext(), R.color.app_background));
+        int bgColor = androidx.core.content.ContextCompat.getColor(getContext(), R.color.nc_bg);
+        recyclerView.setBackgroundColor(bgColor);
+        parent.setBackgroundColor(bgColor);
 
         android.widget.FrameLayout containerLayout = new android.widget.FrameLayout(getContext());
+        containerLayout.setBackgroundColor(bgColor);
         containerLayout.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
 
-        int topPadding = (int) (72 * density);
+        int topPadding = (int) (74 * density);
+        int bottomPadding = (int) (112 * density);
         recyclerView.setPadding(
                 recyclerView.getPaddingLeft(),
                 topPadding,
                 recyclerView.getPaddingRight(),
-                recyclerView.getPaddingBottom()
+                bottomPadding
         );
         recyclerView.setClipToPadding(false);
+        org.catrobat.catroid.ui.design.MotionKit.bindResponsiveContentWidth(recyclerView, 16f);
 
         parent.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
 
         com.google.android.material.card.MaterialCardView cardView = new com.google.android.material.card.MaterialCardView(getContext());
-        cardView.setRadius(12 * density);
-        cardView.setCardElevation(4 * density);
+        cardView.setRadius(24 * density);
+        cardView.setCardElevation(0f);
         cardView.setStrokeWidth(0);
-        cardView.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(getContext(), R.color.button_background));
+        cardView.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(getContext(), R.color.nc_surface_elevated));
 
         android.widget.FrameLayout.LayoutParams cardParams = new android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
@@ -747,6 +751,15 @@ public class CategoryListFragment extends Fragment implements CategoryListRVAdap
         View searchPlate = searchView.findViewById(androidx.appcompat.R.id.search_plate);
         if (searchPlate != null) {
             searchPlate.setBackground(null);
+        }
+        android.widget.TextView searchText = searchView.findViewById(androidx.appcompat.R.id.search_src_text);
+        if (searchText != null) {
+            searchText.setTextColor(androidx.core.content.ContextCompat.getColor(getContext(), R.color.nc_text_primary));
+            searchText.setHintTextColor(androidx.core.content.ContextCompat.getColor(getContext(), R.color.nc_text_secondary));
+        }
+        android.widget.ImageView searchIcon = searchView.findViewById(androidx.appcompat.R.id.search_mag_icon);
+        if (searchIcon != null) {
+            searchIcon.setColorFilter(androidx.core.content.ContextCompat.getColor(getContext(), R.color.nc_accent));
         }
 
         searchView.setOnQueryTextListener(new androidx.appcompat.widget.SearchView.OnQueryTextListener() {
