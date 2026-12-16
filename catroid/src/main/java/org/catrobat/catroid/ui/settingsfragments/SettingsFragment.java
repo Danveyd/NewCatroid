@@ -1078,8 +1078,6 @@ public class SettingsFragment extends Fragment {
         editor.apply();
     }
 
-    }
-
     public static void setLegoMindstormsEV3SensorMapping(Context context, EV3Sensor.Sensor sensor, String sensorSetting) {
         getSharedPreferences(context).edit()
                 .putString(sensorSetting, sensor.getSensorCode())
