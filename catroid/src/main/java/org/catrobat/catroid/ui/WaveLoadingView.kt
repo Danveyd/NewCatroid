@@ -45,14 +45,6 @@ class WaveLoadingView @JvmOverloads constructor(
     private val accentColor = ContextCompat.getColor(context, R.color.nc_accent)
     private val random = Random()
 
-    private val paintGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        color = accentColor
-        alpha = 50
-        strokeWidth = 7f * density
-        strokeCap = Paint.Cap.ROUND
-    }
-
     private val paintMain = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = accentColor
@@ -182,7 +174,6 @@ class WaveLoadingView @JvmOverloads constructor(
             }
         }
 
-        canvas.drawPath(path1, paintGlow)
         canvas.drawPath(path1, paintMain)
     }
 }

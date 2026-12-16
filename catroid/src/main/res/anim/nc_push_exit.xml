@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shareInterpolator="false">
-    <translate
-        android:duration="300"
-        android:fromXDelta="0%"
-        android:interpolator="@interpolator/nc_emphasized_decelerate"
-        android:toXDelta="-22%" />
-    <alpha
-        android:duration="300"
-        android:fromAlpha="1.0"
-        android:interpolator="@interpolator/nc_emphasized_decelerate"
-        android:toAlpha="0.65" />
-</set>
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="320"
+    android:fromXDelta="0%"
+    android:interpolator="@interpolator/nc_emphasized_decelerate"
+    android:toXDelta="-24%" />

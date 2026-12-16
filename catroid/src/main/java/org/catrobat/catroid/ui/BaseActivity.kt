@@ -22,6 +22,11 @@
  */
 package org.catrobat.catroid.ui
 
+import android.view.View
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
+import org.catrobat.catroid.R
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityManager
@@ -63,6 +68,21 @@ abstract class BaseActivity : AppCompatActivity(), PermissionHandlingActivity {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentViewCreated(
+                    fm: FragmentManager,
+                    f: Fragment,
+                    v: View,
+                    savedInstanceState: Bundle?
+                ) {
+                    if (v.background == null) {
+                        v.setBackgroundColor(ContextCompat.getColor(this@BaseActivity, R.color.nc_bg))
+                    }
+                }
+            },
+            true
+        )
         SettingsFragment.setToChosenLanguage(this)
         applyAccessibilityStyles()
 

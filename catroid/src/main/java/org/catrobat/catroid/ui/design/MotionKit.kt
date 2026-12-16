@@ -546,16 +546,15 @@ object MotionKit {
         val scrim = activity.findViewById<View?>(R.id.nc_toolbar_scrim) ?: return
         val toolbar = activity.findViewById<View?>(R.id.toolbar)
         if (toolbar == null || toolbar.visibility != View.VISIBLE) {
+            scrim.animate().cancel()
             scrim.alpha = 0f
             return
         }
         val scrollable = findFirstScrollable(fragmentRoot)
-        if (scrollable == null) {
-            scrim.alpha = 0f
-            return
-        }
         val fadePx = (28f * activity.resources.displayMetrics.density).coerceAtLeast(1f)
-        scrim.alpha = computeScrollProgress(scrollable, fadePx)
+        val targetAlpha = if (scrollable == null) 0f else computeScrollProgress(scrollable, fadePx)
+        scrim.animate().cancel()
+        scrim.animate().alpha(targetAlpha).setDuration(150L).start()
     }
 
     private fun computeScrollProgress(scrollable: View, fadePx: Float): Float {

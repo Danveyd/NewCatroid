@@ -1378,16 +1378,24 @@ public class FormulaEditorFragment extends Fragment implements ViewTreeObserver.
             return;
         }
 
+		if (getFragmentManager() == null || getFragmentManager().findFragmentByTag(tag) != null) {
+			return;
+		}
+
 		CategoryListFragment fragment = new CategoryListFragment();
 		Bundle bundle = new Bundle();
 		bundle.putString(CategoryListFragment.ACTION_BAR_TITLE_BUNDLE_ARGUMENT,
 				getActivity().getString(actionbarResId));
 		bundle.putString(CategoryListFragment.FRAGMENT_TAG_BUNDLE_ARGUMENT, tag);
 		fragment.setArguments(bundle);
-		fragment.onPrepareOptionsMenu(currentMenu);
 
 		getFragmentManager().beginTransaction()
-				.setCustomAnimations(R.anim.nc_push_enter, R.anim.nc_push_exit, R.anim.nc_pop_enter, R.anim.nc_pop_exit)
+				.setCustomAnimations(
+						R.anim.nc_push_enter,
+						R.anim.nc_push_exit,
+						R.anim.nc_pop_enter,
+						R.anim.nc_pop_exit
+				)
 				.hide(getFragmentManager().findFragmentByTag(FORMULA_EDITOR_FRAGMENT_TAG))
 				.add(R.id.fragment_container, fragment, tag)
 				.addToBackStack(tag)

@@ -163,6 +163,7 @@
             android:text="@string/add_look_empty_object"
             android:textColor="@color/nc_text_primary"
             android:textSize="15.5sp"
+            app:drawableTint="@color/nc_text_primary"
             app:drawableEndCompat="@drawable/ic_nc_chevron_right"
             app:drawableStartCompat="@drawable/ic_plus" />
 

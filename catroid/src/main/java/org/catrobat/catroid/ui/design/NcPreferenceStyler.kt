@@ -70,7 +70,6 @@ object NcPreferenceStyler {
 
         @Suppress("DEPRECATION")
         activity.fragmentManager.addOnBackStackChangedListener {
-            scrim?.alpha = 0f
             scanAndStyle()
             contentFrame.post(scanAndStyle)
         }
@@ -122,7 +121,15 @@ object NcPreferenceStyler {
         }
 
         if (hookedLists.put(listView, true) == true) {
-            if (scrim != null) updateScrimAlpha()
+            if (scrim != null) {
+                scrim.animate().cancel()
+                val firstPos = listView.firstVisiblePosition
+                val offset = if (firstPos > 0) fadePx else {
+                    val c = listView.getChildAt(0)
+                    if (c == null) 0f else (listView.paddingTop - c.top).toFloat().coerceAtLeast(0f)
+                }
+                scrim.animate().alpha((offset / fadePx).coerceIn(0f, 1f)).setDuration(150L).start()
+            }
             return
         }
 
