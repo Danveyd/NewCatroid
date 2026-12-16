@@ -738,6 +738,9 @@ public class SettingsFragment extends Fragment {
                 } else {
                     handleFailedFetch();
                 }
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to fetch GitHub user", e);
+                handleFailedFetch();
             }
         }).start();
     }
@@ -1076,6 +1079,20 @@ public class SettingsFragment extends Fragment {
             editor.putString(NXT_SENSORS[i], sensorMapping[i].getSensorCode());
         }
         editor.apply();
+    }
+
+    public static void setLegoMindstormsEV3SensorMapping(Context context, EV3Sensor.Sensor[] sensorMapping) {
+        SharedPreferences.Editor editor = getSharedPreferences(context).edit();
+        for (int i = 0; i < EV3_SENSORS.length; i++) {
+            editor.putString(EV3_SENSORS[i], sensorMapping[i].getSensorCode());
+        }
+        editor.apply();
+    }
+
+    public static void setLegoMindstormsNXTSensorMapping(Context context, NXTSensor.Sensor sensor, String sensorSetting) {
+        getSharedPreferences(context).edit()
+                .putString(sensorSetting, sensor.getSensorCode())
+                .apply();
     }
 
     public static void setLegoMindstormsEV3SensorMapping(Context context, EV3Sensor.Sensor sensor, String sensorSetting) {
