@@ -244,7 +244,7 @@ public class SpriteActivity extends BaseActivity {
             addTabLayout(this, fragmentPosition);
             areTabsAdded = true;
         }
-		MotionKit.attachToolbarSpring(findViewById(R.id.toolbar))
+		MotionKit.attachToolbarSpring(findViewById(R.id.toolbar));
 		MyActivityManager.Companion.setSprite_activity(this);
 	}
 
