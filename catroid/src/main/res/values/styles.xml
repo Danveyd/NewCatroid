@@ -1003,7 +1003,7 @@
         <item name="android:popupBackground">@drawable/nc_popup_menu_bg</item>
     </style>
 
-   <style name="Widget.NewCatroid.ListPopupWindow" parent="Widget.MaterialComponents.ListPopupWindow">
+    <style name="Widget.NewCatroid.ListPopupWindow" parent="Widget.AppCompat.ListPopupWindow">
         <item name="android:popupBackground">@drawable/nc_popup_menu_bg</item>
     </style>
 
