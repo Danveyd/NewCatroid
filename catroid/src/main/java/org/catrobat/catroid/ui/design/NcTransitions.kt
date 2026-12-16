@@ -195,10 +195,8 @@ object NcTransitions {
 
         DynamicIslandManager.backgroundScope.launch {
             try {
-                // Даём острову отрисоваться без тормозов на кадре нажатия
                 delay(70L)
 
-                // Прогреваем тяжёлые полигоны коллизий в фоне, пока крутится Dynamic Island
                 withContext(Dispatchers.IO) {
                     val sprites = playingScene?.spriteList
                     if (sprites != null) {
@@ -221,8 +219,10 @@ object NcTransitions {
                 }
 
                 val decorView = activity.window?.decorView as? ViewGroup
+                val contentView = activity.findViewById<ViewGroup?>(android.R.id.content) ?: decorView
                 val sameOrientation = activity.resources.configuration.orientation == targetOrientation
-                if (decorView != null && decorView.width > 0 && decorView.height > 0) {
+
+                if (contentView != null && contentView.width > 0 && contentView.height > 0) {
                     val density = activity.resources.displayMetrics.density
                     val cx: Float
                     val cy: Float
@@ -230,27 +230,27 @@ object NcTransitions {
 
                     if (anchorView != null && anchorView.isAttachedToWindow && anchorView.width > 0 && anchorView.height > 0) {
                         val anchorLoc = IntArray(2)
-                        val decorLoc = IntArray(2)
+                        val contentLoc = IntArray(2)
                         anchorView.getLocationInWindow(anchorLoc)
-                        decorView.getLocationInWindow(decorLoc)
-                        cx = (anchorLoc[0] - decorLoc[0]) + anchorView.width * 0.5f
-                        cy = (anchorLoc[1] - decorLoc[1]) + anchorView.height * 0.5f
+                        contentView.getLocationInWindow(contentLoc)
+                        cx = (anchorLoc[0] - contentLoc[0]) + anchorView.width * 0.5f
+                        cy = (anchorLoc[1] - contentLoc[1]) + anchorView.height * 0.5f
                         startRadius = (minOf(anchorView.width, anchorView.height) * 0.35f).coerceAtLeast(12f * density)
                     } else {
-                        cx = decorView.width * 0.5f
-                        cy = decorView.height - (56f * density)
+                        cx = contentView.width * 0.5f
+                        cy = contentView.height - (56f * density)
                         startRadius = 20f * density
                     }
 
-                    val snapshot = if (sameOrientation) captureHalfScaleSnapshot(decorView) else null
+                    val snapshot = if (sameOrientation) captureContentSnapshot(decorView, contentView) else null
                     clearPendingStageReveal()
                     pendingReveal = PendingStageReveal(
                         bitmap = snapshot,
                         cx = cx,
                         cy = cy,
                         startRadius = startRadius,
-                        sourceWidth = decorView.width,
-                        sourceHeight = decorView.height,
+                        sourceWidth = contentView.width,
+                        sourceHeight = contentView.height,
                         sourceOrientation = activity.resources.configuration.orientation
                     )
                 } else {
@@ -271,75 +271,11 @@ object NcTransitions {
         }
     }
 
-    @JvmStatic
-    fun attachStageEnterOverlay(activity: Activity, rootLayout: ViewGroup): View? {
-        val data = pendingReveal
-        pendingReveal = null
-        if (data == null) return null
-
-        val gateView = StageRevealGateView(
-            context = activity,
-            revealData = data,
-            bgColor = ContextCompat.getColor(activity, R.color.nc_bg),
-            accentColor = ContextCompat.getColor(activity, R.color.nc_accent)
-        ).apply {
-            tag = TAG_STAGE_REVEAL_GATE
-        }
-
-        rootLayout.addView(
-            gateView,
-            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        )
-        return gateView
-    }
-
-    @JvmStatic
-    fun startStageReveal(overlayView: View?) {
-        isLaunchingStage.set(false)
-        val gate = overlayView as? StageRevealGateView ?: return
-        gate.startReveal()
-    }
-
-    @JvmStatic
-    fun clearPendingStageReveal() {
-        pendingReveal?.bitmap?.let {
-            if (!it.isRecycled) it.recycle()
-        }
-        pendingReveal = null
-    }
-
-    @JvmStatic
-    fun resetStageLaunchState() {
-        isLaunchingStage.set(false)
-        clearPendingStageReveal()
-    }
-
-    @JvmStatic
-    fun animateFloatingWindowEnter(windowView: View) {
-        isLaunchingStage.set(false)
-        windowView.alpha = 0f
-        windowView.scaleX = 0.86f
-        windowView.scaleY = 0.86f
-        windowView.post {
-            windowView.animate()
-                .alpha(1f)
-                .setDuration(200L)
-                .setInterpolator(emphasizedDecelerate)
-                .start()
-            MotionKit.animateScale(
-                windowView,
-                targetScale = 1f,
-                stiffness = 380f,
-                dampingRatio = 0.74f
-            )
-        }
-    }
-
-    private fun captureHalfScaleSnapshot(decorView: ViewGroup): Bitmap? {
+    private fun captureContentSnapshot(decorView: ViewGroup?, contentView: ViewGroup): Bitmap? {
         return try {
-            val w = (decorView.width / 2).coerceAtLeast(1)
-            val h = (decorView.height / 2).coerceAtLeast(1)
-            val islandHost = decorView.findViewById<View>(R.id.nc_dynamic_island_host)
+            val w = (contentView.width / 2).coerceAtLeast(1)
+            val h = (contentView.height / 2).coerceAtLeast(1)
+            val islandHost = decorView?.findViewById<View>(R.id.nc_dynamic_island_host)
             val prevVis = islandHost?.visibility
             if (islandHost != null && prevVis == View.VISIBLE) {
                 islandHost.visibility = View.INVISIBLE
@@ -347,7 +283,7 @@ object NcTransitions {
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
             canvas.scale(0.5f, 0.5f)
-            decorView.draw(canvas)
+            contentView.draw(canvas)
             if (islandHost != null && prevVis != null) {
                 islandHost.visibility = prevVis
             }
@@ -441,9 +377,16 @@ object NcTransitions {
         override fun onDraw(canvas: Canvas) {
             val bmp = revealData.bitmap
             val sameOrientation = resources.configuration.orientation == revealData.sourceOrientation
-            if (sameOrientation && bmp != null && !bmp.isRecycled) {
+            if (sameOrientation && bmp != null && !bmp.isRecycled && revealData.sourceWidth > 0 && revealData.sourceHeight > 0) {
                 srcRect.set(0, 0, bmp.width, bmp.height)
-                dstRect.set(0f, 0f, width.toFloat(), height.toFloat())
+                val scale = maxOf(
+                    width.toFloat() / revealData.sourceWidth,
+                    height.toFloat() / revealData.sourceHeight
+                )
+                val drawnW = revealData.sourceWidth * scale
+                val drawnH = revealData.sourceHeight * scale
+                val left = (width - drawnW) * 0.5f
+                dstRect.set(left, 0f, left + drawnW, drawnH)
                 canvas.drawBitmap(bmp, srcRect, dstRect, null)
             } else {
                 canvas.drawColor(bgColor)
@@ -453,8 +396,14 @@ object NcTransitions {
                 val cx: Float
                 val cy: Float
                 if (sameOrientation && revealData.sourceWidth > 0 && revealData.sourceHeight > 0) {
-                    cx = revealData.cx * (width.toFloat() / revealData.sourceWidth)
-                    cy = revealData.cy * (height.toFloat() / revealData.sourceHeight)
+                    val scale = maxOf(
+                        width.toFloat() / revealData.sourceWidth,
+                        height.toFloat() / revealData.sourceHeight
+                    )
+                    val drawnW = revealData.sourceWidth * scale
+                    val left = (width - drawnW) * 0.5f
+                    cx = left + revealData.cx * scale
+                    cy = revealData.cy * scale
                 } else {
                     cx = width * 0.5f
                     cy = height * 0.5f
@@ -473,6 +422,92 @@ object NcTransitions {
                     canvas.drawCircle(cx, cy, radius, rimPaint)
                 }
             }
+        }
+    }
+
+    @JvmStatic
+    fun attachStageEnterOverlay(activity: Activity, rootLayout: ViewGroup): View? {
+        val data = pendingReveal
+        pendingReveal = null
+        if (data == null) return null
+
+        val gateView = StageRevealGateView(
+            context = activity,
+            revealData = data,
+            bgColor = ContextCompat.getColor(activity, R.color.nc_bg),
+            accentColor = ContextCompat.getColor(activity, R.color.nc_accent)
+        ).apply {
+            tag = TAG_STAGE_REVEAL_GATE
+        }
+
+        rootLayout.addView(
+            gateView,
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+        return gateView
+    }
+
+    @JvmStatic
+    fun startStageReveal(overlayView: View?) {
+        isLaunchingStage.set(false)
+        val gate = overlayView as? StageRevealGateView ?: return
+        gate.startReveal()
+    }
+
+    @JvmStatic
+    fun clearPendingStageReveal() {
+        pendingReveal?.bitmap?.let {
+            if (!it.isRecycled) it.recycle()
+        }
+        pendingReveal = null
+    }
+
+    @JvmStatic
+    fun resetStageLaunchState() {
+        isLaunchingStage.set(false)
+        clearPendingStageReveal()
+    }
+
+    @JvmStatic
+    fun animateFloatingWindowEnter(windowView: View) {
+        isLaunchingStage.set(false)
+        windowView.alpha = 0f
+        windowView.scaleX = 0.86f
+        windowView.scaleY = 0.86f
+        windowView.post {
+            windowView.animate()
+                .alpha(1f)
+                .setDuration(200L)
+                .setInterpolator(emphasizedDecelerate)
+                .start()
+            MotionKit.animateScale(
+                windowView,
+                targetScale = 1f,
+                stiffness = 380f,
+                dampingRatio = 0.74f
+            )
+        }
+    }
+
+    private fun captureHalfScaleSnapshot(decorView: ViewGroup): Bitmap? {
+        return try {
+            val w = (decorView.width / 2).coerceAtLeast(1)
+            val h = (decorView.height / 2).coerceAtLeast(1)
+            val islandHost = decorView.findViewById<View>(R.id.nc_dynamic_island_host)
+            val prevVis = islandHost?.visibility
+            if (islandHost != null && prevVis == View.VISIBLE) {
+                islandHost.visibility = View.INVISIBLE
+            }
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            canvas.scale(0.5f, 0.5f)
+            decorView.draw(canvas)
+            if (islandHost != null && prevVis != null) {
+                islandHost.visibility = prevVis
+            }
+            bmp
+        } catch (_: Throwable) {
+            null
         }
     }
 }

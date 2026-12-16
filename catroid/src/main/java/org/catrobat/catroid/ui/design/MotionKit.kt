@@ -81,7 +81,7 @@ object MotionKit {
         val cardTarget = view.findViewWithTag<View>("nc_card_target") ?: view
         val density = cardTarget.resources.displayMetrics.density
         val bigR = 20f * density
-        val smallR = 5f * density
+        val smallR = 6f * density
         val topR = if (groupPosition == GroupPosition.TOP || groupPosition == GroupPosition.SINGLE) bigR else smallR
         val bottomR = if (groupPosition == GroupPosition.BOTTOM || groupPosition == GroupPosition.SINGLE) bigR else smallR
 
@@ -220,32 +220,57 @@ object MotionKit {
 
     @JvmStatic
     @JvmOverloads
-    fun applySpringOverscroll(recyclerView: RecyclerView, maxOffsetDp: Float = 48f) {
+    fun applySpringOverscroll(recyclerView: RecyclerView, maxOffsetDp: Float = 44f) {
         val density = recyclerView.resources.displayMetrics.density
         val maxOffsetPx = maxOffsetDp * density
+
+        val springY = SpringAnimation(recyclerView, DynamicAnimation.TRANSLATION_Y, 0f).apply {
+            spring = SpringForce(0f).apply {
+                stiffness = 380f
+                dampingRatio = 0.92f
+            }
+        }
+        val springX = SpringAnimation(recyclerView, DynamicAnimation.TRANSLATION_X, 0f).apply {
+            spring = SpringForce(0f).apply {
+                stiffness = 380f
+                dampingRatio = 0.92f
+            }
+        }
+
+        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                if (dy != 0 && kotlin.math.abs(rv.translationY) > 0.5f && !springY.isRunning) {
+                    springY.animateToFinalPosition(0f)
+                }
+                if (dx != 0 && kotlin.math.abs(rv.translationX) > 0.5f && !springX.isRunning) {
+                    springX.animateToFinalPosition(0f)
+                }
+            }
+        })
 
         recyclerView.edgeEffectFactory = object : RecyclerView.EdgeEffectFactory() {
             override fun createEdgeEffect(view: RecyclerView, direction: Int): EdgeEffect {
                 val isHorizontal = direction == DIRECTION_LEFT || direction == DIRECTION_RIGHT
                 val sign = if (direction == DIRECTION_TOP || direction == DIRECTION_LEFT) 1f else -1f
-                val prop = if (isHorizontal) DynamicAnimation.TRANSLATION_X else DynamicAnimation.TRANSLATION_Y
-
-                val spring = SpringAnimation(view, prop, 0f).apply {
-                    spring = SpringForce(0f).apply {
-                        stiffness = 280f
-                        dampingRatio = 0.82f
-                    }
-                }
+                val activeSpring = if (isHorizontal) springX else springY
 
                 return object : EdgeEffect(view.context) {
                     private var rawPull = 0f
+
+                    private fun syncRawPullFromView() {
+                        val currentDisp = abs(if (isHorizontal) view.translationX else view.translationY)
+                        if (rawPull == 0f && currentDisp > 0.5f && currentDisp < maxOffsetPx) {
+                            rawPull = (currentDisp * maxOffsetPx * 1.4f) / (maxOffsetPx - currentDisp).coerceAtLeast(1f)
+                        }
+                    }
 
                     override fun onPull(deltaDistance: Float) {
                         onPull(deltaDistance, 0.5f)
                     }
 
                     override fun onPull(deltaDistance: Float, displacement: Float) {
-                        spring.cancel()
+                        activeSpring.cancel()
+                        syncRawPullFromView()
                         val span = if (isHorizontal) view.width.coerceAtLeast(1) else view.height.coerceAtLeast(1)
                         rawPull = (rawPull + deltaDistance * span).coerceAtLeast(0f)
                         val damped = (rawPull * maxOffsetPx) / (rawPull + maxOffsetPx * 1.4f)
@@ -258,13 +283,13 @@ object MotionKit {
 
                     override fun onRelease() {
                         rawPull = 0f
-                        spring.animateToFinalPosition(0f)
+                        activeSpring.animateToFinalPosition(0f)
                     }
 
                     override fun onAbsorb(velocity: Int) {
                         rawPull = 0f
-                        spring.setStartVelocity(sign * abs(velocity) * 0.14f)
-                        spring.animateToFinalPosition(0f)
+                        activeSpring.setStartVelocity(sign * abs(velocity) * 0.14f)
+                        activeSpring.animateToFinalPosition(0f)
                     }
 
                     override fun isFinished(): Boolean = rawPull <= 0f

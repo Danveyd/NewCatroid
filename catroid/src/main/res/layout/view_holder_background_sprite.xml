@@ -5,17 +5,30 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:paddingStart="12dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
+        android:text="@string/background"
+        android:textColor="@color/nc_accent"
+        android:textSize="14.5sp" />
+
     <include layout="@layout/view_holder_background" />
 
     <TextView
-        style="@style/TextAppearance.NewCatroid.SectionHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
         android:paddingStart="12dp"
-        android:paddingTop="18dp"
+        android:paddingTop="20dp"
         android:paddingEnd="12dp"
         android:paddingBottom="8dp"
         android:text="@string/list_headline_sprites"
-        android:textAllCaps="true" />
+        android:textColor="@color/nc_accent"
+        android:textSize="14.5sp" />
 
 </LinearLayout>

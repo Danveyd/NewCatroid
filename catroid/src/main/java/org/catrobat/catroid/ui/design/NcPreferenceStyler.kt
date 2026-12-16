@@ -1,6 +1,5 @@
 package org.catrobat.catroid.ui.design
 
-import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
@@ -37,7 +36,6 @@ object NcPreferenceStyler {
 
     private const val TAG_SWITCH_CONTAINER = "nc_pref_switch_container"
     private const val TAG_CHEVRON = "nc_pref_chevron"
-    private const val TAG_KEY_BOUND = "nc_pref_key_bound"
     private val hookedLists = WeakHashMap<ListView, Boolean>()
     private val springAttachedRows = WeakHashMap<View, Boolean>()
 
@@ -107,7 +105,7 @@ object NcPreferenceStyler {
         listView.setBackgroundColor(bg)
         listView.cacheColorHint = bg
         listView.divider = ColorDrawable(Color.TRANSPARENT)
-        listView.dividerHeight = (3f * density).toInt().coerceAtLeast(1)
+        listView.dividerHeight = (2f * density).toInt().coerceAtLeast(1)
         listView.selector = ColorDrawable(Color.TRANSPARENT)
         listView.clipToPadding = false
         listView.isVerticalScrollBarEnabled = false
@@ -116,9 +114,9 @@ object NcPreferenceStyler {
             val w = listView.width
             if (w > 0) {
                 val maxW = listView.resources.getDimensionPixelSize(R.dimen.nc_content_max_width)
-                val minMargin = (16f * density).toInt()
+                val minMargin = (14f * density).toInt()
                 val sidePad = if (w > maxW + minMargin * 2) (w - maxW) / 2 else minMargin
-                val topPad = (12f * density).toInt()
+                val topPad = (8f * density).toInt()
                 val bottomPad = (112f * density).toInt()
                 if (listView.paddingLeft != sidePad || listView.paddingBottom != bottomPad) {
                     listView.setPadding(sidePad, topPad, sidePad, bottomPad)
@@ -187,22 +185,25 @@ object NcPreferenceStyler {
                 row.background = null
                 row.minimumHeight = 0
                 row.setPadding(
-                    (12f * density).toInt(),
-                    (20f * density).toInt(),
-                    (12f * density).toInt(),
-                    (6f * density).toInt()
+                    (10f * density).toInt(),
+                    (14f * density).toInt(),
+                    (10f * density).toInt(),
+                    (4f * density).toInt()
                 )
                 row.findViewById<TextView?>(android.R.id.title)?.apply {
+                    setPadding(0, 0, 0, 0)
                     setTextColor(ContextCompat.getColor(ctx, R.color.nc_accent))
-                    textSize = 12f
-                    typeface = Typeface.DEFAULT_BOLD
-                    isAllCaps = true
-                    letterSpacing = 0.08f
+                    textSize = 13f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    isAllCaps = false
+                    letterSpacing = 0.01f
                 }
                 return row
             }
 
             if (item is Preference) {
+                (row as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+
                 val prev = if (position > 0) wrapped.getItem(position - 1) else null
                 val next = if (position < wrapped.count - 1) wrapped.getItem(position + 1) else null
                 val isFirst = prev == null || prev is PreferenceCategory
@@ -216,12 +217,12 @@ object NcPreferenceStyler {
                 }
 
                 applySegmentedRowBackground(row, groupPos, item.isEnabled)
-                row.minimumHeight = (58f * density).toInt()
+                row.minimumHeight = (48f * density).toInt()
                 row.setPadding(
-                    (16f * density).toInt(),
-                    (13f * density).toInt(),
-                    (16f * density).toInt(),
-                    (13f * density).toInt()
+                    (14f * density).toInt(),
+                    (8f * density).toInt(),
+                    (12f * density).toInt(),
+                    (8f * density).toInt()
                 )
 
                 val textPrimary = ContextCompat.getColor(ctx, R.color.nc_text_primary)
@@ -229,17 +230,20 @@ object NcPreferenceStyler {
                 val accent = ContextCompat.getColor(ctx, R.color.nc_accent)
 
                 row.findViewById<TextView?>(android.R.id.title)?.apply {
+                    (parent as? View)?.let { p ->
+                        p.setPadding(p.paddingLeft, 0, p.paddingRight, 0)
+                    }
                     setTextColor(textPrimary)
                     alpha = if (item.isEnabled) 1f else 0.45f
-                    textSize = 15.5f
+                    textSize = 14.5f
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 }
 
                 row.findViewById<TextView?>(android.R.id.summary)?.apply {
                     setTextColor(textSecondary)
                     alpha = if (item.isEnabled) 1f else 0.45f
-                    textSize = 13f
-                    maxLines = 3
+                    textSize = 12f
+                    maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
                 }
 
@@ -252,6 +256,8 @@ object NcPreferenceStyler {
 
                 val widgetFrame = row.findViewById<ViewGroup?>(android.R.id.widget_frame)
                 if (widgetFrame != null) {
+                    widgetFrame.isClickable = false
+                    widgetFrame.isFocusable = false
                     val nativeCheckbox = widgetFrame.findViewById<View?>(android.R.id.checkbox)
                     nativeCheckbox?.visibility = View.GONE
 
@@ -269,18 +275,26 @@ object NcPreferenceStyler {
                                     tag = TAG_SWITCH_CONTAINER
                                     isClickable = false
                                     isFocusable = false
+                                    descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
                                 }
                                 ncSwitch = LayoutInflater.from(ctx).inflate(
                                     R.layout.nc_pref_switch_widget,
                                     switchHost,
                                     false
                                 ) as NcSwitch
+                                ncSwitch.isClickable = false
+                                ncSwitch.isFocusable = false
+                                ncSwitch.isFocusableInTouchMode = false
+                                ncSwitch.scaleX = 0.86f
+                                ncSwitch.scaleY = 0.86f
                                 switchHost.addView(ncSwitch)
                                 widgetFrame.addView(switchHost)
                             } else {
                                 ncSwitch = switchHost.getChildAt(0) as NcSwitch
                             }
 
+                            ncSwitch.isClickable = false
+                            ncSwitch.isFocusable = false
                             switchHost.visibility = View.VISIBLE
                             ncSwitch.alpha = if (item.isEnabled) 1f else 0.45f
 
@@ -310,7 +324,7 @@ object NcPreferenceStyler {
                                 widgetFrame.addView(chevron)
                             }
                             chevron.visibility = View.VISIBLE
-                            chevron.alpha = if (item.isEnabled) 0.8f else 0.35f
+                            chevron.alpha = if (item.isEnabled) 0.75f else 0.35f
                         }
 
                         else -> {
@@ -331,8 +345,8 @@ object NcPreferenceStyler {
             enabled: Boolean
         ) {
             val density = view.resources.displayMetrics.density
-            val bigR = 20f * density
-            val smallR = 5f * density
+            val bigR = 16f * density
+            val smallR = 4f * density
             val topR = if (pos == GroupPosition.TOP || pos == GroupPosition.SINGLE) bigR else smallR
             val bottomR = if (pos == GroupPosition.BOTTOM || pos == GroupPosition.SINGLE) bigR else smallR
             val radii = floatArrayOf(topR, topR, topR, topR, bottomR, bottomR, bottomR, bottomR)
