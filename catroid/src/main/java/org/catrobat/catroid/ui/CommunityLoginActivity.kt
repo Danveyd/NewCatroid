@@ -1,42 +1,52 @@
 package org.catrobat.catroid.ui
 
 import android.os.Bundle
-import android.transition.AutoTransition
-import android.transition.TransitionManager
 import android.view.View
-import android.widget.Toast
+import android.view.animation.PathInterpolator
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.transition.AutoTransition
+import androidx.transition.TransitionManager
 import com.hcaptcha.sdk.HCaptcha
 import com.hcaptcha.sdk.HCaptchaConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.catrobat.catroid.R
-import org.catrobat.catroid.databinding.ActivityCommunityLoginBinding
-import org.catrobat.catroid.utils.community.CommunityTokenManager
-import org.json.JSONObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.catrobat.catroid.R
+import org.catrobat.catroid.databinding.ActivityCommunityLoginBinding
+import org.catrobat.catroid.ui.design.DynamicIslandManager
+import org.catrobat.catroid.ui.design.IslandTask
+import org.catrobat.catroid.ui.design.MotionKit
+import org.catrobat.catroid.ui.design.applySpringTouch
+import org.catrobat.catroid.utils.community.CommunityTokenManager
+import org.json.JSONObject
 
 class CommunityLoginActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityCommunityLoginBinding
     private var isRegisterMode = false
     private val client = OkHttpClient()
+    private val easeOut = PathInterpolator(0.22f, 1.0f, 0.36f, 1.0f)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityCommunityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        binding.btnAction.applySpringTouch()
+        binding.tvSwitchMode.applySpringTouch(0.96f)
+
         binding.tvSwitchMode.setOnClickListener {
+            MotionKit.hapticTick(it)
             val transition = AutoTransition().apply {
-                duration = 250
+                duration = 250L
+                interpolator = easeOut
             }
-            TransitionManager.beginDelayedTransition(binding.root, transition)
+            TransitionManager.beginDelayedTransition(binding.cardContentContainer, transition)
 
             isRegisterMode = !isRegisterMode
             if (isRegisterMode) {
@@ -57,29 +67,44 @@ class CommunityLoginActivity : AppCompatActivity() {
         }
     }
 
+    override fun onDestroy() {
+        DynamicIslandManager.removeTaskSilently(TASK_COMMUNITY_AUTH)
+        super.onDestroy()
+    }
+
     private fun startAuthFlow() {
         val login = binding.etLogin.text.toString().trim()
         val password = binding.etPassword.text.toString().trim()
         val email = binding.etEmail.text.toString().trim()
 
         if (login.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, R.string.community_error_empty_fields, Toast.LENGTH_SHORT).show()
+            DynamicIslandManager.showError(getString(R.string.community_error_empty_fields))
             return
         }
 
         if (isRegisterMode && email.isEmpty()) {
-            Toast.makeText(this, R.string.community_error_empty_email, Toast.LENGTH_SHORT).show()
+            DynamicIslandManager.showError(getString(R.string.community_error_empty_email))
             return
         }
 
         binding.btnAction.isEnabled = false
+        val title = if (isRegisterMode) getString(R.string.community_register_title) else getString(R.string.community_login_title)
+        DynamicIslandManager.startTask(
+            IslandTask(
+                id = TASK_COMMUNITY_AUTH,
+                title = title,
+                subtitle = login,
+                accentColor = 0xFF7CC4FF.toInt(),
+                progress = -1
+            )
+        )
 
         lifecycleScope.launch {
             try {
                 val siteKey = withContext(Dispatchers.IO) { fetchCaptchaSiteKey() }
 
                 if (siteKey == null) {
-                    showToastOnMain(getString(R.string.community_error_config_failed))
+                    DynamicIslandManager.failTask(TASK_COMMUNITY_AUTH, getString(R.string.community_error_config_failed))
                     binding.btnAction.isEnabled = true
                     return@launch
                 }
@@ -90,12 +115,15 @@ class CommunityLoginActivity : AppCompatActivity() {
                     if (captchaToken != null) {
                         executeFinalAuthRequest(login, email, password, captchaToken)
                     } else {
-                        showToastOnMain(getString(R.string.community_captcha_cancelled))
+                        DynamicIslandManager.failTask(TASK_COMMUNITY_AUTH, getString(R.string.community_captcha_cancelled))
                         binding.btnAction.isEnabled = true
                     }
                 }
             } catch (e: Exception) {
-                showToastOnMain(getString(R.string.community_error_template, e.message ?: ""))
+                DynamicIslandManager.failTask(
+                    TASK_COMMUNITY_AUTH,
+                    getString(R.string.community_error_template, e.message ?: "")
+                )
                 binding.btnAction.isEnabled = true
             }
         }
@@ -158,7 +186,6 @@ class CommunityLoginActivity : AppCompatActivity() {
                         val token = jsonResponse.getString("token")
                         val userObj = jsonResponse.getJSONObject("user")
                         val usernameResult = userObj.getString("username")
-
                         val userJson = userObj.toString()
 
                         CommunityTokenManager.saveSession(
@@ -170,17 +197,17 @@ class CommunityLoginActivity : AppCompatActivity() {
 
                         val msg = if (isRegisterMode) getString(R.string.community_register_success)
                         else getString(R.string.community_login_success)
-                        showToastOnMain(msg)
+                        DynamicIslandManager.completeTask(TASK_COMMUNITY_AUTH, msg, usernameResult)
 
                         withContext(Dispatchers.Main) { finish() }
                     } else {
                         val errorMessage = parseError(responseBody)
-                        showToastOnMain(errorMessage)
+                        DynamicIslandManager.failTask(TASK_COMMUNITY_AUTH, errorMessage)
                         withContext(Dispatchers.Main) { binding.btnAction.isEnabled = true }
                     }
                 }
             } catch (e: Exception) {
-                showToastOnMain(getString(R.string.community_error_connection))
+                DynamicIslandManager.failTask(TASK_COMMUNITY_AUTH, getString(R.string.community_error_connection))
                 withContext(Dispatchers.Main) { binding.btnAction.isEnabled = true }
             }
         }
@@ -195,10 +222,7 @@ class CommunityLoginActivity : AppCompatActivity() {
         }
     }
 
-    private fun showToastOnMain(message: String) {
-        if (isFinishing || isDestroyed) return
-        runOnUiThread {
-            Toast.makeText(this@CommunityLoginActivity, message, Toast.LENGTH_LONG).show()
-        }
+    companion object {
+        private const val TASK_COMMUNITY_AUTH = "community_auth"
     }
 }

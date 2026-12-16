@@ -382,12 +382,12 @@ public class FormulaEditorFragment extends Fragment implements ViewTreeObserver.
 		View.OnTouchListener touchListener = new View.OnTouchListener() {
 			private Handler handler;
 			private Runnable deleteAction;
-            private Handler clipboardHandler;
-            private Runnable clipboardLongClickAction;
-            private boolean isPasteLongClick = false;
+			private Handler clipboardHandler;
+			private Runnable clipboardLongClickAction;
+			private boolean isPasteLongClick = false;
 
 			private boolean handleLongClick(final View view, MotionEvent event) {
-				if (event.getAction() == MotionEvent.ACTION_UP) {
+				if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
 					if (handler == null) {
 						return true;
 					}
@@ -414,95 +414,101 @@ public class FormulaEditorFragment extends Fragment implements ViewTreeObserver.
 				return true;
 			}
 
-            @Override
-            public boolean onTouch(View view, MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_UP) {
-                    updateButtonsOnKeyboardAndInvalidateOptionsMenu();
-                    view.setPressed(false);
+			@Override
+			public boolean onTouch(View view, MotionEvent event) {
+				int action = event.getActionMasked();
+				if (action == MotionEvent.ACTION_CANCEL) {
+					view.setPressed(false);
+					org.catrobat.catroid.ui.design.MotionKit.animateScale(view, 1f, 380f, 0.72f);
+					if (clipboardHandler != null && clipboardLongClickAction != null) {
+						clipboardHandler.removeCallbacks(clipboardLongClickAction);
+					}
+					handleLongClick(view, event);
+					return true;
+				}
 
-                    if (view.getId() == R.id.formula_editor_keyboard_paste) {
-                        if (clipboardHandler != null && clipboardLongClickAction != null) {
-                            clipboardHandler.removeCallbacks(clipboardLongClickAction);
-                        }
-                        if (!isPasteLongClick) {
-                            FormulaEditorClipboard.INSTANCE.paste(formulaEditorEditText);
-                        }
-                        isPasteLongClick = false;
-                        return true;
-                    }
-
+				if (action == MotionEvent.ACTION_UP) {
+					updateButtonsOnKeyboardAndInvalidateOptionsMenu();
+					view.setPressed(false);
 					org.catrobat.catroid.ui.design.MotionKit.animateScale(view, 1f, 380f, 0.72f);
 
-                    handleLongClick(view, event);
-                    return true;
-                }
+					if (view.getId() == R.id.formula_editor_keyboard_paste) {
+						if (clipboardHandler != null && clipboardLongClickAction != null) {
+							clipboardHandler.removeCallbacks(clipboardLongClickAction);
+						}
+						if (!isPasteLongClick) {
+							FormulaEditorClipboard.INSTANCE.paste(formulaEditorEditText);
+						}
+						isPasteLongClick = false;
+						return true;
+					}
 
-				if (event.getAction() == MotionEvent.ACTION_CANCEL) {
-                    view.setPressed(false);
-					org.catrobat.catroid.ui.design.MotionKit.animateScale(view, 1f, 380f, 0.72f);
-                    return true;
-                }
+					handleLongClick(view, event);
+					return true;
+				}
 
-                if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                    view.setPressed(true);
+				if (action == MotionEvent.ACTION_DOWN) {
+					view.setPressed(true);
 					org.catrobat.catroid.ui.design.MotionKit.animateScale(view, 0.92f, 500f, 0.85f);
 					org.catrobat.catroid.ui.design.MotionKit.hapticTick(view);
-                    switch (view.getId()) {
+					switch (view.getId()) {
 						case R.id.formula_editor_keyboard_compute:
-							showComputeDialog();
+							view.post(() -> showComputeDialog());
 							return true;
 						case R.id.formula_editor_keyboard_function:
-							showCategoryListFragment(CategoryListFragment.FUNCTION_TAG,
-									R.string.formula_editor_functions);
+							view.post(() -> showCategoryListFragment(CategoryListFragment.FUNCTION_TAG,
+									R.string.formula_editor_functions));
 							return true;
 						case R.id.formula_editor_keyboard_logic:
-							showCategoryListFragment(CategoryListFragment.LOGIC_TAG,
-									R.string.formula_editor_logic);
+							view.post(() -> showCategoryListFragment(CategoryListFragment.LOGIC_TAG,
+									R.string.formula_editor_logic));
 							return true;
 						case R.id.formula_editor_keyboard_object:
-							showCategoryListFragment(CategoryListFragment.OBJECT_TAG,
-									R.string.formula_editor_choose_object_variable);
+							view.post(() -> showCategoryListFragment(CategoryListFragment.OBJECT_TAG,
+									R.string.formula_editor_choose_object_variable));
 							return true;
 						case R.id.formula_editor_keyboard_sensors:
-							showCategoryListFragment(CategoryListFragment.SENSOR_TAG,
-									R.string.formula_editor_device);
+							view.post(() -> showCategoryListFragment(CategoryListFragment.SENSOR_TAG,
+									R.string.formula_editor_device));
 							return true;
 						case R.id.formula_editor_keyboard_data:
-							showDataFragment();
+							view.post(() -> showDataFragment());
 							return true;
 						case R.id.formula_editor_keyboard_functional_button_toggle:
 							toggleFunctionalButtons();
 							return true;
 						case R.id.formula_editor_keyboard_string:
-							if (isSelectedTextFirstParamOfRegularExpression()) {
-								showNewRegexAssistantDialog();
-							} else {
-								showNewStringDialog();
-							}
+							view.post(() -> {
+								if (isSelectedTextFirstParamOfRegularExpression()) {
+									showNewRegexAssistantDialog();
+								} else {
+									showNewStringDialog();
+								}
+							});
 							return true;
 						case R.id.formula_editor_keyboard_delete:
 							formulaEditorEditText.handleKeyEvent(view.getId(), "");
 							return handleLongClick(view, event);
 						case R.id.formula_editor_keyboard_color_picker:
-							showColorPickerDialog(view);
+							view.post(() -> showColorPickerDialog(view));
 							return true;
-                        case R.id.formula_editor_keyboard_paste:
-                            isPasteLongClick = false;
-                            if (clipboardHandler == null) {
-                                clipboardHandler = new Handler();
-                            }
-                            clipboardLongClickAction = new Runnable() {
-                                @Override
-                                public void run() {
-                                    Context context = getContext();
-                                    if (context != null && isAdded()) {
-                                        isPasteLongClick = true;
-                                        FormulaEditorClipboard.INSTANCE.showClipboardHistoryDialog(context, formulaEditorEditText);
-                                    }
-                                }
-                            };
-                            clipboardHandler.postDelayed(clipboardLongClickAction, 500);
-                            return true;
+						case R.id.formula_editor_keyboard_paste:
+							isPasteLongClick = false;
+							if (clipboardHandler == null) {
+								clipboardHandler = new Handler();
+							}
+							clipboardLongClickAction = new Runnable() {
+								@Override
+								public void run() {
+									Context context = getContext();
+									if (context != null && isAdded()) {
+										isPasteLongClick = true;
+										FormulaEditorClipboard.INSTANCE.showClipboardHistoryDialog(context, formulaEditorEditText);
+									}
+								}
+							};
+							clipboardHandler.postDelayed(clipboardLongClickAction, 500);
+							return true;
 						case R.id.formula_editor_keyboard_copy:
 							FormulaEditorClipboard.INSTANCE.checkIfSelectedAndCopy(formulaEditorEditText);
 							return true;

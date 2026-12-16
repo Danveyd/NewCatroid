@@ -1,29 +1,37 @@
 package org.catrobat.catroid.ui
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.Base64
 import android.util.Log
-import android.view.View
-import android.view.ViewGroup
-import android.webkit.*
-import android.widget.Toast
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.catrobat.catroid.R
 import org.catrobat.catroid.common.FlavoredConstants.DEFAULT_ROOT_DIRECTORY
 import org.catrobat.catroid.databinding.ActivityCommunityWebviewBinding
 import org.catrobat.catroid.io.ZipArchiver
 import org.catrobat.catroid.io.asynctask.ProjectLoader
+import org.catrobat.catroid.ui.design.DynamicIslandManager
+import org.catrobat.catroid.ui.design.IslandTask
 import org.catrobat.catroid.utils.FileMetaDataExtractor
 import org.catrobat.catroid.utils.community.CommunityTokenManager
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.Collections
@@ -35,9 +43,7 @@ class CommunityWebViewActivity : AppCompatActivity(), ProjectLoader.ProjectLoadL
     private val client = OkHttpClient()
 
     private val activeDownloads = Collections.synchronizedSet(HashSet<String>())
-
-    private var hideWarningRunnable: Runnable? = null
-    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var activeDownloadJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,14 +52,13 @@ class CommunityWebViewActivity : AppCompatActivity(), ProjectLoader.ProjectLoadL
         setContentView(binding.root)
 
         webView = binding.webView
+        webView.setBackgroundColor(ContextCompat.getColor(this, R.color.nc_bg))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             WebView.setWebContentsDebuggingEnabled(true)
         }
 
         setupWebView()
-        setupNotificationListeners()
-
         webView.loadUrl("https://newcatroid.mindpy.dev")
     }
 
@@ -119,12 +124,6 @@ class CommunityWebViewActivity : AppCompatActivity(), ProjectLoader.ProjectLoadL
         }
     }
 
-    private fun setupNotificationListeners() {
-        binding.btnDismissNotification.setOnClickListener {
-            hideNotificationCard()
-        }
-    }
-
     private fun isDownloadUrl(url: String): Boolean {
         val lowerUrl = url.lowercase()
         return (lowerUrl.contains("/file") ||
@@ -160,94 +159,6 @@ class CommunityWebViewActivity : AppCompatActivity(), ProjectLoader.ProjectLoadL
         }
     }
 
-    private fun showWarningNotificationCard(message: String) {
-        runOnUiThread {
-            binding.tvWarningText.text = message
-
-            hideWarningRunnable?.let { mainHandler.removeCallbacks(it) }
-
-            if (binding.warningNotificationCard.visibility != View.VISIBLE) {
-                binding.warningNotificationCard.translationY = -300f
-                binding.warningNotificationCard.alpha = 0f
-                binding.warningNotificationCard.visibility = View.VISIBLE
-
-                binding.warningNotificationCard.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(300)
-                    .setInterpolator(android.view.animation.DecelerateInterpolator())
-                    .start()
-            }
-
-            val runnable = Runnable { hideWarningNotificationCard() }
-            hideWarningRunnable = runnable
-            mainHandler.postDelayed(runnable, 3000)
-        }
-    }
-
-    private fun hideWarningNotificationCard() {
-        runOnUiThread {
-            if (binding.warningNotificationCard.visibility == View.VISIBLE) {
-                binding.warningNotificationCard.animate()
-                    .translationY(-300f)
-                    .alpha(0f)
-                    .setDuration(250)
-                    .setInterpolator(android.view.animation.AccelerateInterpolator())
-                    .withEndAction {
-                        binding.warningNotificationCard.visibility = View.GONE
-                    }
-                    .start()
-            }
-        }
-    }
-
-    private fun showNotificationCard(title: String, status: String, isFinished: Boolean) {
-        runOnUiThread {
-            binding.tvNotificationTitle.text = title
-            binding.tvNotificationStatus.text = status
-
-            if (isFinished) {
-                binding.notificationProgressBar.visibility = View.GONE
-                binding.btnOpenProject.visibility = View.VISIBLE
-            } else {
-                binding.notificationProgressBar.visibility = View.VISIBLE
-                binding.btnOpenProject.visibility = View.GONE
-            }
-
-            if (binding.downloadNotificationCard.visibility != View.VISIBLE) {
-                binding.downloadNotificationCard.translationY = 300f
-                binding.downloadNotificationCard.alpha = 0f
-                binding.downloadNotificationCard.visibility = View.VISIBLE
-
-                binding.downloadNotificationCard.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(400)
-                    .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
-                    .start()
-            }
-        }
-    }
-
-    private fun hideNotificationCard(onAnimationEnd: (() -> Unit)? = null) {
-        runOnUiThread {
-            if (binding.downloadNotificationCard.visibility == View.VISIBLE) {
-                binding.downloadNotificationCard.animate()
-                    .translationY(300f)
-                    .alpha(0f)
-                    .setDuration(300)
-                    .setInterpolator(android.view.animation.AccelerateInterpolator())
-                    .withEndAction {
-                        binding.downloadNotificationCard.visibility = View.GONE
-                        onAnimationEnd?.invoke()
-                    }
-                    .start()
-            } else {
-                onAnimationEnd?.invoke()
-            }
-        }
-    }
-
     fun startNativeDownloadAndImport(url: String) {
         if (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true)) {
             return
@@ -261,60 +172,93 @@ class CommunityWebViewActivity : AppCompatActivity(), ProjectLoader.ProjectLoadL
         }
 
         if (activeDownloads.isNotEmpty()) {
-            showWarningNotificationCard(getString(R.string.community_download_already_active))
+            DynamicIslandManager.showInfo(getString(R.string.community_download_already_active))
             return
         }
 
         activeDownloads.add(gameId)
+        val appContext = applicationContext
+        val downloadTitle = appContext.getString(R.string.community_download_title)
+        val savingSubtitle = appContext.getString(R.string.community_saving_to_cache)
+        val importingSubtitle = appContext.getString(R.string.community_importing_files)
+        val completedTitle = appContext.getString(R.string.community_import_completed)
+        val readySubtitle = appContext.getString(R.string.community_project_ready)
+        val openLabel = appContext.getString(R.string.community_open_btn)
+        val cancelLabel = appContext.getString(R.string.cancel)
 
-        showNotificationCard(
-            getString(R.string.community_download_title),
-            getString(R.string.community_saving_to_cache),
-            isFinished = false
-        )
-
-        lifecycleScope.launch {
-            val tempFile = withContext(Dispatchers.IO) {
-                downloadProjectFile(url, gameId)
-            }
-
-            if (tempFile != null && tempFile.exists()) {
-                runOnUiThread {
-                    binding.tvNotificationStatus.text = getString(R.string.community_importing_files)
+        activeDownloadJob?.cancel()
+        activeDownloadJob = DynamicIslandManager.backgroundScope.launch {
+            var tempFile: File? = null
+            DynamicIslandManager.startTask(
+                IslandTask(
+                    id = TASK_COMMUNITY_DOWNLOAD,
+                    title = downloadTitle,
+                    subtitle = savingSubtitle,
+                    accentColor = 0xFF7CC4FF.toInt(),
+                    progress = -1,
+                    cancellable = true,
+                    cancelLabel = cancelLabel,
+                    onCancel = {
+                        activeDownloadJob?.cancel()
+                        DynamicIslandManager.showInfo(cancelLabel)
+                    }
+                )
+            )
+            try {
+                tempFile = withContext(Dispatchers.IO) {
+                    downloadProjectFile(appContext, url, gameId) { percent ->
+                        DynamicIslandManager.updateTask(
+                            TASK_COMMUNITY_DOWNLOAD,
+                            progress = percent,
+                            subtitle = savingSubtitle
+                        )
+                    }
                 }
 
-                val projectName = withContext(Dispatchers.IO) {
-                    unzipAndImport(tempFile, gameId)
-                }
+                ensureActive()
 
-                if (projectName != null) {
-                    showNotificationCard(
-                        getString(R.string.community_import_completed),
-                        getString(R.string.community_project_ready),
-                        isFinished = true
+                if (tempFile != null && tempFile.exists()) {
+                    DynamicIslandManager.updateTask(
+                        TASK_COMMUNITY_DOWNLOAD,
+                        progress = -1,
+                        subtitle = importingSubtitle
                     )
 
-                    runOnUiThread {
-                        binding.btnOpenProject.setOnClickListener(null)
-
-                        binding.btnOpenProject.setOnClickListener {
-                            Log.d("CommunityWebViewDebug", "Кнопка 'Открыть' нажата! Запускаем проект: $projectName")
-                            binding.downloadNotificationCard.visibility = View.GONE
-                            loadImportedProject(projectName)
-                        }
+                    val downloadedZip = tempFile
+                    val projectName = withContext(Dispatchers.IO) {
+                        unzipAndImport(appContext, downloadedZip, gameId)
                     }
-                } else {
-                    hideNotificationCard()
+
+                    if (projectName != null) {
+                        val openAction = {
+                            openImportedProject(appContext, projectName)
+                        }
+                        DynamicIslandManager.completeTask(
+                            id = TASK_COMMUNITY_DOWNLOAD,
+                            title = completedTitle,
+                            subtitle = "$projectName • $readySubtitle",
+                            durationMs = 6500L,
+                            actionLabel = openLabel,
+                            onAction = openAction
+                        )
+                    }
                 }
-            } else {
-                hideNotificationCard()
+            } catch (_: CancellationException) {
+                tempFile?.delete()
+                DynamicIslandManager.removeTaskSilently(TASK_COMMUNITY_DOWNLOAD)
+            } finally {
+                activeDownloads.remove(gameId)
             }
-            activeDownloads.remove(gameId)
         }
     }
 
-    private fun downloadProjectFile(url: String, gameId: String): File? {
-        val token = CommunityTokenManager.getToken(this)
+    private suspend fun downloadProjectFile(
+        appContext: Context,
+        url: String,
+        gameId: String,
+        onProgress: (Int) -> Unit
+    ): File? {
+        val token = CommunityTokenManager.getToken(appContext)
         val requestBuilder = Request.Builder().url(url)
         if (!token.isNullOrEmpty()) {
             requestBuilder.addHeader("Authorization", "Bearer $token")
@@ -323,28 +267,49 @@ class CommunityWebViewActivity : AppCompatActivity(), ProjectLoader.ProjectLoadL
         return try {
             client.newCall(requestBuilder.build()).execute().use { response ->
                 if (response.isSuccessful && response.body != null) {
-                    val file = File(cacheDir, "temp_project_${gameId}_${System.currentTimeMillis()}.zip")
-                    response.body!!.byteStream().use { inputStream ->
+                    val body = response.body!!
+                    val totalBytes = body.contentLength()
+                    val file = File(appContext.cacheDir, "temp_project_${gameId}_${System.currentTimeMillis()}.zip")
+                    val buffer = ByteArray(8192)
+                    var downloaded = 0L
+                    var lastPercent = -1
+
+                    body.byteStream().use { inputStream ->
                         file.outputStream().use { outputStream ->
-                            inputStream.copyTo(outputStream)
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                val read = inputStream.read(buffer)
+                                if (read == -1) break
+                                outputStream.write(buffer, 0, read)
+                                downloaded += read
+                                if (totalBytes > 0) {
+                                    val pct = ((downloaded * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                                    if (pct != lastPercent) {
+                                        lastPercent = pct
+                                        onProgress(pct)
+                                    }
+                                }
+                            }
                         }
                     }
                     file
                 } else {
                     val errorMsg = "HTTP ${response.code}: ${response.message}"
-                    runOnUiThread {
-                        val localizedError = getString(R.string.community_error_server_rejected, errorMsg)
-                        Toast.makeText(this@CommunityWebViewActivity, localizedError, Toast.LENGTH_LONG).show()
-                    }
+                    DynamicIslandManager.failTask(
+                        TASK_COMMUNITY_DOWNLOAD,
+                        appContext.getString(R.string.community_error_server_rejected, errorMsg)
+                    )
                     null
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             e.printStackTrace()
-            runOnUiThread {
-                val localizedError = getString(R.string.community_error_network, e.message ?: "")
-                Toast.makeText(this@CommunityWebViewActivity, localizedError, Toast.LENGTH_LONG).show()
-            }
+            DynamicIslandManager.failTask(
+                TASK_COMMUNITY_DOWNLOAD,
+                appContext.getString(R.string.community_error_network, e.message ?: "")
+            )
             null
         }
     }
@@ -391,18 +356,19 @@ class CommunityWebViewActivity : AppCompatActivity(), ProjectLoader.ProjectLoadL
             .replace("&apos;", "'")
     }
 
-    private fun unzipAndImport(zipFile: File, gameId: String): String? {
+    private fun unzipAndImport(appContext: Context, zipFile: File, gameId: String): String? {
         if (!isValidZipFile(zipFile)) {
-            runOnUiThread {
-                Toast.makeText(this@CommunityWebViewActivity, R.string.community_error_zip_damaged, Toast.LENGTH_LONG).show()
-            }
+            DynamicIslandManager.failTask(
+                TASK_COMMUNITY_DOWNLOAD,
+                appContext.getString(R.string.community_error_zip_damaged)
+            )
             zipFile.delete()
             return null
         }
 
-        val tempUnzipDir = File(cacheDir, "temp_unzip_${gameId}_${System.currentTimeMillis()}")
+        val tempUnzipDir = File(appContext.cacheDir, "temp_unzip_${gameId}_${System.currentTimeMillis()}")
 
-        try {
+        return try {
             if (tempUnzipDir.exists()) {
                 tempUnzipDir.deleteRecursively()
             }
@@ -431,34 +397,51 @@ class CommunityWebViewActivity : AppCompatActivity(), ProjectLoader.ProjectLoadL
                 tempUnzipDir.deleteRecursively()
             }
 
-            return projectName
+            projectName
         } catch (e: Exception) {
             e.printStackTrace()
             if (tempUnzipDir.exists()) {
                 tempUnzipDir.deleteRecursively()
             }
-            runOnUiThread {
-                val localizedError = getString(R.string.community_error_unzip, e.message ?: "")
-                Toast.makeText(this@CommunityWebViewActivity, localizedError, Toast.LENGTH_LONG).show()
-            }
-            return null
+            DynamicIslandManager.failTask(
+                TASK_COMMUNITY_DOWNLOAD,
+                appContext.getString(R.string.community_error_unzip, e.message ?: "")
+            )
+            null
         }
     }
 
-    private fun loadImportedProject(name: String) {
+    private fun openImportedProject(appContext: Context, name: String) {
         val projectDir = File(
             DEFAULT_ROOT_DIRECTORY,
             FileMetaDataExtractor.encodeSpecialCharsForFileSystem(name)
         )
         Log.d("CommunityWebViewDebug", "Загрузка импортированного проекта: ${projectDir.absolutePath}")
 
-        ProjectLoader(projectDir, this)
-            .setListener(this)
+        val targetContext: Context = if (!isFinishing && !isDestroyed) this else appContext
+        ProjectLoader(projectDir, targetContext)
+            .setListener(object : ProjectLoader.ProjectLoadListener {
+                override fun onLoadFinished(success: Boolean) {
+                    if (success) {
+                        val intent = Intent(targetContext, ProjectActivity::class.java).apply {
+                            putExtra(ProjectActivity.EXTRA_FRAGMENT_POSITION, ProjectActivity.FRAGMENT_SCENES)
+                            if (targetContext === appContext) {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                        }
+                        targetContext.startActivity(intent)
+                        if (targetContext === this@CommunityWebViewActivity && !isFinishing) {
+                            finish()
+                        }
+                    } else {
+                        DynamicIslandManager.showError(appContext.getString(R.string.community_load_project_failed))
+                    }
+                }
+            })
             .loadProjectAsync()
     }
 
     override fun onLoadFinished(success: Boolean) {
-        Log.d("CommunityWebViewDebug", "Импорт завершен. Результат загрузки проекта: $success")
         if (success) {
             val intent = Intent(this@CommunityWebViewActivity, ProjectActivity::class.java).apply {
                 putExtra(ProjectActivity.EXTRA_FRAGMENT_POSITION, ProjectActivity.FRAGMENT_SCENES)
@@ -466,7 +449,7 @@ class CommunityWebViewActivity : AppCompatActivity(), ProjectLoader.ProjectLoadL
             startActivity(intent)
             finish()
         } else {
-            Toast.makeText(this@CommunityWebViewActivity, R.string.community_load_project_failed, Toast.LENGTH_SHORT).show()
+            DynamicIslandManager.showError(getString(R.string.community_load_project_failed))
         }
     }
 
@@ -476,5 +459,9 @@ class CommunityWebViewActivity : AppCompatActivity(), ProjectLoader.ProjectLoadL
         } else {
             super.onBackPressed()
         }
+    }
+
+    companion object {
+        private const val TASK_COMMUNITY_DOWNLOAD = "community_project_download"
     }
 }
