@@ -98,11 +98,10 @@ object NcPreferenceStyler {
             scrim.alpha = (offset / fadePx).coerceIn(0f, 1f)
         }
 
-        if (scrim != null) {
-            listView.post { updateScrimAlpha() }
+        if (hookedLists.put(listView, true) == true) {
+            if (scrim != null) updateScrimAlpha()
+            return
         }
-
-        if (hookedLists.put(listView, true) == true) return
 
         val bg = ContextCompat.getColor(listView.context, R.color.nc_bg)
         listView.setBackgroundColor(bg)
@@ -112,6 +111,37 @@ object NcPreferenceStyler {
         listView.selector = ColorDrawable(Color.TRANSPARENT)
         listView.clipToPadding = false
         listView.isVerticalScrollBarEnabled = false
+
+        val applyPadding: (Boolean) -> Unit = { resetTop ->
+            val w = if (listView.width > 0) listView.width else listView.resources.displayMetrics.widthPixels
+            val maxW = listView.resources.getDimensionPixelSize(R.dimen.nc_content_max_width)
+            val minMargin = (14f * density).toInt()
+            val sidePad = if (w > maxW + minMargin * 2) (w - maxW) / 2 else minMargin
+            val topPad = if (scrim != null) {
+                MotionKit.resolveActionBarHeight(listView.context) + (6f * density).toInt()
+            } else {
+                (8f * density).toInt()
+            }
+            val bottomPad = (112f * density).toInt()
+            if (listView.paddingLeft != sidePad || listView.paddingTop != topPad || listView.paddingBottom != bottomPad) {
+                listView.setPadding(sidePad, topPad, sidePad, bottomPad)
+            }
+            if (resetTop) {
+                listView.setSelectionFromTop(0, topPad)
+            }
+        }
+
+        applyPadding(true)
+        listView.post {
+            applyPadding(false)
+            updateScrimAlpha()
+        }
+
+        listView.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if ((right - left) != (oldRight - oldLeft)) {
+                applyPadding(false)
+            }
+        }
 
         if (scrim != null) {
             listView.setOnScrollListener(object : AbsListView.OnScrollListener {
@@ -125,30 +155,6 @@ object NcPreferenceStyler {
                     updateScrimAlpha()
                 }
             })
-        }
-
-        val applyPadding = {
-            val w = listView.width
-            if (w > 0) {
-                val maxW = listView.resources.getDimensionPixelSize(R.dimen.nc_content_max_width)
-                val minMargin = (14f * density).toInt()
-                val sidePad = if (w > maxW + minMargin * 2) (w - maxW) / 2 else minMargin
-                val topPad = if (scrim != null) {
-                    MotionKit.resolveActionBarHeight(listView.context) + (6f * density).toInt()
-                } else {
-                    (8f * density).toInt()
-                }
-                val bottomPad = (112f * density).toInt()
-                if (listView.paddingLeft != sidePad || listView.paddingTop != topPad || listView.paddingBottom != bottomPad) {
-                    listView.setPadding(sidePad, topPad, sidePad, bottomPad)
-                }
-            }
-        }
-        listView.post(applyPadding)
-        listView.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
-            if ((right - left) != (oldRight - oldLeft)) {
-                listView.post(applyPadding)
-            }
         }
     }
 
@@ -384,6 +390,8 @@ object NcPreferenceStyler {
             pos: GroupPosition,
             enabled: Boolean
         ) {
+            view.scaleX = 1f
+            view.scaleY = 1f
             val density = view.resources.displayMetrics.density
             val bigR = 16f * density
             val smallR = 4f * density
@@ -407,10 +415,6 @@ object NcPreferenceStyler {
                 RippleDrawable(ColorStateList.valueOf(rippleColor), shape, mask)
             } else {
                 shape
-            }
-
-            if (springAttachedRows.put(view, true) == null) {
-                MotionKit.applySpringTouch(view, scaleDown = 0.985f, haptic = false)
             }
         }
     }

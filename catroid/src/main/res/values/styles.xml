@@ -39,6 +39,10 @@
         <item name="colorControlNormal">@color/nc_text_primary</item>
         <item name="colorAccent">@color/accent</item>
 
+        <item name="android:colorControlNormal">@color/nc_text_primary</item>
+        <item name="listPopupWindowStyle">@style/Widget.NewCatroid.ListPopupWindow</item>
+        <item name="android:listPopupWindowStyle">@style/Widget.NewCatroid.ListPopupWindow</item>
+
         <item name="seekBarStyle">@style/CustomSeekBarStyle</item>
 
         <!-- android:textColorPrimary changes TextViews, and DialogTitles -->
@@ -154,7 +158,7 @@
         <item name="android:windowBackground">@null</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsFloating">false</item>
-        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="android:windowAnimationStyle">@style/NcBottomSheetAnimation</item>
     </style>
 
     <style name="StageButton">
@@ -997,6 +1001,15 @@
 
     <style name="Widget.NewCatroid.PopupMenu" parent="Widget.MaterialComponents.PopupMenu">
         <item name="android:popupBackground">@drawable/nc_popup_menu_bg</item>
+    </style>
+
+   <style name="Widget.NewCatroid.ListPopupWindow" parent="Widget.MaterialComponents.ListPopupWindow">
+        <item name="android:popupBackground">@drawable/nc_popup_menu_bg</item>
+    </style>
+
+    <style name="NcBottomSheetAnimation" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/nc_sheet_enter</item>
+        <item name="android:windowExitAnimation">@anim/nc_sheet_exit</item>
     </style>
 
     <style name="Widget.NewCatroid.OverflowMenu" parent="Widget.MaterialComponents.PopupMenu.Overflow">

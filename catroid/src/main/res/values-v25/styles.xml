@@ -25,6 +25,15 @@
 
     <style name="Catroid" parent="Theme.MaterialComponents.NoActionBar.Bridge">
 
+        <item name="colorPrimary">@color/nc_accent</item>
+        <item name="colorSurface">@color/nc_surface</item>
+        <item name="colorOnSurface">@color/nc_text_primary</item>
+        <item name="colorControlActivated">@color/nc_accent</item>
+        <item name="colorControlHighlight">#247CC4FF</item>
+        <item name="colorControlNormal">@color/nc_text_primary</item>
+        <item name="android:colorControlNormal">@color/nc_text_primary</item>
+        <item name="android:windowAnimationStyle">@style/NcActivityAnimation</item>
+
         <item name="alertDialogTheme">@style/Theme.NewCatroid.Dialog</item>
         <item name="materialAlertDialogTheme">@style/Theme.NewCatroid.Dialog</item>
 
@@ -44,8 +53,17 @@
         <!-- android:textColorSecondary changes unchecked Checkboxes, disabled buttons, spinner icon -->
         <item name="android:textColorSecondary">@color/spinner_icon_and_inactive_elements</item>
 
-        <item name="android:itemTextAppearance">@color/solid_black</item>
-        <item name="itemTextColor">@color/solid_black</item>
+        <item name="android:itemTextAppearance">@style/TextAppearance.NewCatroid.PopupMenu</item>
+        <item name="itemTextColor">@color/nc_text_primary</item>
+        <item name="popupMenuStyle">@style/Widget.NewCatroid.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.NewCatroid.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.NewCatroid.OverflowMenu</item>
+        <item name="listPopupWindowStyle">@style/Widget.NewCatroid.ListPopupWindow</item>
+        <item name="android:listPopupWindowStyle">@style/Widget.NewCatroid.ListPopupWindow</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.NewCatroid.PopupMenu</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.NewCatroid.PopupMenu</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.NewCatroid.PopupMenu</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.NewCatroid.PopupMenu</item>
         <item name="actionMenuTextColor">@color/toolbar_title</item>
         <!-- android:textColorHint changes only non focused hints -->
         <!-- <item name="android:textColorHint">@color/accent</item> -->
@@ -140,7 +158,7 @@
         <item name="android:windowBackground">@null</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsFloating">false</item>
-        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="android:windowAnimationStyle">@style/NcBottomSheetAnimation</item>
     </style>
 
     <style name="StageButton">

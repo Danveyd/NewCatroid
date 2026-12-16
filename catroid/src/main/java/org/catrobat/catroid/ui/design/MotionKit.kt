@@ -258,8 +258,8 @@ object MotionKit {
         val holderY = FloatValueHolder(0f)
         val springY = SpringAnimation(holderY).apply {
             spring = SpringForce(0f).apply {
-                stiffness = 400f
-                dampingRatio = 0.92f
+                stiffness = 420f
+                dampingRatio = 0.90f
             }
             addUpdateListener { _, value, _ -> applyChildOffsetY(value) }
         }
@@ -267,8 +267,8 @@ object MotionKit {
         val holderX = FloatValueHolder(0f)
         val springX = SpringAnimation(holderX).apply {
             spring = SpringForce(0f).apply {
-                stiffness = 400f
-                dampingRatio = 0.92f
+                stiffness = 420f
+                dampingRatio = 0.90f
             }
             addUpdateListener { _, value, _ -> applyChildOffsetX(value) }
         }
@@ -279,39 +279,56 @@ object MotionKit {
                 val sign = if (direction == DIRECTION_TOP || direction == DIRECTION_LEFT) 1f else -1f
 
                 return object : EdgeEffect(view.context) {
-                    private var rawPull = 0f
+                    private var pullDistanceNorm = 0f
 
-                    private fun syncRawPullFromView() {
-                        val currentDisp = abs(if (isHorizontal) view.translationX else view.translationY)
-                        if (rawPull == 0f && currentDisp > 0.5f && currentDisp < maxOffsetPx) {
-                            rawPull = (currentDisp * maxOffsetPx * 1.4f) / (maxOffsetPx - currentDisp).coerceAtLeast(1f)
+                    private fun syncFromCurrentOffset() {
+                        val currentSigned = (if (isHorizontal) offsetX else offsetY) * sign
+                        if (pullDistanceNorm <= 0f && currentSigned > 0.5f && currentSigned < maxOffsetPx) {
+                            val span = (if (isHorizontal) view.width else view.height).coerceAtLeast(1)
+                            val rawPx = (currentSigned * maxOffsetPx * 1.4f) / (maxOffsetPx - currentSigned).coerceAtLeast(1f)
+                            pullDistanceNorm = (rawPx / span).coerceAtLeast(0f)
                         }
                     }
+
+                    private fun applyPullNorm(norm: Float) {
+                        pullDistanceNorm = norm.coerceAtLeast(0f)
+                        val span = (if (isHorizontal) view.width else view.height).coerceAtLeast(1)
+                        val rawPx = pullDistanceNorm * span
+                        val damped = if (rawPx <= 0f) 0f else sign * ((rawPx * maxOffsetPx) / (rawPx + maxOffsetPx * 1.4f))
+                        if (isHorizontal) {
+                            holderX.value = damped
+                            applyChildOffsetX(damped)
+                        } else {
+                            holderY.value = damped
+                            applyChildOffsetY(damped)
+                        }
+                    }
+
+                    override fun getDistance(): Float = pullDistanceNorm
 
                     override fun onPull(deltaDistance: Float) {
                         onPull(deltaDistance, 0.5f)
                     }
 
                     override fun onPull(deltaDistance: Float, displacement: Float) {
+                        onPullDistance(deltaDistance, displacement)
+                    }
+
+                    override fun onPullDistance(deltaDistance: Float, displacement: Float): Float {
                         val activeSpring = if (isHorizontal) springX else springY
-                        val activeHolder = if (isHorizontal) holderX else holderY
                         activeSpring.cancel()
+                        syncFromCurrentOffset()
 
-                        val currentDisp = abs(if (isHorizontal) offsetX else offsetY)
-                        if (rawPull == 0f && currentDisp > 0.5f && currentDisp < maxOffsetPx) {
-                            rawPull = (currentDisp * maxOffsetPx * 1.4f) / (maxOffsetPx - currentDisp).coerceAtLeast(1f)
-                        }
-
-                        val span = if (isHorizontal) view.width.coerceAtLeast(1) else view.height.coerceAtLeast(1)
-                        rawPull = (rawPull + deltaDistance * span).coerceAtLeast(0f)
-                        val damped = sign * ((rawPull * maxOffsetPx) / (rawPull + maxOffsetPx * 1.4f))
-
-                        activeHolder.value = damped
-                        if (isHorizontal) applyChildOffsetX(damped) else applyChildOffsetY(damped)
+                        val oldPull = pullDistanceNorm
+                        val targetPull = (oldPull + deltaDistance).coerceAtLeast(0f)
+                        val consumed = targetPull - oldPull
+                        applyPullNorm(targetPull)
+                        return consumed
                     }
 
                     override fun onRelease() {
-                        rawPull = 0f
+                        if (pullDistanceNorm <= 0f) return
+                        pullDistanceNorm = 0f
                         if (isHorizontal) {
                             holderX.value = offsetX
                             springX.animateToFinalPosition(0f)
@@ -322,7 +339,7 @@ object MotionKit {
                     }
 
                     override fun onAbsorb(velocity: Int) {
-                        rawPull = 0f
+                        pullDistanceNorm = 0f
                         if (isHorizontal) {
                             holderX.value = offsetX
                             springX.setStartVelocity(sign * abs(velocity) * 0.14f)
@@ -334,7 +351,7 @@ object MotionKit {
                         }
                     }
 
-                    override fun isFinished(): Boolean = rawPull <= 0f
+                    override fun isFinished(): Boolean = pullDistanceNorm <= 0f
 
                     override fun draw(canvas: Canvas?): Boolean = false
                 }

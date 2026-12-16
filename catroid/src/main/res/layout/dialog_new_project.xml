@@ -2,88 +2,100 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@android:color/transparent">
+    android:background="@android:color/transparent"
+    android:clipToPadding="false">
 
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardCornerRadius="24dp"
-        app:cardElevation="8dp"
-        app:cardBackgroundColor="@color/app_background"
-        android:layout_margin="12dp">
+        android:layout_margin="8dp"
+        app:cardBackgroundColor="@color/nc_surface"
+        app:cardCornerRadius="28dp"
+        app:cardElevation="0dp"
+        app:strokeColor="@color/nc_outline"
+        app:strokeWidth="1dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:animateLayoutChanges="true">
+            android:animateLayoutChanges="true"
+            android:orientation="vertical">
 
-            <include layout="@layout/toolbar" android:id="@+id/toolbar" />
+            <include
+                android:id="@+id/toolbar"
+                layout="@layout/toolbar" />
 
             <LinearLayout
                 android:id="@+id/content_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:animateLayoutChanges="true"
                 android:orientation="vertical"
-                android:padding="24dp"
-                android:animateLayoutChanges="true">
+                android:paddingHorizontal="18dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="18dp">
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/input"
-                    style="@style/NewCatroid.TextInputLayout"
+                    style="@style/Widget.NewCatroid.Input.Dialog"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:hintEnabled="true">
+
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/input_edit_text"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/solid_white"
-                        android:textSize="18sp"/>
+                        android:defaultFocusHighlightEnabled="false"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="16sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
                     android:id="@+id/standard_settings_container"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginTop="16dp">
+                    android:layout_marginTop="16dp"
+                    android:orientation="vertical">
 
                     <TextView
+                        style="@style/TextAppearance.NewCatroid.SectionHeader"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/new_project_orientation"
-                        android:textColor="@color/accent"
-                        android:textSize="12sp"
-                        android:textAllCaps="true"
-                        android:letterSpacing="0.1"
-                        android:layout_marginBottom="8dp"/>
+                        android:layout_marginBottom="8dp"
+                        android:text="@string/new_project_orientation" />
 
                     <com.google.android.material.button.MaterialButtonToggleGroup
                         android:id="@+id/orientation_toggle_group"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:singleSelection="true"
+                        app:checkedButton="@id/btn_portrait"
                         app:selectionRequired="true"
-                        app:checkedButton="@id/btn_portrait">
+                        app:singleSelection="true">
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_portrait"
                             style="@style/Widget.NewCatroid.ToggleButton"
                             android:layout_width="0dp"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
-                            android:layout_height="54dp"
+                            android:text="@string/new_project_dialog_portrait"
+                            android:textSize="13sp"
+                            app:cornerRadius="16dp"
                             app:icon="@drawable/ic_smartphone_dialog_orientation_portrait"
-                            android:text="@string/new_project_dialog_portrait" />
+                            app:iconSize="18dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_landscape"
                             style="@style/Widget.NewCatroid.ToggleButton"
                             android:layout_width="0dp"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
-                            android:layout_height="54dp"
+                            android:text="@string/new_project_dialog_landscape"
+                            android:textSize="13sp"
+                            app:cornerRadius="16dp"
                             app:icon="@drawable/ic_smartphone_dialog_orientation_landscape"
-                            android:text="@string/new_project_dialog_landscape" />
+                            app:iconSize="18dp" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -91,58 +103,68 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:textColor="@color/solid_white"
+                        android:minHeight="48dp"
                         android:text="@string/new_project_dialog_example_project"
-                        app:thumbTint="@color/accent" />
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="14.5sp"
+                        app:thumbTint="@color/nc_switch_thumb_tint"
+                        app:trackTint="@color/nc_switch_track_tint" />
                 </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginVertical="20dp"
-                    android:background="@color/button_background" />
+                    android:layout_marginVertical="14dp"
+                    android:background="@color/nc_outline" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/git_clone_switch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:text="@string/new_project_clone_git"
-                    android:textColor="@color/accent"
+                    android:textColor="@color/nc_accent"
+                    android:textSize="14.5sp"
                     android:textStyle="bold"
-                    app:thumbTint="@color/accent" />
+                    app:thumbTint="@color/nc_switch_thumb_tint"
+                    app:trackTint="@color/nc_switch_track_tint" />
 
                 <LinearLayout
                     android:id="@+id/git_input_container"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
                     android:orientation="vertical"
-                    android:visibility="gone"
-                    android:layout_marginTop="8dp">
+                    android:visibility="gone">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/NewCatroid.TextInputLayout"
+                        style="@style/Widget.NewCatroid.Input.Dialog"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Remote URL">
+
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/git_url_edit_text"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"/>
+                            android:defaultFocusHighlightEnabled="false"
+                            android:textColor="@color/nc_text_primary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/NewCatroid.TextInputLayout"
+                        style="@style/Widget.NewCatroid.Input.Dialog"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:hint="Access Token (optional)">
+
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/git_token_edit_text"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/solid_white"
-                            android:inputType="textPassword"/>
+                            android:defaultFocusHighlightEnabled="false"
+                            android:inputType="textPassword"
+                            android:textColor="@color/nc_text_primary" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
@@ -151,9 +173,10 @@
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:indeterminate="true"
-                    android:visibility="gone"
-                    android:indeterminateTint="@color/accent" />
+                    android:indeterminateTint="@color/nc_accent"
+                    android:visibility="gone" />
 
             </LinearLayout>
         </LinearLayout>

@@ -98,6 +98,15 @@ public class StageDialog extends Dialog implements View.OnClickListener {
 		View panel = findViewById(R.id.stage_dialog_panel);
 		if (panel != null) {
 			final int baseBottomPadding = panel.getPaddingBottom();
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && stageActivity.getWindow() != null) {
+				WindowInsets rootInsets = stageActivity.getWindow().getDecorView().getRootWindowInsets();
+				if (rootInsets != null) {
+					int bottomInset = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+							? rootInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
+							: rootInsets.getSystemWindowInsetBottom();
+					panel.setPadding(panel.getPaddingLeft(), panel.getPaddingTop(), panel.getPaddingRight(), baseBottomPadding + bottomInset);
+				}
+			}
 			panel.setOnApplyWindowInsetsListener((v, insets) -> {
 				int bottomInset = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 					? insets.getInsets(WindowInsets.Type.navigationBars()).bottom
