@@ -22,6 +22,7 @@
  */
 package org.catrobat.catroid.ui
 
+import org.catrobat.catroid.ui.design.MotionKit
 import org.catrobat.catroid.ui.design.applySpringTouch
 import org.catrobat.catroid.ui.design.NcTransitions
 import android.content.ClipData

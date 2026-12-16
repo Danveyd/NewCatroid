@@ -31,6 +31,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import org.catrobat.catroid.R
 import java.util.WeakHashMap
+import android.widget.AbsListView
 
 object NcPreferenceStyler {
 
