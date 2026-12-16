@@ -28,6 +28,8 @@ import androidx.recyclerview.widget.RecyclerView
 import org.catrobat.catroid.R
 import java.util.WeakHashMap
 import kotlin.math.abs
+import androidx.appcompat.widget.Toolbar
+import androidx.dynamicanimation.animation.FloatValueHolder
 
 enum class GroupPosition { TOP, MIDDLE, BOTTOM, SINGLE }
 
@@ -220,39 +222,61 @@ object MotionKit {
 
     @JvmStatic
     @JvmOverloads
-    fun applySpringOverscroll(recyclerView: RecyclerView, maxOffsetDp: Float = 44f) {
+    fun applySpringOverscroll(recyclerView: RecyclerView, maxOffsetDp: Float = 42f) {
         val density = recyclerView.resources.displayMetrics.density
         val maxOffsetPx = maxOffsetDp * density
 
-        val springY = SpringAnimation(recyclerView, DynamicAnimation.TRANSLATION_Y, 0f).apply {
-            spring = SpringForce(0f).apply {
-                stiffness = 380f
-                dampingRatio = 0.92f
-            }
-        }
-        val springX = SpringAnimation(recyclerView, DynamicAnimation.TRANSLATION_X, 0f).apply {
-            spring = SpringForce(0f).apply {
-                stiffness = 380f
-                dampingRatio = 0.92f
+        var offsetY = 0f
+        var offsetX = 0f
+
+        fun applyChildOffsetY(value: Float) {
+            offsetY = value
+            for (i in 0 until recyclerView.childCount) {
+                recyclerView.getChildAt(i).translationY = value
             }
         }
 
-        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
-                if (dy != 0 && kotlin.math.abs(rv.translationY) > 0.5f && !springY.isRunning) {
-                    springY.animateToFinalPosition(0f)
-                }
-                if (dx != 0 && kotlin.math.abs(rv.translationX) > 0.5f && !springX.isRunning) {
-                    springX.animateToFinalPosition(0f)
-                }
+        fun applyChildOffsetX(value: Float) {
+            offsetX = value
+            for (i in 0 until recyclerView.childCount) {
+                recyclerView.getChildAt(i).translationX = value
+            }
+        }
+
+        recyclerView.addOnChildAttachStateChangeListener(object : RecyclerView.OnChildAttachStateChangeListener {
+            override fun onChildViewAttachedToWindow(view: View) {
+                view.translationY = offsetY
+                view.translationX = offsetX
+            }
+
+            override fun onChildViewDetachedFromWindow(view: View) {
+                view.translationY = 0f
+                view.translationX = 0f
             }
         })
+
+        val holderY = FloatValueHolder(0f)
+        val springY = SpringAnimation(holderY).apply {
+            spring = SpringForce(0f).apply {
+                stiffness = 400f
+                dampingRatio = 0.92f
+            }
+            addUpdateListener { _, value, _ -> applyChildOffsetY(value) }
+        }
+
+        val holderX = FloatValueHolder(0f)
+        val springX = SpringAnimation(holderX).apply {
+            spring = SpringForce(0f).apply {
+                stiffness = 400f
+                dampingRatio = 0.92f
+            }
+            addUpdateListener { _, value, _ -> applyChildOffsetX(value) }
+        }
 
         recyclerView.edgeEffectFactory = object : RecyclerView.EdgeEffectFactory() {
             override fun createEdgeEffect(view: RecyclerView, direction: Int): EdgeEffect {
                 val isHorizontal = direction == DIRECTION_LEFT || direction == DIRECTION_RIGHT
                 val sign = if (direction == DIRECTION_TOP || direction == DIRECTION_LEFT) 1f else -1f
-                val activeSpring = if (isHorizontal) springX else springY
 
                 return object : EdgeEffect(view.context) {
                     private var rawPull = 0f
@@ -269,27 +293,45 @@ object MotionKit {
                     }
 
                     override fun onPull(deltaDistance: Float, displacement: Float) {
+                        val activeSpring = if (isHorizontal) springX else springY
+                        val activeHolder = if (isHorizontal) holderX else holderY
                         activeSpring.cancel()
-                        syncRawPullFromView()
+
+                        val currentDisp = abs(if (isHorizontal) offsetX else offsetY)
+                        if (rawPull == 0f && currentDisp > 0.5f && currentDisp < maxOffsetPx) {
+                            rawPull = (currentDisp * maxOffsetPx * 1.4f) / (maxOffsetPx - currentDisp).coerceAtLeast(1f)
+                        }
+
                         val span = if (isHorizontal) view.width.coerceAtLeast(1) else view.height.coerceAtLeast(1)
                         rawPull = (rawPull + deltaDistance * span).coerceAtLeast(0f)
-                        val damped = (rawPull * maxOffsetPx) / (rawPull + maxOffsetPx * 1.4f)
-                        if (isHorizontal) {
-                            view.translationX = sign * damped
-                        } else {
-                            view.translationY = sign * damped
-                        }
+                        val damped = sign * ((rawPull * maxOffsetPx) / (rawPull + maxOffsetPx * 1.4f))
+
+                        activeHolder.value = damped
+                        if (isHorizontal) applyChildOffsetX(damped) else applyChildOffsetY(damped)
                     }
 
                     override fun onRelease() {
                         rawPull = 0f
-                        activeSpring.animateToFinalPosition(0f)
+                        if (isHorizontal) {
+                            holderX.value = offsetX
+                            springX.animateToFinalPosition(0f)
+                        } else {
+                            holderY.value = offsetY
+                            springY.animateToFinalPosition(0f)
+                        }
                     }
 
                     override fun onAbsorb(velocity: Int) {
                         rawPull = 0f
-                        activeSpring.setStartVelocity(sign * abs(velocity) * 0.14f)
-                        activeSpring.animateToFinalPosition(0f)
+                        if (isHorizontal) {
+                            holderX.value = offsetX
+                            springX.setStartVelocity(sign * abs(velocity) * 0.14f)
+                            springX.animateToFinalPosition(0f)
+                        } else {
+                            holderY.value = offsetY
+                            springY.setStartVelocity(sign * abs(velocity) * 0.14f)
+                            springY.animateToFinalPosition(0f)
+                        }
                     }
 
                     override fun isFinished(): Boolean = rawPull <= 0f
@@ -298,6 +340,43 @@ object MotionKit {
                 }
             }
         }
+    }
+
+    @JvmStatic
+    fun attachToolbarSpring(toolbar: Toolbar?) {
+        toolbar ?: return
+        val bindChildren: () -> Unit = {
+            for (i in 0 until toolbar.childCount) {
+                val child = toolbar.getChildAt(i)
+                if (child is ViewGroup) {
+                    for (j in 0 until child.childCount) {
+                        val menuBtn = child.getChildAt(j)
+                        if (menuBtn.isClickable) {
+                            applySpringTouch(menuBtn, scaleDown = 0.86f, haptic = true)
+                        }
+                    }
+                    child.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+                        override fun onChildViewAdded(parent: View?, added: View?) {
+                            if (added != null && added.isClickable) {
+                                applySpringTouch(added, scaleDown = 0.86f, haptic = true)
+                            }
+                        }
+
+                        override fun onChildViewRemoved(parent: View?, removed: View?) {}
+                    })
+                } else if (child.isClickable) {
+                    applySpringTouch(child, scaleDown = 0.86f, haptic = true)
+                }
+            }
+        }
+        toolbar.post(bindChildren)
+        toolbar.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(parent: View?, child: View?) {
+                toolbar.post(bindChildren)
+            }
+
+            override fun onChildViewRemoved(parent: View?, child: View?) {}
+        })
     }
 
     @JvmStatic

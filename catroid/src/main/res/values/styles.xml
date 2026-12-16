@@ -36,7 +36,7 @@
 
         <!-- Colors -->
         <item name="android:windowBackground">@color/app_background</item>
-
+        <item name="colorControlNormal">@color/nc_text_primary</item>
         <item name="colorAccent">@color/accent</item>
 
         <item name="seekBarStyle">@style/CustomSeekBarStyle</item>
@@ -50,8 +50,16 @@
         <!-- android:textColorSecondary changes unchecked Checkboxes, disabled buttons, spinner icon -->
         <item name="android:textColorSecondary">@color/spinner_icon_and_inactive_elements</item>
 
-        <item name="android:itemTextAppearance">@color/solid_black</item>
-        <item name="itemTextColor">@color/solid_black</item>
+        <item name="android:itemTextAppearance">@style/TextAppearance.NewCatroid.PopupMenu</item>
+        <item name="itemTextColor">@color/nc_text_primary</item>
+        <item name="popupMenuStyle">@style/Widget.NewCatroid.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.NewCatroid.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.NewCatroid.OverflowMenu</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.NewCatroid.PopupMenu</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.NewCatroid.PopupMenu</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.NewCatroid.PopupMenu</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.NewCatroid.PopupMenu</item>
+
         <item name="actionMenuTextColor">@color/toolbar_title</item>
         <!-- android:textColorHint changes only non focused hints -->
         <!-- <item name="android:textColorHint">@color/accent</item> -->
@@ -980,6 +988,28 @@
         <item name="android:activityOpenExitAnimation">@anim/nc_activity_open_exit</item>
         <item name="android:activityCloseEnterAnimation">@anim/nc_activity_close_enter</item>
         <item name="android:activityCloseExitAnimation">@anim/nc_activity_close_exit</item>
+    </style>
+
+    <style name="TextAppearance.NewCatroid.PopupMenu" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:textColor">@color/nc_text_primary</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Widget.NewCatroid.PopupMenu" parent="Widget.MaterialComponents.PopupMenu">
+        <item name="android:popupBackground">@drawable/nc_popup_menu_bg</item>
+    </style>
+
+    <style name="Widget.NewCatroid.OverflowMenu" parent="Widget.MaterialComponents.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/nc_popup_menu_bg</item>
+    </style>
+
+    <style name="ThemeOverlay.NewCatroid.PopupMenu" parent="ThemeOverlay.MaterialComponents.Dark">
+        <item name="colorSurface">@color/nc_island_bg</item>
+        <item name="android:colorBackground">@color/nc_island_bg</item>
+        <item name="android:popupBackground">@drawable/nc_popup_menu_bg</item>
+        <item name="popupMenuStyle">@style/Widget.NewCatroid.PopupMenu</item>
+        <item name="android:textColor">@color/nc_text_primary</item>
+        <item name="android:textColorPrimary">@color/nc_text_primary</item>
     </style>
 
     <!-- END -->

@@ -46,14 +46,14 @@ object NcPreferenceStyler {
 
         val toolbar = activity.findViewById<Toolbar?>(R.id.toolbar)
         toolbar?.apply {
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
             elevation = 0f
             setTitleTextColor(ContextCompat.getColor(activity, R.color.nc_text_primary))
+            MotionKit.attachToolbarSpring(this)
         }
 
         val contentFrame = activity.findViewById<ViewGroup?>(R.id.content_frame) ?: return
         contentFrame.setBackgroundColor(bg)
-        (contentFrame.parent as? View)?.setBackgroundColor(bg)
 
         val scanAndStyle = {
             findListViews(contentFrame).forEach { lv ->
@@ -61,14 +61,93 @@ object NcPreferenceStyler {
             }
         }
 
-        contentFrame.post(scanAndStyle)
-        contentFrame.viewTreeObserver.addOnGlobalLayoutListener {
+        contentFrame.viewTreeObserver.addOnPreDrawListener {
             scanAndStyle()
+            true
         }
+        contentFrame.post(scanAndStyle)
 
         @Suppress("DEPRECATION")
         activity.fragmentManager.addOnBackStackChangedListener {
-            contentFrame.post(scanAndStyle)
+            scanAndStyle()
+        }
+    }
+
+    @JvmStatic
+    fun stylePreferenceListView(listView: ListView) {
+        val adapter = listView.adapter ?: return
+        if (adapter !is NcPreferenceAdapterWrapper) {
+            listView.adapter = NcPreferenceAdapterWrapper(adapter)
+        }
+
+        val scrim = listView.rootView?.findViewById<View?>(R.id.nc_toolbar_scrim)
+        val density = listView.resources.displayMetrics.density
+        val fadePx = (28f * density).coerceAtLeast(1f)
+
+        fun updateScrimAlpha() {
+            scrim ?: return
+            val firstPos = listView.firstVisiblePosition
+            val offset = if (firstPos > 0) {
+                fadePx
+            } else {
+                val firstChild = listView.getChildAt(0)
+                if (firstChild == null) 0f
+                else (listView.paddingTop - firstChild.top).toFloat().coerceAtLeast(0f)
+            }
+            scrim.alpha = (offset / fadePx).coerceIn(0f, 1f)
+        }
+
+        if (scrim != null) {
+            listView.post { updateScrimAlpha() }
+        }
+
+        if (hookedLists.put(listView, true) == true) return
+
+        val bg = ContextCompat.getColor(listView.context, R.color.nc_bg)
+        listView.setBackgroundColor(bg)
+        listView.cacheColorHint = bg
+        listView.divider = ColorDrawable(Color.TRANSPARENT)
+        listView.dividerHeight = (2f * density).toInt().coerceAtLeast(1)
+        listView.selector = ColorDrawable(Color.TRANSPARENT)
+        listView.clipToPadding = false
+        listView.isVerticalScrollBarEnabled = false
+
+        if (scrim != null) {
+            listView.setOnScrollListener(object : AbsListView.OnScrollListener {
+                override fun onScrollStateChanged(view: AbsListView?, scrollState: Int) {}
+                override fun onScroll(
+                    view: AbsListView?,
+                    firstVisibleItem: Int,
+                    visibleItemCount: Int,
+                    totalItemCount: Int
+                ) {
+                    updateScrimAlpha()
+                }
+            })
+        }
+
+        val applyPadding = {
+            val w = listView.width
+            if (w > 0) {
+                val maxW = listView.resources.getDimensionPixelSize(R.dimen.nc_content_max_width)
+                val minMargin = (14f * density).toInt()
+                val sidePad = if (w > maxW + minMargin * 2) (w - maxW) / 2 else minMargin
+                val topPad = if (scrim != null) {
+                    MotionKit.resolveActionBarHeight(listView.context) + (6f * density).toInt()
+                } else {
+                    (8f * density).toInt()
+                }
+                val bottomPad = (112f * density).toInt()
+                if (listView.paddingLeft != sidePad || listView.paddingTop != topPad || listView.paddingBottom != bottomPad) {
+                    listView.setPadding(sidePad, topPad, sidePad, bottomPad)
+                }
+            }
+        }
+        listView.post(applyPadding)
+        listView.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if ((right - left) != (oldRight - oldLeft)) {
+                listView.post(applyPadding)
+            }
         }
     }
 
@@ -87,46 +166,6 @@ object NcPreferenceStyler {
             }
             findListViews(decor).forEach { lv ->
                 stylePreferenceListView(lv)
-            }
-        }
-    }
-
-    @JvmStatic
-    fun stylePreferenceListView(listView: ListView) {
-        val adapter = listView.adapter ?: return
-        if (adapter !is NcPreferenceAdapterWrapper) {
-            listView.adapter = NcPreferenceAdapterWrapper(adapter)
-        }
-
-        if (hookedLists.put(listView, true) == true) return
-
-        val density = listView.resources.displayMetrics.density
-        val bg = ContextCompat.getColor(listView.context, R.color.nc_bg)
-        listView.setBackgroundColor(bg)
-        listView.cacheColorHint = bg
-        listView.divider = ColorDrawable(Color.TRANSPARENT)
-        listView.dividerHeight = (2f * density).toInt().coerceAtLeast(1)
-        listView.selector = ColorDrawable(Color.TRANSPARENT)
-        listView.clipToPadding = false
-        listView.isVerticalScrollBarEnabled = false
-
-        val applyPadding = {
-            val w = listView.width
-            if (w > 0) {
-                val maxW = listView.resources.getDimensionPixelSize(R.dimen.nc_content_max_width)
-                val minMargin = (14f * density).toInt()
-                val sidePad = if (w > maxW + minMargin * 2) (w - maxW) / 2 else minMargin
-                val topPad = (8f * density).toInt()
-                val bottomPad = (112f * density).toInt()
-                if (listView.paddingLeft != sidePad || listView.paddingBottom != bottomPad) {
-                    listView.setPadding(sidePad, topPad, sidePad, bottomPad)
-                }
-            }
-        }
-        listView.post(applyPadding)
-        listView.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
-            if ((right - left) != (oldRight - oldLeft)) {
-                listView.post(applyPadding)
             }
         }
     }

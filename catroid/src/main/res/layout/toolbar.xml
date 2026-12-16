@@ -30,6 +30,7 @@
     android:layout_height="wrap_content"
     android:background="@android:color/transparent"
     android:elevation="0dp"
+    app:popupTheme="@style/ThemeOverlay.NewCatroid.PopupMenu"
     android:theme="@style/ToolbarTheme"
     app:titleTextAppearance="@style/ToolbarTitle"
     app:titleTextColor="@color/nc_text_primary"

@@ -238,6 +238,7 @@ class ProjectActivity : BaseCastActivity() {
                 handlePlayButton()
             }
         }
+        MotionKit.attachToolbarSpring(binding.toolbar.toolbar)
         projectManager.currentProject.checkIfSpriteNameEqualBackground(this)
         MyActivityManager.project_activity = this
 

@@ -97,8 +97,8 @@
     <color name="bluetooth_device_color">#AADBF0</color>
 
     <!-- Icon Colors -->
-    <color name="landing_page_icons">@color/solid_white</color>
-    <color name="project_icons">#8FA3BF</color>
+    <color name="landing_page_icons">@color/accent</color>
+    <color name="project_icons">@color/accent</color>
     <color name="stage_icons_pressed">#e3f9fd</color>
 
     <color name="seekBarBackgroundTint">#FFA3A3A3</color>

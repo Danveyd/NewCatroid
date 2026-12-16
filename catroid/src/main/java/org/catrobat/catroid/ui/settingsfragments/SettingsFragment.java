@@ -560,48 +560,41 @@ public class SettingsFragment extends PreferenceFragment {
 				.show();
 	}
 
+	private void openSubPreferenceFragment(android.app.Fragment fragment, String tag) {
+		getFragmentManager().beginTransaction()
+				.setCustomAnimations(
+						R.animator.nc_pref_enter,
+						R.animator.nc_pref_exit,
+						R.animator.nc_pref_pop_enter,
+						R.animator.nc_pref_pop_exit
+				)
+				.replace(R.id.content_frame, fragment, tag)
+				.addToBackStack(tag)
+				.commit();
+	}
+
 	@Override
 	public boolean onPreferenceTreeClick(PreferenceScreen preferenceScreen, Preference preference) {
 		String key = preference.getKey();
 		if (key != null) {
 			switch (key) {
 				case AI_SENSORS_SCREEN_KEY:
-					getFragmentManager().beginTransaction()
-							.replace(R.id.content_frame, new AISettingsFragment(),
-									AISettingsFragment.Companion.getTAG())
-							.addToBackStack(AISettingsFragment.Companion.getTAG())
-							.commit();
+					openSubPreferenceFragment(new AISettingsFragment(), AISettingsFragment.Companion.getTAG());
 					break;
 				case ACCESSIBILITY_SCREEN_KEY:
-					getFragmentManager().beginTransaction()
-							.replace(R.id.content_frame, new AccessibilitySettingsFragment(), AccessibilitySettingsFragment.TAG)
-							.addToBackStack(AccessibilitySettingsFragment.TAG)
-							.commit();
+					openSubPreferenceFragment(new AccessibilitySettingsFragment(), AccessibilitySettingsFragment.TAG);
 					break;
 				case NXT_SCREEN_KEY:
-					getFragmentManager().beginTransaction()
-							.replace(R.id.content_frame, new NXTSensorsSettingsFragment(), NXTSensorsSettingsFragment.TAG)
-							.addToBackStack(NXTSensorsSettingsFragment.TAG)
-							.commit();
+					openSubPreferenceFragment(new NXTSensorsSettingsFragment(), NXTSensorsSettingsFragment.TAG);
 					break;
 				case EV3_SCREEN_KEY:
-					getFragmentManager().beginTransaction()
-							.replace(R.id.content_frame, new Ev3SensorsSettingsFragment(), Ev3SensorsSettingsFragment.TAG)
-							.addToBackStack(Ev3SensorsSettingsFragment.TAG)
-							.commit();
+					openSubPreferenceFragment(new Ev3SensorsSettingsFragment(), Ev3SensorsSettingsFragment.TAG);
 					break;
 				case DRONE_SCREEN_KEY:
-					getFragmentManager().beginTransaction()
-							.replace(R.id.content_frame, new ParrotARDroneSettingsFragment(),
-									ParrotARDroneSettingsFragment.TAG)
-							.addToBackStack(ParrotARDroneSettingsFragment.TAG)
-							.commit();
+					openSubPreferenceFragment(new ParrotARDroneSettingsFragment(), ParrotARDroneSettingsFragment.TAG);
 					break;
 				case RASPBERRY_SCREEN_KEY:
-					getFragmentManager().beginTransaction()
-							.replace(R.id.content_frame, new RaspberryPiSettingsFragment(), RaspberryPiSettingsFragment.TAG)
-							.addToBackStack(RaspberryPiSettingsFragment.TAG)
-							.commit();
+					openSubPreferenceFragment(new RaspberryPiSettingsFragment(), RaspberryPiSettingsFragment.TAG);
 					break;
 				case PLUGINS_SCREEN_KEY:
 					Intent intent = new Intent(getActivity(), PluginsActivity.class);
@@ -612,11 +605,10 @@ public class SettingsFragment extends PreferenceFragment {
 					startActivity(intent2);
 					break;
 				case LLM_SCREEN_KEY:
-					getFragmentManager().beginTransaction()
-							.replace(R.id.content_frame, new org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment(),
-									org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment.TAG)
-							.addToBackStack(org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment.TAG)
-							.commit();
+					openSubPreferenceFragment(
+							new org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment(),
+							org.catrobat.catroid.ui.settingsfragments.LlmSettingsFragment.TAG
+					);
 					break;
 			}
 		}
