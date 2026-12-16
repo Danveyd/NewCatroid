@@ -5399,6 +5399,7 @@ precisa de acesso de leitura e escrita a ele. Você sempre pode alterar as permi
     <string formatted="false" name="se_proguard_created">proguard-rules.pro criado</string>
     <string formatted="false" name="se_processing_libs">Processando bibliotecas...</string>
     <string formatted="false" name="se_sdk_not_found">SDK do Android (android.jar) não encontrado! Baixe a API %1$s nas configurações.</string>
+    <string formatted="false" name="se_sdk_download_failed">Não foi possível baixar o SDK Android API %1$s ausente: %2$s</string>
     <string formatted="false" name="se_stubs_not_found">Erro: core-lambda-stubs.jar não encontrado nos assets!</string>
     <string formatted="false" name="sdk_searching_api">Procurando API %1$s...</string>
     <string formatted="false" name="sdk_api_not_found">API %1$s não encontrada</string>

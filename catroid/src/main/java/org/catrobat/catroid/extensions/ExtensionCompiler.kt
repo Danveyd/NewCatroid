@@ -2,10 +2,13 @@ package org.catrobat.catroid.extensions
 
 import android.content.Context
 import android.util.Log
+import org.catrobat.catroid.R
 import org.catrobat.catroid.ide.AndroidECJ
 import org.catrobat.catroid.ide.DependencyManager
+import org.catrobat.catroid.ide.DownloadStatus
 import org.catrobat.catroid.ide.IdeSettings
 import org.catrobat.catroid.ide.ProjectManager as IdeProjectManager
+import org.catrobat.catroid.ide.SdkManager
 import org.catrobat.catroid.ide.ScriptExecutor
 import java.io.File
 
@@ -22,7 +25,8 @@ object ExtensionCompiler {
     fun compile(
         context: Context,
         projectPath: String,
-        extensionId: String
+        extensionId: String,
+        onSdkProgress: (String) -> Unit = {}
     ): CompilationResult {
         val extDir = File(projectPath, "extensions/$extensionId")
         val srcDir = File(extDir, "src")
@@ -57,9 +61,20 @@ object ExtensionCompiler {
         }
 
         if (!bootJar.exists()) {
-            val err = "android.jar не найден! Скачайте SDK в настройках."
-            Log.e(TAG, err)
-            return CompilationResult.Error(err)
+            var downloadError: String? = null
+            val downloaded = SdkManager.downloadPlatform(context, targetSdk) { message, status ->
+                onSdkProgress(message)
+                if (status is DownloadStatus.Error) {
+                    downloadError = status.message
+                }
+            }
+            bootJar = IdeSettings.getAndroidJar(context, targetSdk)
+            if (!downloaded || !bootJar.exists()) {
+                val detail = downloadError ?: context.getString(R.string.sdk_api_not_found, targetSdk)
+                val error = context.getString(R.string.se_sdk_download_failed, targetSdk, detail)
+                Log.e(TAG, error)
+                return CompilationResult.Error(error)
+            }
         }
 
         val sdkClasspathJars = PluginSdkManager.getSdkClasspathJars(context)

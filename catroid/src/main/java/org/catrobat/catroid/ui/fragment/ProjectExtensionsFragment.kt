@@ -159,7 +159,11 @@ class ProjectExtensionsFragment : Fragment() {
                 requireContext(),
                 project.directory.absolutePath,
                 manifest.id
-            )
+            ) { message ->
+                lifecycleScope.launch(Dispatchers.Main) {
+                    if (progress.isShowing) progress.setMessage(message)
+                }
+            }
 
             withContext(Dispatchers.Main) {
                 progress.dismiss()
