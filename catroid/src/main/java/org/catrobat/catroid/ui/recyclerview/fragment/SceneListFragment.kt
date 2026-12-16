@@ -22,6 +22,8 @@
  */
 package org.catrobat.catroid.ui.recyclerview.fragment
 
+import org.catrobat.catroid.ui.design.DynamicIslandManager
+import org.catrobat.catroid.ui.design.NcTransitions
 import android.content.Intent
 import android.util.Log
 import android.view.Menu
@@ -96,8 +98,7 @@ class SceneListFragment : RecyclerViewFragment<Scene?>(),
             }
         }
         if (packedItemCnt > 0) {
-            ToastUtil.showSuccess(
-                activity, resources.getQuantityString(
+            DynamicIslandManager.showSuccess(resources.getQuantityString(
                     R.plurals.packed_scenes,
                     packedItemCnt,
                     packedItemCnt
@@ -133,8 +134,8 @@ class SceneListFragment : RecyclerViewFragment<Scene?>(),
             }
         }
         if (copiedItemCnt > 0) {
-            ToastUtil.showSuccess(
-                activity, resources.getQuantityString(
+            DynamicIslandManager.showSuccess(
+                resources.getQuantityString(
                     R.plurals.copied_scenes,
                     copiedItemCnt,
                     copiedItemCnt
@@ -159,8 +160,8 @@ class SceneListFragment : RecyclerViewFragment<Scene?>(),
             adapter.remove(item)
             deletedItemsCount++
         }
-        ToastUtil.showSuccess(
-            activity, resources.getQuantityString(
+        DynamicIslandManager.showSuccess(
+        resources.getQuantityString(
                 R.plurals.deleted_scenes,
                 deletedItemsCount,
                 deletedItemsCount
@@ -203,7 +204,7 @@ class SceneListFragment : RecyclerViewFragment<Scene?>(),
                 loadProject(currentProject.directory, requireContext().applicationContext)
                 initializeAdapter()
             } else {
-                ToastUtil.showError(activity, R.string.error_rename_scene)
+                DynamicIslandManager.showError(getString(R.string.error_rename_scene))
             }
         }
         finishActionMode()
@@ -229,10 +230,13 @@ class SceneListFragment : RecyclerViewFragment<Scene?>(),
                     return
                 }
 
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.fragment_container, SpriteListFragment(), SpriteListFragment.TAG)
-                    .addToBackStack(SpriteListFragment.TAG)
-                    .commit()
+                NcTransitions.pushFragment(
+                    parentFragmentManager,
+                    R.id.fragment_container,
+                    SpriteListFragment(),
+                    SpriteListFragment.TAG,
+                    addToBackStack = true
+                )
             }
             else -> super.onItemClick(item, selectionManager)
         }
@@ -274,7 +278,7 @@ class SceneListFragment : RecyclerViewFragment<Scene?>(),
 
     override fun onLoadFinished(success: Boolean) {
         if (!success) {
-            ToastUtil.showError(activity, R.string.error_load_project)
+            DynamicIslandManager.showError(getString(R.string.error_load_project))
             return
         }
         adapter.items = projectManager.currentProject.sceneList

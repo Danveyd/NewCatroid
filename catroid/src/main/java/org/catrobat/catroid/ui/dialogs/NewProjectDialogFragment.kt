@@ -1,25 +1,26 @@
 package org.catrobat.catroid.ui.dialogs
 
-import org.catrobat.catroid.CatroidApplication
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.preference.PreferenceManager
 import android.text.Editable
 import android.util.TypedValue
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.view.Window
-import androidx.appcompat.app.AppCompatActivity
+import android.view.animation.PathInterpolator
+import androidx.core.content.ContextCompat
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
+import androidx.transition.AutoTransition
+import androidx.transition.TransitionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.catrobat.catroid.CatroidApplication
 import org.catrobat.catroid.ProjectManager
 import org.catrobat.catroid.R
 import org.catrobat.catroid.common.DefaultProjectHandler
@@ -28,10 +29,12 @@ import org.catrobat.catroid.common.Nameable
 import org.catrobat.catroid.databinding.DialogNewProjectBinding
 import org.catrobat.catroid.merge.NewProjectNameTextWatcher
 import org.catrobat.catroid.ui.ProjectActivity
+import org.catrobat.catroid.ui.design.DynamicIslandManager
+import org.catrobat.catroid.ui.design.IslandTask
+import org.catrobat.catroid.ui.design.MotionKit
 import org.catrobat.catroid.ui.recyclerview.dialog.ReplaceExistingProjectDialogFragment.projectExistsInDirectory
 import org.catrobat.catroid.ui.recyclerview.util.UniqueNameProvider
 import org.catrobat.catroid.utils.FileMetaDataExtractor
-import org.catrobat.catroid.utils.ToastUtil
 import org.catrobat.catroid.utils.git.GitController
 import org.catrobat.catroid.utils.git.GitResult
 import org.koin.android.ext.android.inject
@@ -45,6 +48,7 @@ class NewProjectDialogFragment : DialogFragment() {
 
     private var isPcMode = false
     private var isCloningInProgress = false
+    private val easeOut = PathInterpolator(0.22f, 1.0f, 0.36f, 1.0f)
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = DialogNewProjectBinding.inflate(inflater, container, false)
@@ -55,23 +59,29 @@ class NewProjectDialogFragment : DialogFragment() {
         super.onCreate(savedInstanceState)
         isPcMode = PreferenceManager.getDefaultSharedPreferences(requireContext())
             .getBoolean("pref_pc_mode_enabled", false)
-
-        if (!isPcMode) {
-            setStyle(STYLE_NORMAL, Window.FEATURE_NO_TITLE)
-        } else {
-            setStyle(STYLE_NO_TITLE, R.style.NewCatroid_Dialog_Pc)
-        }
+        setStyle(STYLE_NO_TITLE, R.style.NewCatroid_Dialog_Pc)
     }
 
     override fun onStart() {
         super.onStart()
-        if (isPcMode) {
-            val width = TypedValue.applyDimension(
+        val width = if (isPcMode) {
+            TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, 450f, resources.displayMetrics
             ).toInt()
-            dialog?.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
         } else {
-            dialog?.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            val screenW = resources.displayMetrics.widthPixels
+            val margin = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 20f, resources.displayMetrics
+            ).toInt()
+            val maxW = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 480f, resources.displayMetrics
+            ).toInt()
+            (screenW - margin).coerceAtMost(maxW)
+        }
+        dialog?.window?.apply {
+            setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setDimAmount(0.65f)
         }
     }
 
@@ -79,6 +89,19 @@ class NewProjectDialogFragment : DialogFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupToolbar()
+
+        binding.dialogCard.apply {
+            alpha = 0f
+            scaleX = 0.92f
+            scaleY = 0.92f
+            animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(240L)
+                .setInterpolator(easeOut)
+                .start()
+        }
 
         val uniqueNameProvider: UniqueNameProvider = object : UniqueNameProvider() {
             override fun isUnique(newName: String) = !projectExistsInDirectory(newName)
@@ -96,7 +119,23 @@ class NewProjectDialogFragment : DialogFragment() {
             requestFocus()
         }
 
+        binding.orientationToggleGroup.setOptions(
+            listOf(
+                getString(R.string.new_project_dialog_portrait),
+                getString(R.string.new_project_dialog_landscape)
+            ),
+            initialIndex = 0
+        )
+
+        styleSwitchTile(binding.exampleProjectSwitch)
+        styleSwitchTile(binding.gitCloneSwitch)
+
         binding.gitCloneSwitch.setOnCheckedChangeListener { _, isChecked ->
+            val transition = AutoTransition().apply {
+                duration = 230L
+                interpolator = easeOut
+            }
+            TransitionManager.beginDelayedTransition(binding.contentContainer, transition)
             binding.gitInputContainer.visibility = if (isChecked) View.VISIBLE else View.GONE
             binding.standardSettingsContainer.visibility = if (isChecked) View.GONE else View.VISIBLE
             updateConfirmButtonState()
@@ -107,29 +146,35 @@ class NewProjectDialogFragment : DialogFragment() {
         updateConfirmButtonState()
     }
 
+    private fun styleSwitchTile(view: View) {
+        val radius = 16f * resources.displayMetrics.density
+        view.background = GradientDrawable().apply {
+            setColor(ContextCompat.getColor(requireContext(), R.color.nc_surface_elevated))
+            cornerRadius = radius
+        }
+    }
+
     private fun setupToolbar() {
-        if (isPcMode) {
-            binding.toolbar.toolbar.setTitle(R.string.new_project_title)
-            binding.toolbar.toolbar.inflateMenu(R.menu.menu_confirm)
-            binding.toolbar.toolbar.setOnMenuItemClickListener { item ->
+        binding.toolbar.toolbar.apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            elevation = 0f
+            setTitle(R.string.new_project_title)
+            setTitleTextColor(ContextCompat.getColor(requireContext(), R.color.nc_text_primary))
+            inflateMenu(R.menu.menu_confirm)
+            setOnMenuItemClickListener { item ->
                 if (item.itemId == R.id.confirm) {
                     handleConfirmClick()
                     true
                 } else false
             }
-        } else {
-            setHasOptionsMenu(true)
-            (requireActivity() as AppCompatActivity).setSupportActionBar(binding.toolbar.toolbar)
-            (requireActivity() as AppCompatActivity).supportActionBar?.setTitle(R.string.new_project_title)
+            setNavigationIcon(R.drawable.ic_close)
+            setNavigationOnClickListener { dismiss() }
+            MotionKit.attachToolbarSpring(this)
         }
-        binding.toolbar.toolbar.setNavigationIcon(R.drawable.ic_close)
-        binding.toolbar.toolbar.setNavigationOnClickListener { dismiss() }
     }
 
     private fun updateConfirmButtonState() {
-        val confirm = if (isPcMode) binding.toolbar.toolbar.menu.findItem(R.id.confirm)
-        else binding.toolbar.toolbar.menu?.findItem(R.id.confirm)
-        confirm ?: return
+        val confirm = binding.toolbar.toolbar.menu.findItem(R.id.confirm) ?: return
 
         var isOk = binding.input.error == null && !isCloningInProgress
 
@@ -158,7 +203,7 @@ class NewProjectDialogFragment : DialogFragment() {
 
     private fun createStandardProject() {
         val projectName = binding.inputEditText.text.toString().trim()
-        val landscapeMode = binding.orientationToggleGroup.checkedButtonId == R.id.btn_landscape
+        val landscapeMode = binding.orientationToggleGroup.selectedIndex == 1
         val projectCreatorType = DefaultProjectHandler.ProjectCreatorType.PROJECT_CREATOR_DEFAULT
 
         try {
@@ -168,7 +213,7 @@ class NewProjectDialogFragment : DialogFragment() {
             }
             activity?.startActivity(Intent(activity, ProjectActivity::class.java))
         } catch (_: IOException) {
-            ToastUtil.showError(activity, R.string.error_new_project)
+            DynamicIslandManager.showError(getString(R.string.error_new_project))
         }
     }
 
@@ -176,6 +221,7 @@ class NewProjectDialogFragment : DialogFragment() {
         val projectName = binding.inputEditText.text.toString().trim()
         val gitUrl = binding.gitUrlEditText.text.toString().trim()
         val gitToken = binding.gitTokenEditText.text.toString().trim()
+        val appContext = requireContext().applicationContext
 
         isCloningInProgress = true
         updateConfirmButtonState()
@@ -190,6 +236,16 @@ class NewProjectDialogFragment : DialogFragment() {
             FileMetaDataExtractor.encodeSpecialCharsForFileSystem(projectName)
         )
 
+        DynamicIslandManager.startTask(
+            IslandTask(
+                id = "new_project_git_clone",
+                title = getString(R.string.po_cloning_project),
+                subtitle = projectName,
+                accentColor = 0xFF7CC4FF.toInt(),
+                progress = -1
+            )
+        )
+
         lifecycleScope.launch(Dispatchers.IO) {
             val gitController = GitController(targetDir)
             val result = gitController.cloneRepository(gitUrl, gitToken, targetDir)
@@ -201,22 +257,28 @@ class NewProjectDialogFragment : DialogFragment() {
                     is GitResult.Success -> {
                         try {
                             projectManager.loadProject(targetDir)
-                            ToastUtil.showSuccess(activity, CatroidApplication.getAppContext().getString(R.string.npd_clone_success))
+                            DynamicIslandManager.completeTask(
+                                "new_project_git_clone",
+                                CatroidApplication.getAppContext().getString(R.string.npd_clone_success),
+                                projectName
+                            )
                             activity?.startActivity(Intent(activity, ProjectActivity::class.java))
-                            dismiss()
+                            if (isAdded) dismiss()
                         } catch (e: Exception) {
-                            ToastUtil.showError(activity, CatroidApplication.getAppContext().getString(R.string.npd_clone_not_readable, e.message ?: ""))
-                            resetUIState()
+                            val err = CatroidApplication.getAppContext().getString(R.string.npd_clone_not_readable, e.message ?: "")
+                            DynamicIslandManager.failTask("new_project_git_clone", err)
+                            if (_binding != null) resetUIState()
                         }
                     }
                     is GitResult.Error -> {
-                        ToastUtil.showError(activity, CatroidApplication.getAppContext().getString(R.string.npd_clone_error, result.message))
-                        resetUIState()
+                        val err = CatroidApplication.getAppContext().getString(R.string.npd_clone_error, result.message)
+                        DynamicIslandManager.failTask("new_project_git_clone", err)
+                        if (_binding != null) resetUIState()
                     }
-
                     else -> {
-                        ToastUtil.showError(activity, CatroidApplication.getAppContext().getString(R.string.npd_clone_error, result.toString()))
-                        resetUIState()
+                        val err = CatroidApplication.getAppContext().getString(R.string.npd_clone_error, result.toString())
+                        DynamicIslandManager.failTask("new_project_git_clone", err)
+                        if (_binding != null) resetUIState()
                     }
                 }
             }
@@ -232,28 +294,9 @@ class NewProjectDialogFragment : DialogFragment() {
         updateConfirmButtonState()
     }
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        inflater.inflate(R.menu.menu_confirm, menu)
-        super.onCreateOptionsMenu(menu, inflater)
-    }
-
-    override fun onPrepareOptionsMenu(menu: Menu) {
-        for (index in 0 until menu.size()) {
-            menu.getItem(index).isVisible = false
-        }
-        val confirm = menu.findItem(R.id.confirm)
-        confirm.isVisible = true
-        super.onPrepareOptionsMenu(menu)
-        updateConfirmButtonState()
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return if (item.itemId == R.id.confirm) {
-            handleConfirmClick()
-            true
-        } else {
-            super.onOptionsItemSelected(item)
-        }
+    override fun onDestroyView() {
+        _binding = null
+        super.onDestroyView()
     }
 
     companion object {

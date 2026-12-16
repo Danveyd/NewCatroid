@@ -22,6 +22,8 @@
  */
 package org.catrobat.catroid.ui.recyclerview.fragment
 
+import org.catrobat.catroid.ui.design.MotionKit
+import org.catrobat.catroid.ui.design.applySpringTouch
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -122,13 +124,24 @@ class MainMenuFragment : Fragment(),
         setupViewVisibility()
 
         binding.editProject.setOnClickListener(this)
-        //binding.uploadProject.setOnClickListener(this)
         binding.newProjectFloatingActionButton.setOnClickListener(this)
         binding.myProjectsTextView.setOnClickListener(this)
         binding.projectImageView.setOnClickListener(this)
         binding.playProject.setOnClickListener(this)
         binding.featuredProjectsTextView.setOnClickListener(this)
         binding.featuredProjectsTextView2.setOnClickListener(this)
+
+        MotionKit.bindActivityFloatingHeader(
+            requireActivity(),
+            binding.mainMenuScroll,
+            addTopBarPadding = true,
+            addBottomPadding = false
+        )
+        MotionKit.applyExpressiveGroup(binding.mainMenuLinksGroup)
+        binding.editProject.applySpringTouch(0.92f)
+        binding.playProject.applySpringTouch(0.88f)
+        binding.newProjectFloatingActionButton.applySpringTouch(0.92f)
+        binding.myProjectsTextView.applySpringTouch(0.98f)
 
         setFragment(this)
 
@@ -319,31 +332,8 @@ class MainMenuFragment : Fragment(),
                 dialog.show(parentFragmentManager, NewProjectDialogFragment.TAG)
             }
 
-            /*R.id.uploadProject -> {
-                if (Utils.isDefaultProject(projectManager.currentProject, activity)) {
-                    binding.root.apply {
-                        Snackbar.make(binding.root, R.string.error_upload_default_project, Snackbar.LENGTH_LONG).show()
-                    }
-                    return
-                }
-
-                viewModel.setIsLoading(true)
-                val intent = Intent(activity, ProjectUploadActivity::class.java)
-                    .putExtra(
-                        PROJECT_DIR,
-                        File(
-                            DEFAULT_ROOT_DIRECTORY,
-                            FileMetaDataExtractor.encodeSpecialCharsForFileSystem(
-                                Utils.getCurrentProjectName(activity)
-                            )
-                        )
-                    )
-                startActivity(intent)
-            }*/
-
             R.id.playProject -> {
-                viewModel.setIsLoading(true)
-                StageActivity.handlePlayButton(projectManager, activity)
+                StageActivity.handlePlayButton(projectManager, activity, view)
             }
 
             R.id.myProjectsTextView -> {
@@ -355,6 +345,7 @@ class MainMenuFragment : Fragment(),
                 viewModel.setIsLoading(true)
                 startActivity(Intent(activity, WebViewActivity::class.java))
             }
+
             R.id.featuredProjectsTextView2 -> {
                 viewModel.setIsLoading(true)
                 val communityIntent = Intent(activity, CommunityWebViewActivity::class.java)

@@ -2,13 +2,10 @@
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/app_background"
-    android:layout_marginTop="?attr/element_spacing"
-    android:layout_marginBottom="?attr/element_spacing">
+    android:background="@color/nc_bg"
+    android:orientation="vertical">
 
     <include layout="@layout/progress_bar" />
 
@@ -17,24 +14,28 @@
         android:layout_height="match_parent">
 
         <androidx.core.widget.NestedScrollView
+            android:id="@+id/main_menu_scroll"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="80dp">
+            android:paddingBottom="112dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <androidx.cardview.widget.CardView
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/currentProjectLayout"
                     android:layout_width="match_parent"
-                    android:layout_height="250dp"
-                    android:layout_margin="12dp"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="4dp"
-                    app:cardBackgroundColor="@color/button_background">
+                    android:layout_height="240dp"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="12dp"
+                    app:cardBackgroundColor="@color/nc_surface"
+                    app:cardCornerRadius="24dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <RelativeLayout
                         android:layout_width="match_parent"
@@ -42,136 +43,122 @@
 
                         <ImageView
                             android:id="@+id/projectImageView"
-                            android:contentDescription="@string/main_menu_continue"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
+                            android:contentDescription="@string/main_menu_continue"
                             android:scaleType="centerCrop" />
 
                         <ImageView
                             android:id="@+id/shadow"
-                            android:contentDescription="@null"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:background="#33000000" />
+                            android:background="#44081220"
+                            android:contentDescription="@null" />
 
                         <ImageView
                             android:id="@+id/editProject"
-                            android:contentDescription="@string/main_menu_continue"
-                            android:layout_width="120dp"
-                            android:layout_height="120dp"
-                            android:padding="8dp"
+                            android:layout_width="112dp"
+                            android:layout_height="112dp"
                             android:layout_centerInParent="true"
                             android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/main_menu_continue"
+                            android:padding="8dp"
                             android:src="@drawable/ic_edit_circle"
-                            app:tint="@color/solid_white"/>
+                            app:tint="@color/nc_text_primary" />
 
                         <ImageView
                             android:id="@+id/playProject"
-                            android:contentDescription="@string/main_menu_play"
                             android:layout_width="64dp"
                             android:layout_height="64dp"
-                            android:padding="4dp"
-                            android:layout_alignParentBottom="true"
                             android:layout_alignParentEnd="true"
-                            android:layout_marginBottom="12dp"
-                            android:layout_marginEnd="12dp"
+                            android:layout_alignParentBottom="true"
+                            android:layout_marginEnd="14dp"
+                            android:layout_marginBottom="14dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/main_menu_play"
+                            android:padding="4dp"
                             android:src="@drawable/ic_play_circle" />
 
                     </RelativeLayout>
-                </androidx.cardview.widget.CardView>
+                </com.google.android.material.card.MaterialCardView>
 
                 <TextView
                     android:id="@+id/myProjectsTextView"
-                    android:text="@string/main_menu_programs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="16dp"
-                    android:paddingBottom="12dp"
-                    android:paddingStart="24dp"
-                    android:paddingEnd="24dp"
-                    android:textColor="@color/landing_page_icons"
-                    app:drawableEndCompat="@drawable/folder_code_24px"
+                    android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
-                    android:textSize="?attr/x_large"
-                    android:background="?attr/selectableItemBackground" />
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingHorizontal="20dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="10dp"
+                    android:text="@string/main_menu_programs"
+                    android:textColor="@color/nc_text_primary"
+                    android:textSize="18sp"
+                    app:drawableEndCompat="@drawable/folder_code_24px"
+                    app:drawableTint="@color/nc_accent" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/myProjectsRecyclerView"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:clipToPadding="false"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+                <Space
+                    android:layout_width="match_parent"
+                    android:layout_height="18dp" />
+
+                <LinearLayout
+                    android:id="@+id/main_menu_links_group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                    android:orientation="horizontal" />
-
-                <Space android:layout_width="match_parent" android:layout_height="16dp" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="8dp"
-                    app:cardBackgroundColor="@color/button_background"
-                    app:cardCornerRadius="28dp"
-                    app:cardElevation="0dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginBottom="16dp"
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/featuredProjectsTextView"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/main_menu_web"
-                        android:textColor="@color/landing_page_icons"
-                        android:textSize="16sp"
-                        android:textStyle="normal"
-                        android:fontFamily="sans-serif"
+                        android:layout_marginBottom="@dimen/nc_group_gap"
+                        android:clickable="true"
+                        android:drawablePadding="14dp"
+                        android:focusable="true"
+                        android:fontFamily="sans-serif-medium"
                         android:gravity="center_vertical|start"
-                        android:paddingTop="12dp"
-                        android:paddingBottom="12dp"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
+                        android:minHeight="58dp"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="14dp"
+                        android:text="@string/main_menu_web"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="16sp"
+                        app:drawableEndCompat="@drawable/ic_nc_chevron_right"
                         app:drawableStartCompat="@drawable/code_24px"
-                        app:drawableEndCompat="@drawable/ic_arrow_forward_vector"
-                        android:drawablePadding="12dp" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="16dp"
-                    app:cardBackgroundColor="@color/button_background"
-                    app:cardCornerRadius="28dp"
-                    app:cardElevation="0dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                        app:drawableTint="@color/nc_accent" />
 
                     <TextView
                         android:id="@+id/featuredProjectsTextView2"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/main_menu_community"
-                        android:textColor="@color/landing_page_icons"
-                        android:textSize="16sp"
-                        android:textStyle="normal"
-                        android:fontFamily="sans-serif"
+                        android:clickable="true"
+                        android:drawablePadding="14dp"
+                        android:focusable="true"
+                        android:fontFamily="sans-serif-medium"
                         android:gravity="center_vertical|start"
-                        android:paddingTop="12dp"
-                        android:paddingBottom="12dp"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
+                        android:minHeight="58dp"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="14dp"
+                        android:text="@string/main_menu_community"
+                        android:textColor="@color/nc_text_primary"
+                        android:textSize="16sp"
+                        app:drawableEndCompat="@drawable/ic_nc_chevron_right"
                         app:drawableStartCompat="@drawable/language_24px"
-                        app:drawableEndCompat="@drawable/ic_arrow_forward_vector"
-                        android:drawablePadding="12dp" />
-                </com.google.android.material.card.MaterialCardView>
+                        app:drawableTint="@color/nc_accent" />
+                </LinearLayout>
 
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
@@ -180,16 +167,16 @@
             android:id="@+id/newProjectFloatingActionButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentBottom="true"
             android:layout_alignParentEnd="true"
+            android:layout_alignParentBottom="true"
             android:layout_margin="12dp"
             android:contentDescription="@string/main_menu_new"
             android:src="@drawable/ic_plus"
-            app:tint="@color/solid_white"
             app:backgroundTint="@color/button_background"
-            app:shapeAppearanceOverlay="@style/ShapeAppearance.NewCatroid.FAB"
+            app:elevation="6dp"
             app:fabCustomSize="65dp"
-            app:elevation="6dp" />
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.NewCatroid.FAB"
+            app:tint="@color/solid_white" />
 
     </RelativeLayout>
 </LinearLayout>

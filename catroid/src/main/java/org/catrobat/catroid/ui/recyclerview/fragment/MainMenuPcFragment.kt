@@ -29,6 +29,7 @@ import org.catrobat.catroid.utils.ToastUtil
 import org.catrobat.catroid.utils.Utils
 import org.koin.android.ext.android.inject
 import java.io.File
+import org.catrobat.catroid.ui.design.applySpringTouch
 
 class MainMenuPcFragment : Fragment(), View.OnClickListener, ProjectLoadListener {
 
@@ -49,7 +50,6 @@ class MainMenuPcFragment : Fragment(), View.OnClickListener, ProjectLoadListener
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-
         binding.editProject.setOnClickListener(this)
         binding.projectImageView.setOnClickListener(this)
         binding.playProject.setOnClickListener(this)
@@ -57,6 +57,11 @@ class MainMenuPcFragment : Fragment(), View.OnClickListener, ProjectLoadListener
         binding.btnCommunity.setOnClickListener(this)
         binding.btnNewProjectFab.setOnClickListener(this)
 
+        binding.editProject.applySpringTouch(0.92f)
+        binding.playProject.applySpringTouch(0.88f)
+        binding.btnNewProjectFab.applySpringTouch(0.92f)
+        binding.btnWeb.applySpringTouch(0.97f)
+        binding.btnCommunity.applySpringTouch(0.97f)
 
         if (savedInstanceState == null) {
             childFragmentManager.beginTransaction()
@@ -101,7 +106,6 @@ class MainMenuPcFragment : Fragment(), View.OnClickListener, ProjectLoadListener
 
     override fun onClick(view: View) {
         when (view.id) {
-
             R.id.projectImageView,
             R.id.editProject -> {
                 val projectDir = File(
@@ -113,22 +117,18 @@ class MainMenuPcFragment : Fragment(), View.OnClickListener, ProjectLoadListener
                     .loadProjectAsync()
             }
 
-
             R.id.playProject -> {
-                StageActivity.handlePlayButton(projectManager, activity)
+                StageActivity.handlePlayButton(projectManager, activity, view)
             }
-
 
             R.id.btnWeb -> {
                 startActivity(Intent(activity, WebViewActivity::class.java))
             }
 
-
             R.id.btnCommunity -> {
                 val communityIntent = Intent(activity, CommunityWebViewActivity::class.java)
                 startActivity(communityIntent)
             }
-
 
             R.id.btnNewProjectFab -> {
                 val dialog = NewProjectDialogFragment()

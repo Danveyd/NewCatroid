@@ -19,6 +19,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AbsListView
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ListAdapter
@@ -31,14 +32,12 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import org.catrobat.catroid.R
 import java.util.WeakHashMap
-import android.widget.AbsListView
 
 object NcPreferenceStyler {
 
     private const val TAG_SWITCH_CONTAINER = "nc_pref_switch_container"
     private const val TAG_CHEVRON = "nc_pref_chevron"
     private val hookedLists = WeakHashMap<ListView, Boolean>()
-    private val springAttachedRows = WeakHashMap<View, Boolean>()
 
     @JvmStatic
     fun setupSettingsActivity(activity: AppCompatActivity) {
@@ -53,12 +52,13 @@ object NcPreferenceStyler {
             MotionKit.attachToolbarSpring(this)
         }
 
+        val scrim = activity.findViewById<View?>(R.id.nc_toolbar_scrim)
         val contentFrame = activity.findViewById<ViewGroup?>(R.id.content_frame) ?: return
         contentFrame.setBackgroundColor(bg)
 
         val scanAndStyle = {
             findListViews(contentFrame).forEach { lv ->
-                stylePreferenceListView(lv)
+                stylePreferenceListView(lv, scrim)
             }
         }
 
@@ -70,18 +70,41 @@ object NcPreferenceStyler {
 
         @Suppress("DEPRECATION")
         activity.fragmentManager.addOnBackStackChangedListener {
+            scrim?.alpha = 0f
             scanAndStyle()
+            contentFrame.post(scanAndStyle)
         }
     }
 
     @JvmStatic
-    fun stylePreferenceListView(listView: ListView) {
+    fun stylePreferenceDialog(dialog: Dialog?) {
+        val window = dialog?.window ?: return
+        val context = dialog.context
+        val bg = ContextCompat.getColor(context, R.color.nc_bg)
+        window.decorView.setBackgroundColor(bg)
+        val decor = window.decorView as? ViewGroup ?: return
+        decor.post {
+            decor.findViewById<Toolbar?>(R.id.toolbar)?.apply {
+                setBackgroundColor(bg)
+                elevation = 0f
+                setTitleTextColor(ContextCompat.getColor(context, R.color.nc_text_primary))
+                MotionKit.attachToolbarSpring(this)
+            }
+            findListViews(decor).forEach { lv ->
+                stylePreferenceListView(lv, null)
+            }
+        }
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun stylePreferenceListView(listView: ListView, activityScrim: View? = null) {
         val adapter = listView.adapter ?: return
         if (adapter !is NcPreferenceAdapterWrapper) {
             listView.adapter = NcPreferenceAdapterWrapper(adapter)
         }
 
-        val scrim = listView.rootView?.findViewById<View?>(R.id.nc_toolbar_scrim)
+        val scrim = activityScrim ?: listView.rootView?.findViewById<View?>(R.id.nc_toolbar_scrim)
         val density = listView.resources.displayMetrics.density
         val fadePx = (28f * density).coerceAtLeast(1f)
 
@@ -107,7 +130,7 @@ object NcPreferenceStyler {
         listView.setBackgroundColor(bg)
         listView.cacheColorHint = bg
         listView.divider = ColorDrawable(Color.TRANSPARENT)
-        listView.dividerHeight = (2f * density).toInt().coerceAtLeast(1)
+        listView.dividerHeight = (3f * density).toInt().coerceAtLeast(1)
         listView.selector = ColorDrawable(Color.TRANSPARENT)
         listView.clipToPadding = false
         listView.isVerticalScrollBarEnabled = false
@@ -115,12 +138,12 @@ object NcPreferenceStyler {
         val applyPadding: (Boolean) -> Unit = { resetTop ->
             val w = if (listView.width > 0) listView.width else listView.resources.displayMetrics.widthPixels
             val maxW = listView.resources.getDimensionPixelSize(R.dimen.nc_content_max_width)
-            val minMargin = (14f * density).toInt()
+            val minMargin = (16f * density).toInt()
             val sidePad = if (w > maxW + minMargin * 2) (w - maxW) / 2 else minMargin
             val topPad = if (scrim != null) {
-                MotionKit.resolveActionBarHeight(listView.context) + (6f * density).toInt()
+                MotionKit.resolveActionBarHeight(listView.context) + (8f * density).toInt()
             } else {
-                (8f * density).toInt()
+                (12f * density).toInt()
             }
             val bottomPad = (112f * density).toInt()
             if (listView.paddingLeft != sidePad || listView.paddingTop != topPad || listView.paddingBottom != bottomPad) {
@@ -155,25 +178,6 @@ object NcPreferenceStyler {
                     updateScrimAlpha()
                 }
             })
-        }
-    }
-
-    @JvmStatic
-    fun stylePreferenceDialog(dialog: Dialog?) {
-        val window = dialog?.window ?: return
-        val context = dialog.context
-        val bg = ContextCompat.getColor(context, R.color.nc_bg)
-        window.decorView.setBackgroundColor(bg)
-        val decor = window.decorView as? ViewGroup ?: return
-        decor.post {
-            decor.findViewById<Toolbar?>(R.id.toolbar)?.apply {
-                setBackgroundColor(bg)
-                elevation = 0f
-                setTitleTextColor(ContextCompat.getColor(context, R.color.nc_text_primary))
-            }
-            findListViews(decor).forEach { lv ->
-                stylePreferenceListView(lv)
-            }
         }
     }
 
@@ -230,16 +234,16 @@ object NcPreferenceStyler {
             if (item is PreferenceCategory) {
                 row.background = null
                 row.minimumHeight = 0
-                row.setPadding(
-                    (10f * density).toInt(),
-                    (14f * density).toInt(),
-                    (10f * density).toInt(),
-                    (4f * density).toInt()
-                )
+                val catPadH = (12f * density).toInt()
+                val catPadTop = (18f * density).toInt()
+                val catPadBot = (6f * density).toInt()
+                if (row.paddingLeft != catPadH || row.paddingTop != catPadTop || row.paddingBottom != catPadBot) {
+                    row.setPadding(catPadH, catPadTop, catPadH, catPadBot)
+                }
                 row.findViewById<TextView?>(android.R.id.title)?.apply {
-                    setPadding(0, 0, 0, 0)
+                    if (paddingTop != 0 || paddingBottom != 0) setPadding(0, 0, 0, 0)
                     setTextColor(ContextCompat.getColor(ctx, R.color.nc_accent))
-                    textSize = 13f
+                    textSize = 13.5f
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     isAllCaps = false
                     letterSpacing = 0.01f
@@ -263,33 +267,38 @@ object NcPreferenceStyler {
                 }
 
                 applySegmentedRowBackground(row, groupPos, item.isEnabled)
-                row.minimumHeight = (48f * density).toInt()
-                row.setPadding(
-                    (14f * density).toInt(),
-                    (8f * density).toInt(),
-                    (12f * density).toInt(),
-                    (8f * density).toInt()
-                )
+                val targetMinH = (56f * density).toInt()
+                if (row.minimumHeight != targetMinH) {
+                    row.minimumHeight = targetMinH
+                }
+                val padStart = (16f * density).toInt()
+                val padV = (12f * density).toInt()
+                val padEnd = (14f * density).toInt()
+                if (row.paddingLeft != padStart || row.paddingTop != padV || row.paddingRight != padEnd || row.paddingBottom != padV) {
+                    row.setPadding(padStart, padV, padEnd, padV)
+                }
 
                 val textPrimary = ContextCompat.getColor(ctx, R.color.nc_text_primary)
                 val textSecondary = ContextCompat.getColor(ctx, R.color.nc_text_secondary)
                 val accent = ContextCompat.getColor(ctx, R.color.nc_accent)
 
                 row.findViewById<TextView?>(android.R.id.title)?.apply {
-                    (parent as? View)?.let { p ->
-                        p.setPadding(p.paddingLeft, 0, p.paddingRight, 0)
+                    (this.parent as? View)?.let { p ->
+                        if (p.paddingTop != 0 || p.paddingBottom != 0) {
+                            p.setPadding(p.paddingLeft, 0, p.paddingRight, 0)
+                        }
                     }
                     setTextColor(textPrimary)
                     alpha = if (item.isEnabled) 1f else 0.45f
-                    textSize = 14.5f
+                    textSize = 15.5f
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 }
 
                 row.findViewById<TextView?>(android.R.id.summary)?.apply {
                     setTextColor(textSecondary)
                     alpha = if (item.isEnabled) 1f else 0.45f
-                    textSize = 12f
-                    maxLines = 2
+                    textSize = 13f
+                    maxLines = 3
                     ellipsize = TextUtils.TruncateAt.END
                 }
 
@@ -331,8 +340,8 @@ object NcPreferenceStyler {
                                 ncSwitch.isClickable = false
                                 ncSwitch.isFocusable = false
                                 ncSwitch.isFocusableInTouchMode = false
-                                ncSwitch.scaleX = 0.86f
-                                ncSwitch.scaleY = 0.86f
+                                ncSwitch.scaleX = 0.94f
+                                ncSwitch.scaleY = 0.94f
                                 switchHost.addView(ncSwitch)
                                 widgetFrame.addView(switchHost)
                             } else {
@@ -393,8 +402,8 @@ object NcPreferenceStyler {
             view.scaleX = 1f
             view.scaleY = 1f
             val density = view.resources.displayMetrics.density
-            val bigR = 16f * density
-            val smallR = 4f * density
+            val bigR = 18f * density
+            val smallR = 5f * density
             val topR = if (pos == GroupPosition.TOP || pos == GroupPosition.SINGLE) bigR else smallR
             val bottomR = if (pos == GroupPosition.BOTTOM || pos == GroupPosition.SINGLE) bigR else smallR
             val radii = floatArrayOf(topR, topR, topR, topR, bottomR, bottomR, bottomR, bottomR)

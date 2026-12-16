@@ -299,9 +299,11 @@ class MainMenuActivity : BaseCastActivity(), ProjectLoadListener {
         if (BuildConfig.FEATURE_APK_GENERATOR_ENABLED) {
             prepareStandaloneProject()
         } else {
-            setSupportActionBar(findViewById(R.id.toolbar))
+            val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
+            setSupportActionBar(toolbar)
             supportActionBar?.setIcon(R.drawable.pc_toolbar_icon)
             supportActionBar?.setTitle(R.string.app_name)
+            org.catrobat.catroid.ui.design.MotionKit.attachToolbarSpring(toolbar)
 
             if (SettingsFragment.isCastSharedPreferenceEnabled(this)) {
                 CastManager.getInstance().initializeCast(this)
@@ -443,6 +445,10 @@ class MainMenuActivity : BaseCastActivity(), ProjectLoadListener {
     private fun loadFragment() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val isPcMode = prefs.getBoolean("pref_pc_mode_enabled", false)
+
+        if (isPcMode) {
+            findViewById<android.view.View>(R.id.nc_toolbar_scrim)?.alpha = 0f
+        }
 
         val fragment = if (isPcMode) {
             MainMenuPcFragment()
