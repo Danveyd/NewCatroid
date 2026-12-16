@@ -97,7 +97,10 @@ public class WebViewActivity extends AppCompatActivity {
 
         webView.setDownloadListener((downloadUrl, userAgent, contentDisposition, mimetype, contentLength) -> {
             if (getExtensionFromContentDisposition(contentDisposition).contains(Constants.CATROBAT_EXTENSION) && !downloadUrl.contains(LIBRARY_BASE_URL)) {
-                new ProjectDowe = URLUtil.guessFileName(downloadUrl, contentDisposition, mimetype);
+                new ProjectDownloader(GlobalProjectDownloadQueue.INSTANCE.getQueue(), downloadUrl,
+                        ProjectDownloadUtil.INSTANCE).download(this);
+            } else if (downloadUrl.contains(LIBRARY_BASE_URL)) {
+                String fileName = URLUtil.guessFileName(downloadUrl, contentDisposition, mimetype);
 
                 MEDIA_LIBRARY_CACHE_DIRECTORY.mkdirs();
                 if (!MEDIA_LIBRARY_CACHE_DIRECTORY.isDirectory()) {
