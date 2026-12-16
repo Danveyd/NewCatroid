@@ -711,36 +711,51 @@
         <item name="android:lines">1</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:layout_width">0dp</item>
-        <item name="android:textSize">?attr/large</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:ellipsize">end</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
         <item name="android:layout_marginTop">@dimen/key_margin</item>
         <item name="android:layout_marginStart">@dimen/key_margin</item>
-        <item name="android:textColor">@color/formula_editor_text</item>
+        <item name="android:textColor">@color/nc_text_primary</item>
         <item name="android:layout_below">@id/formula_editor_keyboard_decimal_mark</item>
     </style>
 
-     <style name="FormulaEditorComputeButton" parent="@style/FormulaEditorButton">
-        <item name="android:background">@drawable/formula_editor_compute_button_selector</item>
+    <style name="FormulaEditorComputeButton" parent="@style/FormulaEditorButton">
+        <item name="android:background">@drawable/nc_key_compute_bg</item>
+        <item name="android:textColor">@color/nc_on_accent</item>
+        <item name="android:textStyle">bold</item>
     </style>
 
     <style name="FormulaEditorDeleteButton" parent="@style/FormulaEditorButton">
-        <item name="android:background">@drawable/formula_editor_delete_button_selector</item>
+        <item name="android:background">@drawable/nc_key_delete_bg</item>
     </style>
 
     <style name="FormulaEditorCategoryButton" parent="@style/FormulaEditorButton">
-        <item name="android:background">@drawable/formula_editor_category_button</item>
+        <item name="android:background">@drawable/nc_key_category_bg</item>
+        <item name="android:textColor">@color/nc_accent</item>
+        <item name="android:textSize">13.5sp</item>
     </style>
 
     <style name="FormulaEditorToggleFunctionsButton" parent="@style/FormulaEditorButton">
-        <item name="android:background">@drawable/formula_editor_toggle_functions_button</item>
+        <item name="android:background">@drawable/nc_key_category_bg</item>
     </style>
 
     <style name="FormulaEditorSymbolButton" parent="@style/FormulaEditorButton">
-        <item name="android:background">@drawable/formula_editor_symbol_button</item>
+        <item name="android:background">@drawable/nc_key_symbol_bg</item>
+        <item name="android:textColor">@color/nc_accent</item>
+        <item name="android:textSize">17sp</item>
     </style>
 
     <style name="FormulaEditorNumberButton" parent="@style/FormulaEditorButton">
-        <item name="android:background">@drawable/formula_editor_number_button</item>
+        <item name="android:background">@drawable/nc_key_number_bg</item>
+        <item name="android:textColor">@color/nc_text_primary</item>
+        <item name="android:textSize">19sp</item>
     </style>
 
     <style name="BrickCategory">

@@ -1,5 +1,6 @@
 package org.catrobat.catroid.ui.design
 
+import android.graphics.drawable.Drawable
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -35,10 +36,47 @@ enum class GroupPosition { TOP, MIDDLE, BOTTOM, SINGLE }
 
 object MotionKit {
 
+    private val dragOriginalBackgrounds = WeakHashMap<View, Drawable?>()
+    private val dragOriginalElevations = WeakHashMap<View, Float>()
+
     private val emphasizedDecelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f)
     private val emphasizedAccelerate = PathInterpolator(0.3f, 0.0f, 0.8f, 0.15f)
     private val basePaddings = WeakHashMap<View, Pair<Int, Int>>()
     private val styledCards = WeakHashMap<View, Boolean>()
+
+    @JvmStatic
+    fun onDragStateChanged(view: View, isDragging: Boolean) {
+        val cardTarget = view.findViewWithTag<View>("nc_card_target") ?: view
+        val density = view.resources.displayMetrics.density
+
+        if (isDragging) {
+            if (!dragOriginalBackgrounds.containsKey(cardTarget)) {
+                dragOriginalBackgrounds[cardTarget] = cardTarget.background
+            }
+            if (!dragOriginalElevations.containsKey(view)) {
+                dragOriginalElevations[view] = view.elevation
+            }
+            hapticThreshold(view)
+            animateScale(view, 1.03f, 440f, 0.75f)
+            view.elevation = 10f * density
+            cardTarget.background = GradientDrawable().apply {
+                setColor(ContextCompat.getColor(cardTarget.context, R.color.nc_surface_elevated))
+                cornerRadius = 18f * density
+                setStroke(
+                    (1.5f * density).toInt().coerceAtLeast(1),
+                    ContextCompat.getColor(cardTarget.context, R.color.nc_accent)
+                )
+            }
+        } else {
+            animateScale(view, 1f, 380f, 0.80f)
+            view.elevation = dragOriginalElevations.remove(view) ?: 0f
+            val savedBg = dragOriginalBackgrounds.remove(cardTarget)
+            if (savedBg != null) {
+                cardTarget.background = savedBg
+            }
+            hapticTick(view)
+        }
+    }
 
     @JvmStatic
     @JvmOverloads
@@ -143,7 +181,11 @@ object MotionKit {
 
     @JvmStatic
     @JvmOverloads
-    fun applyExpressiveGroup(container: ViewGroup, animateInteractive: Boolean = true) {
+    fun applyExpressiveGroup(
+        container: ViewGroup,
+        animateInteractive: Boolean = true,
+        bgColorRes: Int = R.color.nc_surface
+    ) {
         val visible = mutableListOf<View>()
         for (i in 0 until container.childCount) {
             val child = container.getChildAt(i)
@@ -162,7 +204,8 @@ object MotionKit {
             applyExpressiveTile(
                 view,
                 pos,
-                interactive = animateInteractive && (view.isClickable || view is android.widget.CompoundButton)
+                interactive = animateInteractive && (view.isClickable || view is android.widget.CompoundButton),
+                bgColorRes = bgColorRes
             )
         }
     }
@@ -173,7 +216,8 @@ object MotionKit {
     fun applyExpressiveTile(
         view: View,
         position: GroupPosition,
-        interactive: Boolean = true
+        interactive: Boolean = true,
+        bgColorRes: Int = R.color.nc_surface
     ) {
         val density = view.resources.displayMetrics.density
         val bigR = 20f * density
@@ -183,7 +227,7 @@ object MotionKit {
         val baseTop = if (position == GroupPosition.TOP || position == GroupPosition.SINGLE) bigR else smallR
         val baseBottom = if (position == GroupPosition.BOTTOM || position == GroupPosition.SINGLE) bigR else smallR
 
-        val bgColor = ContextCompat.getColor(view.context, R.color.nc_surface)
+        val bgColor = ContextCompat.getColor(view.context, bgColorRes)
         val accentColor = ContextCompat.getColor(view.context, R.color.nc_accent)
         val rippleColor = Color.argb(42, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
 

@@ -1,69 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/formula_editor_keyboardview"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/button_background"
-    android:padding="8dp"
+    android:background="@color/nc_bg"
     android:orientation="vertical"
+    android:padding="10dp"
     android:weightSum="10">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
-        <Button android:id="@+id/formula_editor_keyboard_function" style="@style/FormulaEditorCategoryButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_functions" />
-        <Button android:id="@+id/formula_editor_keyboard_object" style="@style/FormulaEditorCategoryButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_object" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_function" style="@style/FormulaEditorCategoryButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_functions" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_object" style="@style/FormulaEditorCategoryButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_object" />
     </LinearLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
-        <Button android:id="@+id/formula_editor_keyboard_sensors" style="@style/FormulaEditorCategoryButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_device" />
-        <Button android:id="@+id/formula_editor_keyboard_logic" style="@style/FormulaEditorCategoryButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_logic" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_sensors" style="@style/FormulaEditorCategoryButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_device" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_logic" style="@style/FormulaEditorCategoryButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_logic" />
     </LinearLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
-        <Button android:id="@+id/formula_editor_keyboard_data" style="@style/FormulaEditorCategoryButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_data" />
-        <Button android:id="@+id/formula_editor_keyboard_string" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_string" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_data" style="@style/FormulaEditorCategoryButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_data" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_string" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_string" />
     </LinearLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
-        <ImageButton android:id="@+id/formula_editor_keyboard_color_picker" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_color_picker" />
-        <ImageButton android:id="@+id/formula_editor_keyboard_copy" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_formula_editor_content_copy" />
-        <ImageButton android:id="@+id/formula_editor_keyboard_paste" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_formula_editor_content_paste" />
-        <ImageButton android:id="@+id/formula_editor_keyboard_delete" style="@style/FormulaEditorDeleteButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_input_delete" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyImageButton android:id="@+id/formula_editor_keyboard_color_picker" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_color_picker" app:tint="@color/nc_accent" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyImageButton android:id="@+id/formula_editor_keyboard_copy" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_formula_editor_content_copy" app:tint="@color/nc_accent" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyImageButton android:id="@+id/formula_editor_keyboard_paste" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_formula_editor_content_paste" app:tint="@color/nc_accent" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyImageButton android:id="@+id/formula_editor_keyboard_delete" style="@style/FormulaEditorDeleteButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:src="@drawable/ic_input_delete" app:tint="@color/nc_danger" />
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="2dp" android:background="?attr/dividerHorizontal" android:layout_marginVertical="4dp" />
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="6dp" android:background="@color/nc_outline" />
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.2" android:orientation="horizontal">
-        <Button android:id="@+id/formula_editor_keyboard_7" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_7" />
-        <Button android:id="@+id/formula_editor_keyboard_8" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_8" />
-        <Button android:id="@+id/formula_editor_keyboard_9" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_9" />
-        <Button android:id="@+id/formula_editor_keyboard_divide" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_operator_divide" />
-    </LinearLayout>
-
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.2" android:orientation="horizontal">
-        <Button android:id="@+id/formula_editor_keyboard_4" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_4" />
-        <Button android:id="@+id/formula_editor_keyboard_5" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_5" />
-        <Button android:id="@+id/formula_editor_keyboard_6" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_6" />
-        <Button android:id="@+id/formula_editor_keyboard_mult" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_operator_mult" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_7" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_7" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_8" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_8" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_9" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_9" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_divide" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_operator_divide" />
     </LinearLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.2" android:orientation="horizontal">
-        <Button android:id="@+id/formula_editor_keyboard_1" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_1" />
-        <Button android:id="@+id/formula_editor_keyboard_2" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_2" />
-        <Button android:id="@+id/formula_editor_keyboard_3" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_3" />
-        <Button android:id="@+id/formula_editor_keyboard_minus" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_operator_minus" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_4" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_4" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_5" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_5" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_6" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_6" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_mult" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_operator_mult" />
     </LinearLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.2" android:orientation="horizontal">
-        <Button android:id="@+id/formula_editor_keyboard_decimal_mark" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_decimal_mark" />
-        <Button android:id="@+id/formula_editor_keyboard_0" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_0" />
-        <Button android:id="@+id/formula_editor_keyboard_bracket_open" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_bracket_open" />
-        <Button android:id="@+id/formula_editor_keyboard_bracket_close" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_bracket_close" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_1" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_1" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_2" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_2" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_3" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_3" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_minus" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_operator_minus" />
     </LinearLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.2" android:orientation="horizontal">
-        <Button android:id="@+id/formula_editor_keyboard_plus" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_operator_plus" />
-        <Button android:id="@+id/formula_editor_keyboard_compute" style="@style/FormulaEditorComputeButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_confirm" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_decimal_mark" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_decimal_mark" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_0" style="@style/FormulaEditorNumberButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/number_0" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_bracket_open" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_bracket_open" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_bracket_close" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_bracket_close" />
     </LinearLayout>
 
-    <ImageButton android:id="@+id/formula_editor_keyboard_functional_button_toggle" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.2" android:orientation="horizontal">
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_plus" style="@style/FormulaEditorSymbolButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_operator_plus" />
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton android:id="@+id/formula_editor_keyboard_compute" style="@style/FormulaEditorComputeButton" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/formula_editor_confirm" />
+    </LinearLayout>
+
+    <org.catrobat.catroid.ui.design.NcFormulaKeyImageButton android:id="@+id/formula_editor_keyboard_functional_button_toggle" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
 </LinearLayout>

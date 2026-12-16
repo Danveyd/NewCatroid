@@ -22,6 +22,7 @@
  */
 package org.catrobat.catroid.ui
 
+import org.catrobat.catroid.ui.design.NcBottomSheet
 import org.catrobat.catroid.ui.design.MotionKit
 import org.catrobat.catroid.ui.design.applySpringTouch
 import org.catrobat.catroid.ui.design.NcTransitions
@@ -230,8 +231,6 @@ class ProjectActivity : BaseCastActivity() {
         showWarningForSuspiciousBricksOnce(this)
         showLegoSensorConfigInfo()
         binding.bottomBar.apply {
-            buttonAdd.applySpringTouch()
-            buttonPlay.applySpringTouch()
             buttonAdd.setOnClickListener {
                 handleAddButton()
             }
@@ -818,35 +817,30 @@ class ProjectActivity : BaseCastActivity() {
     }
 
     fun handleAddLookButton() {
-        val root = layoutInflater.inflate(R.layout.dialog_new_look, null)
-        val alertDialog = AlertDialog.Builder(this)
-            .setTitle(R.string.new_look_dialog_title)
-            .setView(root)
-            .create()
-
         val mediaLibraryUrl = if (projectManager.currentSprite == projectManager.currentlyEditedScene.backgroundSprite) {
             if (projectManager.isCurrentProjectLandscapeMode) LIBRARY_BACKGROUNDS_URL_LANDSCAPE else LIBRARY_BACKGROUNDS_URL_PORTRAIT
         } else {
             LIBRARY_LOOKS_URL
         }
 
-        root.findViewById<View>(R.id.dialog_new_look_paintroid).setOnClickListener {
-            ImportFromPocketPaintLauncher(this).startActivityForResult(LOOK_POCKET_PAINT)
-            alertDialog.dismiss()
+        NcBottomSheet.show(this, R.string.new_look_dialog_title, R.layout.dialog_new_look) { root, sheet ->
+            root.findViewById<View>(R.id.dialog_new_look_paintroid).setOnClickListener {
+                ImportFromPocketPaintLauncher(this).startActivityForResult(LOOK_POCKET_PAINT)
+                sheet.dismiss()
+            }
+            root.findViewById<View>(R.id.dialog_new_look_media_library).setOnClickListener {
+                ImportFormMediaLibraryLauncher(this, mediaLibraryUrl).startActivityForResult(LOOK_LIBRARY)
+                sheet.dismiss()
+            }
+            root.findViewById<View>(R.id.dialog_new_look_gallery).setOnClickListener {
+                ImportFromFileLauncher(this, "image/*", getString(R.string.select_look_from_gallery)).startActivityForResult(LOOK_FILE)
+                sheet.dismiss()
+            }
+            root.findViewById<View>(R.id.dialog_new_look_camera).setOnClickListener {
+                ImportFromCameraLauncher(this).startActivityForResult(LOOK_CAMERA)
+                sheet.dismiss()
+            }
         }
-        root.findViewById<View>(R.id.dialog_new_look_media_library).setOnClickListener {
-            ImportFormMediaLibraryLauncher(this, mediaLibraryUrl).startActivityForResult(LOOK_LIBRARY)
-            alertDialog.dismiss()
-        }
-        root.findViewById<View>(R.id.dialog_new_look_gallery).setOnClickListener {
-            ImportFromFileLauncher(this, "image/*", getString(R.string.select_look_from_gallery)).startActivityForResult(LOOK_FILE)
-            alertDialog.dismiss()
-        }
-        root.findViewById<View>(R.id.dialog_new_look_camera).setOnClickListener {
-            ImportFromCameraLauncher(this).startActivityForResult(LOOK_CAMERA)
-            alertDialog.dismiss()
-        }
-        alertDialog.show()
     }
 
     fun handleAddSoundButton() {
@@ -1012,77 +1006,59 @@ class ProjectActivity : BaseCastActivity() {
     }
 
     private fun handleAddSpriteButton() {
-        val dialogNewActorBinding = DialogNewActorBinding.inflate(layoutInflater)
-        val alertDialog = AlertDialog.Builder(this)
-            .setTitle(R.string.new_sprite_dialog_title)
-            .setView(dialogNewActorBinding.root)
-            .create()
-
-        dialogNewActorBinding.dialogNewLookPaintroid.setOnClickListener {
-            ImportFromPocketPaintLauncher(this)
-                .startActivityForResult(SPRITE_POCKET_PAINT)
-            alertDialog.dismiss()
-        }
-        dialogNewActorBinding.dialogNewLookMediaLibrary.setOnClickListener {
-            ImportFormMediaLibraryLauncher(this, FlavoredConstants.LIBRARY_LOOKS_URL)
-                .startActivityForResult(SPRITE_LIBRARY)
-            alertDialog.dismiss()
-        }
-
-        dialogNewActorBinding.dialogNewLookObjectLibrary.setOnClickListener {
-            ImportFormMediaLibraryLauncher(this, FlavoredConstants.LIBRARY_OBJECT_URL)
-                .startActivityForResult(SPRITE_OBJECT)
-            alertDialog.dismiss()
-        }
-        dialogNewActorBinding.dialogNewLookGallery.setOnClickListener {
-            ImportFromFileLauncher(this, "image/*", getString(R.string.select_look_from_gallery))
-                .startActivityForResult(SPRITE_FILE)
-            alertDialog.dismiss()
-        }
-        dialogNewActorBinding.dialogNewLookCamera.setOnClickListener {
-            ImportFromCameraLauncher(this)
-                .startActivityForResult(SPRITE_CAMERA)
-            alertDialog.dismiss()
-        }
-        dialogNewActorBinding.dialogNewLookBackpack.setOnClickListener {
-            if (BackpackListManager.getInstance().sprites.isNotEmpty()) {
-                val intent = Intent(this, BackpackActivity::class.java)
-                intent.putExtra(
-                    BackpackActivity.EXTRA_FRAGMENT_POSITION,
-                    BackpackActivity.FRAGMENT_SPRITES
-                )
-                startActivity(intent)
-            } else {
-                ToastUtil.showError(this, R.string.backpack_empty)
+        NcBottomSheet.show(this, R.string.new_sprite_dialog_title, R.layout.dialog_new_actor) { root, sheet ->
+            root.findViewById<View>(R.id.dialog_new_look_paintroid).setOnClickListener {
+                ImportFromPocketPaintLauncher(this).startActivityForResult(SPRITE_POCKET_PAINT)
+                sheet.dismiss()
             }
-            alertDialog.dismiss()
-        }
-        dialogNewActorBinding.dialogNewLookFromActorsAndObjects.setOnClickListener {
-            if (ActorsAndObjectsManager.getInstance().sprites.isNotEmpty()) {
-                val intent = Intent(this, ActorAndObjectActivity::class.java)
-                intent.putExtra(
-                    ActorAndObjectActivity.EXTRA_FRAGMENT_POSITION,
-                    ActorAndObjectActivity.FRAGMENT_SPRITES
-                )
-                startActivity(intent)
-            } else {
-                ToastUtil.showError(this, R.string.backpack_empty)
+            root.findViewById<View>(R.id.dialog_new_look_media_library).setOnClickListener {
+                ImportFormMediaLibraryLauncher(this, FlavoredConstants.LIBRARY_LOOKS_URL).startActivityForResult(SPRITE_LIBRARY)
+                sheet.dismiss()
             }
-            alertDialog.dismiss()
+            root.findViewById<View>(R.id.dialog_new_look_object_library).setOnClickListener {
+                ImportFormMediaLibraryLauncher(this, FlavoredConstants.LIBRARY_OBJECT_URL).startActivityForResult(SPRITE_OBJECT)
+                sheet.dismiss()
+            }
+            root.findViewById<View>(R.id.dialog_new_look_gallery).setOnClickListener {
+                ImportFromFileLauncher(this, "image/*", getString(R.string.select_look_from_gallery)).startActivityForResult(SPRITE_FILE)
+                sheet.dismiss()
+            }
+            root.findViewById<View>(R.id.dialog_new_look_camera).setOnClickListener {
+                ImportFromCameraLauncher(this).startActivityForResult(SPRITE_CAMERA)
+                sheet.dismiss()
+            }
+            root.findViewById<View>(R.id.dialog_new_look_backpack).setOnClickListener {
+                if (BackpackListManager.getInstance().sprites.isNotEmpty()) {
+                    val intent = Intent(this, BackpackActivity::class.java)
+                    intent.putExtra(BackpackActivity.EXTRA_FRAGMENT_POSITION, BackpackActivity.FRAGMENT_SPRITES)
+                    startActivity(intent)
+                } else {
+                    org.catrobat.catroid.ui.design.DynamicIslandManager.showError(getString(R.string.backpack_empty))
+                }
+                sheet.dismiss()
+            }
+            root.findViewById<View>(R.id.dialog_new_look_from_actors_and_objects).setOnClickListener {
+                if (ActorsAndObjectsManager.getInstance().sprites.isNotEmpty()) {
+                    val intent = Intent(this, ActorAndObjectActivity::class.java)
+                    intent.putExtra(ActorAndObjectActivity.EXTRA_FRAGMENT_POSITION, ActorAndObjectActivity.FRAGMENT_SPRITES)
+                    startActivity(intent)
+                } else {
+                    org.catrobat.catroid.ui.design.DynamicIslandManager.showError(getString(R.string.backpack_empty))
+                }
+                sheet.dismiss()
+            }
+            root.findViewById<View>(R.id.dialog_new_look_from_local).setOnClickListener {
+                ImportFromLocalProjectListLauncher(
+                    this,
+                    getString(R.string.import_sprite_from_project_launcher)
+                ).startActivityForResult(SPRITE_FROM_LOCAL)
+                sheet.dismiss()
+            }
+            root.findViewById<View>(R.id.dialog_new_look_empty_object).setOnClickListener {
+                addEmptySpriteObject()
+                sheet.dismiss()
+            }
         }
-        dialogNewActorBinding.dialogNewLookFromLocal.setOnClickListener {
-            ImportFromLocalProjectListLauncher(
-                this,
-                getString(R.string.import_sprite_from_project_launcher)
-            )
-                .startActivityForResult(SPRITE_FROM_LOCAL)
-            alertDialog.dismiss()
-        }
-        dialogNewActorBinding.dialogNewLookEmptyObject.setOnClickListener {
-            addEmptySpriteObject()
-            alertDialog.dismiss()
-        }
-        alertDialog.show()
     }
 
     private fun handlePlayButton() {

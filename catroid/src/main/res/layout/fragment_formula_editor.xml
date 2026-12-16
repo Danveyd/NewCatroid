@@ -1,31 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ~ Catroid: An on-device visual programming system for Android devices
-  ~ Copyright (C) 2010-2022 The Catrobat Team
-  ~ (<http://developer.catrobat.org/credits>)
-  ~
-  ~ This program is free software: you can redistribute it and/or modify
-  ~ it under the terms of the GNU Affero General Public License as
-  ~ published by the Free Software Foundation, either version 3 of the
-  ~ License, or (at your option) any later version.
-  ~
-  ~ An additional term exception under section 7 of the GNU Affero
-  ~ General Public License, version 3, is available at
-  ~ http://developer.catrobat.org/license_additional_term
-  ~
-  ~ This program is distributed in the hope that it will be useful,
-  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-  ~ GNU Affero General Public License for more details.
-  ~
-  ~ You should have received a copy of the GNU Affero General Public License
-  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
-  -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:theme="@android:style/Theme.Light" >
+    android:background="@color/nc_bg"
+    android:orientation="vertical">
 
     <RelativeLayout
         android:id="@+id/formula_editor_brick_and_formula"
@@ -38,52 +16,53 @@
             android:id="@+id/formula_editor_field_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
             android:background="@android:color/transparent"
-            android:layout_alignParentBottom="true" >
+            android:paddingHorizontal="6dp">
 
             <org.catrobat.catroid.formulaeditor.FormulaEditorEditText
                 android:id="@+id/formula_editor_edit_field"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_margin="8dp"
-                android:padding="12dp"
-                android:background="@drawable/bg_formula_input"
+                android:layout_margin="6dp"
+                android:background="@drawable/nc_formula_input_bg"
+                android:defaultFocusHighlightEnabled="false"
                 android:hint="@string/formula_nothing_selected"
                 android:inputType="textMultiLine"
                 android:lineSpacingExtra="5dp"
                 android:maxLines="20"
+                android:padding="14dp"
                 android:scrollbarStyle="insideInset"
                 android:scrollbars="vertical"
-                android:textColor="@color/solid_white"
-                android:textColorHint="@color/spinner_icon_and_inactive_elements"
+                android:textColor="@color/nc_text_primary"
+                android:textColorHint="@color/nc_text_secondary"
                 android:textSize="?attr/x_large" />
         </FrameLayout>
 
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_alignParentTop="true"
-            android:layout_above="@id/formula_editor_field_container">
+            android:layout_above="@id/formula_editor_field_container"
+            android:layout_alignParentTop="true">
 
             <LinearLayout
                 android:id="@+id/formula_editor_brick_space"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@color/nc_bg"
+                android:orientation="vertical"
                 android:paddingTop="@dimen/brick_space_padding_formular_editor"
-                android:paddingBottom="@dimen/brick_space_padding_formular_editor"
-                android:background="@color/toolbar_background"
-                android:tag="toolbar_background"
-                android:orientation="vertical" />
+                android:paddingBottom="@dimen/brick_space_padding_formular_editor" />
         </ScrollView>
 
     </RelativeLayout>
 
     <include
         android:id="@+id/formula_editor_keyboardview"
+        layout="@layout/formula_editor_keyboard"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_weight="1"
         android:layout_gravity="bottom"
-        layout="@layout/formula_editor_keyboard" />
+        android:layout_weight="1" />
 
 </LinearLayout>

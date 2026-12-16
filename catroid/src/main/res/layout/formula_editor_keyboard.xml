@@ -1,30 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ~ Catroid: An on-device visual programming system for Android devices
-  ~ Copyright (C) 2010-2023 The Catrobat Team
-  ~ (<http://developer.catrobat.org/credits>)
-  ~
-  ~ This program is free software: you can redistribute it and/or modify
-  ~ it under the terms of the GNU Affero General Public License as
-  ~ published by the Free Software Foundation, either version 3 of the
-  ~ License, or (at your option) any later version.
-  ~
-  ~ An additional term exception under section 7 of the GNU Affero
-  ~ General Public License, version 3, is available at
-  ~ http://developer.catrobat.org/license_additional_term
-  ~
-  ~ This program is distributed in the hope that it will be useful,
-  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-  ~ GNU Affero General Public License for more details.
-  ~
-  ~ You should have received a copy of the GNU Affero General Public License
-  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
-  -->
 <TableLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/nc_bg"
     android:orientation="vertical"
+    android:paddingHorizontal="6dp"
+    android:paddingBottom="6dp"
+    android:paddingEnd="10dp"
     android:stretchColumns="*">
 
     <TableRow
@@ -32,30 +15,31 @@
         android:layout_width="match_parent"
         android:layout_weight="1">
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_function"
             style="@style/FormulaEditorCategoryButton"
             android:layout_span="2"
             android:text="@string/formula_editor_functions" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_object"
             style="@style/FormulaEditorCategoryButton"
             android:layout_span="2"
             android:text="@string/formula_editor_object" />
-        <ImageButton
+
+        <org.catrobat.catroid.ui.design.NcFormulaKeyImageButton
             android:id="@+id/formula_editor_keyboard_copy"
             style="@style/FormulaEditorSymbolButton"
             android:contentDescription="@string/copy"
-            android:src="@drawable/ic_formula_editor_content_copy" />
+            android:src="@drawable/ic_formula_editor_content_copy"
+            app:tint="@color/nc_accent" />
 
-        <ImageButton
+        <org.catrobat.catroid.ui.design.NcFormulaKeyImageButton
             android:id="@+id/formula_editor_keyboard_paste"
             style="@style/FormulaEditorSymbolButton"
             android:contentDescription="@string/paste"
-            android:src="@drawable/ic_formula_editor_content_paste" />
-
-
+            android:src="@drawable/ic_formula_editor_content_paste"
+            app:tint="@color/nc_accent" />
     </TableRow>
 
     <TableRow
@@ -63,24 +47,23 @@
         android:layout_width="match_parent"
         android:layout_weight="1">
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_sensors"
             style="@style/FormulaEditorCategoryButton"
             android:layout_span="2"
             android:text="@string/formula_editor_device" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_logic"
             style="@style/FormulaEditorCategoryButton"
             android:layout_span="2"
             android:text="@string/formula_editor_logic" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_data"
             style="@style/FormulaEditorCategoryButton"
             android:layout_span="2"
             android:text="@string/formula_editor_data" />
-
     </TableRow>
 
     <TableRow
@@ -88,39 +71,38 @@
         android:layout_width="match_parent"
         android:layout_weight="1">
 
-
-        <ImageButton
+        <org.catrobat.catroid.ui.design.NcFormulaKeyImageButton
             android:id="@+id/formula_editor_keyboard_functional_button_toggle"
             style="@style/FormulaEditorToggleFunctionsButton"
             android:contentDescription="@string/formula_editor_image_button_description_functions_toggle"
-            android:src="@drawable/ic_keyboard_toggle_caret_down" />
+            android:src="@drawable/ic_keyboard_toggle_caret_down"
+            app:tint="@color/nc_accent" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_7"
             style="@style/FormulaEditorNumberButton"
             android:layout_span="1"
             android:text="@string/number_7" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_8"
             style="@style/FormulaEditorNumberButton"
             android:layout_span="1"
             android:text="@string/number_8" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_9"
             style="@style/FormulaEditorNumberButton"
             android:layout_span="1"
             android:text="@string/number_9" />
 
-
-        <ImageButton
+        <org.catrobat.catroid.ui.design.NcFormulaKeyImageButton
             android:id="@+id/formula_editor_keyboard_delete"
             style="@style/FormulaEditorDeleteButton"
             android:layout_span="2"
             android:contentDescription="@string/formula_editor_image_button_description_delete"
-            android:src="@drawable/ic_input_delete" />
-
+            android:src="@drawable/ic_input_delete"
+            app:tint="@color/nc_danger" />
     </TableRow>
 
     <TableRow
@@ -128,42 +110,41 @@
         android:layout_width="match_parent"
         android:layout_weight="1">
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_string"
             style="@style/FormulaEditorSymbolButton"
             android:layout_span="1"
             android:text="@string/formula_editor_string" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_4"
             style="@style/FormulaEditorNumberButton"
             android:layout_span="1"
             android:text="@string/number_4" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_5"
             style="@style/FormulaEditorNumberButton"
             android:layout_span="1"
             android:text="@string/number_5" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_6"
             style="@style/FormulaEditorNumberButton"
             android:layout_span="1"
             android:text="@string/number_6" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_divide"
             style="@style/FormulaEditorSymbolButton"
             android:layout_span="1"
             android:text="@string/formula_editor_operator_divide" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_mult"
             style="@style/FormulaEditorSymbolButton"
             android:layout_span="1"
             android:text="@string/formula_editor_operator_mult" />
-
     </TableRow>
 
     <TableRow
@@ -171,43 +152,43 @@
         android:layout_width="match_parent"
         android:layout_weight="1">
 
-        <ImageButton
+        <org.catrobat.catroid.ui.design.NcFormulaKeyImageButton
             android:id="@+id/formula_editor_keyboard_color_picker"
             style="@style/FormulaEditorSymbolButton"
             android:layout_span="1"
             android:contentDescription="@string/formula_editor_image_button_description_color_picker"
-            android:src="@drawable/ic_color_picker" />
+            android:src="@drawable/ic_color_picker"
+            app:tint="@color/nc_accent" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_1"
             style="@style/FormulaEditorNumberButton"
             android:layout_span="1"
             android:text="@string/number_1" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_2"
             style="@style/FormulaEditorNumberButton"
             android:layout_span="1"
             android:text="@string/number_2" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_3"
             style="@style/FormulaEditorNumberButton"
             android:layout_span="1"
             android:text="@string/number_3" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_minus"
             style="@style/FormulaEditorSymbolButton"
             android:layout_span="1"
             android:text="@string/formula_editor_operator_minus" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_plus"
             style="@style/FormulaEditorSymbolButton"
             android:layout_span="1"
             android:text="@string/formula_editor_operator_plus" />
-
     </TableRow>
 
     <TableRow
@@ -215,35 +196,35 @@
         android:layout_width="match_parent"
         android:layout_weight="1">
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_bracket_open"
             style="@style/FormulaEditorSymbolButton"
             android:layout_marginBottom="@dimen/key_margin"
             android:layout_span="1"
             android:text="@string/formula_editor_bracket_open" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_bracket_close"
             style="@style/FormulaEditorSymbolButton"
             android:layout_marginBottom="@dimen/key_margin"
             android:layout_span="1"
             android:text="@string/formula_editor_bracket_close" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_0"
             style="@style/FormulaEditorNumberButton"
             android:layout_marginBottom="@dimen/key_margin"
             android:layout_span="1"
             android:text="@string/number_0" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_decimal_mark"
             style="@style/FormulaEditorNumberButton"
             android:layout_marginBottom="@dimen/key_margin"
             android:layout_span="1"
             android:text="@string/formula_editor_decimal_mark" />
 
-        <Button
+        <org.catrobat.catroid.ui.design.NcFormulaKeyButton
             android:id="@+id/formula_editor_keyboard_compute"
             style="@style/FormulaEditorComputeButton"
             android:layout_marginBottom="@dimen/key_margin"

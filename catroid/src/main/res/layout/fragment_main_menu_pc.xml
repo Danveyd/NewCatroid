@@ -136,11 +136,14 @@
             android:layout_margin="24dp"
             android:contentDescription="@string/main_menu_new"
             android:src="@drawable/ic_plus"
-            app:tint="@color/solid_white"
-            app:backgroundTint="@color/button_background"
+            app:tint="@color/nc_text_primary"
+            app:backgroundTint="@color/nc_surface_elevated"
             app:shapeAppearanceOverlay="@style/ShapeAppearance.NewCatroid.FAB"
-            app:fabCustomSize="65dp"
-            app:elevation="8dp" />
+            app:fabCustomSize="56dp"
+            app:pressedTranslationZ="1dp"
+            app:borderWidth="0dp"
+            app:rippleColor="#297CC4FF"
+            app:elevation="3dp" />
 
     </RelativeLayout>
 

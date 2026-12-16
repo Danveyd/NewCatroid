@@ -127,8 +127,7 @@ class NewProjectDialogFragment : DialogFragment() {
             initialIndex = 0
         )
 
-        styleSwitchTile(binding.exampleProjectSwitch)
-        styleSwitchTile(binding.gitCloneSwitch)
+        MotionKit.applyExpressiveGroup(binding.groupProjectSwitches, bgColorRes = R.color.nc_surface_elevated)
 
         binding.gitCloneSwitch.setOnCheckedChangeListener { _, isChecked ->
             val transition = AutoTransition().apply {
@@ -138,20 +137,14 @@ class NewProjectDialogFragment : DialogFragment() {
             TransitionManager.beginDelayedTransition(binding.contentContainer, transition)
             binding.gitInputContainer.visibility = if (isChecked) View.VISIBLE else View.GONE
             binding.standardSettingsContainer.visibility = if (isChecked) View.GONE else View.VISIBLE
+            binding.exampleProjectSwitch.visibility = if (isChecked) View.GONE else View.VISIBLE
+            MotionKit.applyExpressiveGroup(binding.groupProjectSwitches, bgColorRes = R.color.nc_surface_elevated)
             updateConfirmButtonState()
         }
 
         binding.gitUrlEditText.addTextChangedListener { updateConfirmButtonState() }
 
         updateConfirmButtonState()
-    }
-
-    private fun styleSwitchTile(view: View) {
-        val radius = 16f * resources.displayMetrics.density
-        view.background = GradientDrawable().apply {
-            setColor(ContextCompat.getColor(requireContext(), R.color.nc_surface_elevated))
-            cornerRadius = radius
-        }
     }
 
     private fun setupToolbar() {

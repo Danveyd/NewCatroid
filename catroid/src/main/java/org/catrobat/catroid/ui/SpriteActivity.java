@@ -22,6 +22,7 @@
  */
 package org.catrobat.catroid.ui;
 
+import org.catrobat.catroid.ui.design.NcBottomSheet;
 import org.catrobat.catroid.ui.design.MotionKit;
 import org.catrobat.catroid.ui.design.NcTransitions;
 import android.content.ClipData;
@@ -839,119 +840,77 @@ public class SpriteActivity extends BaseActivity {
 	}
 
 	public void handleAddSpriteButton() {
-		View root = View.inflate(this, R.layout.dialog_new_look, null);
-
-		AlertDialog alertDialog = new AlertDialog.Builder(this)
-				.setTitle(R.string.new_sprite_dialog_title)
-				.setView(root)
-				.create();
-
-		root.findViewById(R.id.dialog_new_look_paintroid).setOnClickListener(view -> {
-			new ImportFromPocketPaintLauncher(this)
-					.startActivityForResult(SPRITE_POCKET_PAINT);
-			alertDialog.dismiss();
+		NcBottomSheet.show(this, R.string.new_sprite_dialog_title, R.layout.dialog_new_look, (root, sheet) -> {
+			root.findViewById(R.id.dialog_new_look_paintroid).setOnClickListener(view -> {
+				new ImportFromPocketPaintLauncher(this).startActivityForResult(SPRITE_POCKET_PAINT);
+				sheet.dismiss();
+			});
+			root.findViewById(R.id.dialog_new_look_media_library).setOnClickListener(view -> {
+				new ImportFormMediaLibraryLauncher(this, LIBRARY_LOOKS_URL).startActivityForResult(SPRITE_LIBRARY);
+				sheet.dismiss();
+			});
+			root.findViewById(R.id.dialog_new_look_gallery).setOnClickListener(view -> {
+				new ImportFromFileLauncher(this, "image/*", getString(R.string.select_look_from_gallery))
+						.startActivityForResult(SPRITE_FILE);
+				sheet.dismiss();
+			});
+			root.findViewById(R.id.dialog_new_look_camera).setOnClickListener(view -> {
+				new ImportFromCameraLauncher(this).startActivityForResult(SPRITE_CAMERA);
+				sheet.dismiss();
+			});
 		});
-		root.findViewById(R.id.dialog_new_look_media_library).setOnClickListener(view -> {
-			new ImportFormMediaLibraryLauncher(this, LIBRARY_LOOKS_URL)
-					.startActivityForResult(SPRITE_LIBRARY);
-			alertDialog.dismiss();
-		});
-		root.findViewById(R.id.dialog_new_look_gallery).setOnClickListener(view -> {
-			new ImportFromFileLauncher(this, "image/*", getString(R.string.select_look_from_gallery))
-					.startActivityForResult(SPRITE_FILE);
-			alertDialog.dismiss();
-		});
-		root.findViewById(R.id.dialog_new_look_camera).setOnClickListener(view -> {
-			new ImportFromCameraLauncher(this)
-					.startActivityForResult(SPRITE_CAMERA);
-			alertDialog.dismiss();
-		});
-
-		alertDialog.show();
 	}
 
 	public void handleAddBackgroundButton() {
-		View root = View.inflate(this, R.layout.dialog_new_look, null);
+		String mediaLibraryUrl = projectManager.isCurrentProjectLandscapeMode()
+				? LIBRARY_BACKGROUNDS_URL_LANDSCAPE
+				: LIBRARY_BACKGROUNDS_URL_PORTRAIT;
 
-		AlertDialog alertDialog = new AlertDialog.Builder(this)
-				.setTitle(R.string.new_look_dialog_title)
-				.setView(root)
-				.create();
-
-		String mediaLibraryUrl;
-
-		if (projectManager.isCurrentProjectLandscapeMode()) {
-			mediaLibraryUrl = LIBRARY_BACKGROUNDS_URL_LANDSCAPE;
-		} else {
-			mediaLibraryUrl = LIBRARY_BACKGROUNDS_URL_PORTRAIT;
-		}
-
-		root.findViewById(R.id.dialog_new_look_paintroid).setOnClickListener(view -> {
-			new ImportFromPocketPaintLauncher(this)
-					.startActivityForResult(BACKGROUND_POCKET_PAINT);
-			alertDialog.dismiss();
+		NcBottomSheet.show(this, R.string.new_look_dialog_title, R.layout.dialog_new_look, (root, sheet) -> {
+			root.findViewById(R.id.dialog_new_look_paintroid).setOnClickListener(view -> {
+				new ImportFromPocketPaintLauncher(this).startActivityForResult(BACKGROUND_POCKET_PAINT);
+				sheet.dismiss();
+			});
+			root.findViewById(R.id.dialog_new_look_media_library).setOnClickListener(view -> {
+				new ImportFormMediaLibraryLauncher(this, mediaLibraryUrl).startActivityForResult(BACKGROUND_LIBRARY);
+				sheet.dismiss();
+			});
+			root.findViewById(R.id.dialog_new_look_gallery).setOnClickListener(view -> {
+				new ImportFromFileLauncher(this, "image/*", getString(R.string.select_look_from_gallery))
+						.startActivityForResult(BACKGROUND_FILE);
+				sheet.dismiss();
+			});
+			root.findViewById(R.id.dialog_new_look_camera).setOnClickListener(view -> {
+				new ImportFromCameraLauncher(this).startActivityForResult(BACKGROUND_CAMERA);
+				sheet.dismiss();
+			});
 		});
-		root.findViewById(R.id.dialog_new_look_media_library).setOnClickListener(view -> {
-			new ImportFormMediaLibraryLauncher(this, mediaLibraryUrl)
-					.startActivityForResult(BACKGROUND_LIBRARY);
-			alertDialog.dismiss();
-		});
-		root.findViewById(R.id.dialog_new_look_gallery).setOnClickListener(view -> {
-			new ImportFromFileLauncher(this, "image/*", getString(R.string.select_look_from_gallery))
-					.startActivityForResult(BACKGROUND_FILE);
-			alertDialog.dismiss();
-		});
-		root.findViewById(R.id.dialog_new_look_camera).setOnClickListener(view -> {
-			new ImportFromCameraLauncher(this)
-					.startActivityForResult(BACKGROUND_CAMERA);
-			alertDialog.dismiss();
-		});
-
-		alertDialog.show();
 	}
 
 	public void handleAddLookButton() {
-		View root = View.inflate(this, R.layout.dialog_new_look, null);
+		String mediaLibraryUrl = currentSprite.equals(currentScene.getBackgroundSprite())
+				? (projectManager.isCurrentProjectLandscapeMode() ? LIBRARY_BACKGROUNDS_URL_LANDSCAPE : LIBRARY_BACKGROUNDS_URL_PORTRAIT)
+				: LIBRARY_LOOKS_URL;
 
-		AlertDialog alertDialog = new AlertDialog.Builder(this)
-				.setTitle(R.string.new_look_dialog_title)
-				.setView(root)
-				.create();
-
-		String mediaLibraryUrl;
-
-		if (currentSprite.equals(currentScene.getBackgroundSprite())) {
-			if (projectManager.isCurrentProjectLandscapeMode()) {
-				mediaLibraryUrl = LIBRARY_BACKGROUNDS_URL_LANDSCAPE;
-			} else {
-				mediaLibraryUrl = LIBRARY_BACKGROUNDS_URL_PORTRAIT;
-			}
-		} else {
-			mediaLibraryUrl = LIBRARY_LOOKS_URL;
-		}
-
-		root.findViewById(R.id.dialog_new_look_paintroid).setOnClickListener(view -> {
-			new ImportFromPocketPaintLauncher(this)
-					.startActivityForResult(LOOK_POCKET_PAINT);
-			alertDialog.dismiss();
+		NcBottomSheet.show(this, R.string.new_look_dialog_title, R.layout.dialog_new_look, (root, sheet) -> {
+			root.findViewById(R.id.dialog_new_look_paintroid).setOnClickListener(view -> {
+				new ImportFromPocketPaintLauncher(this).startActivityForResult(LOOK_POCKET_PAINT);
+				sheet.dismiss();
+			});
+			root.findViewById(R.id.dialog_new_look_media_library).setOnClickListener(view -> {
+				new ImportFormMediaLibraryLauncher(this, mediaLibraryUrl).startActivityForResult(LOOK_LIBRARY);
+				sheet.dismiss();
+			});
+			root.findViewById(R.id.dialog_new_look_gallery).setOnClickListener(view -> {
+				new ImportFromFileLauncher(this, "image/*", getString(R.string.select_look_from_gallery))
+						.startActivityForResult(LOOK_FILE);
+				sheet.dismiss();
+			});
+			root.findViewById(R.id.dialog_new_look_camera).setOnClickListener(view -> {
+				new ImportFromCameraLauncher(this).startActivityForResult(LOOK_CAMERA);
+				sheet.dismiss();
+			});
 		});
-		root.findViewById(R.id.dialog_new_look_media_library).setOnClickListener(view -> {
-			new ImportFormMediaLibraryLauncher(this, mediaLibraryUrl)
-					.startActivityForResult(LOOK_LIBRARY);
-			alertDialog.dismiss();
-		});
-		root.findViewById(R.id.dialog_new_look_gallery).setOnClickListener(view -> {
-			new ImportFromFileLauncher(this, "image/*", getString(R.string.select_look_from_gallery))
-					.startActivityForResult(LOOK_FILE);
-			alertDialog.dismiss();
-		});
-		root.findViewById(R.id.dialog_new_look_camera).setOnClickListener(view -> {
-			new ImportFromCameraLauncher(this)
-					.startActivityForResult(LOOK_CAMERA);
-			alertDialog.dismiss();
-		});
-
-		alertDialog.show();
 	}
 
 	public void handleAddSoundButton() {

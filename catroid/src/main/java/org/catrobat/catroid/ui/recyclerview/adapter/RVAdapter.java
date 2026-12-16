@@ -297,4 +297,17 @@ public abstract class RVAdapter<T> extends RecyclerView.Adapter<CheckableViewHol
         if (position == count - 1) return GroupPosition.BOTTOM;
         return GroupPosition.MIDDLE;
     }
+
+	public void refreshVisibleCardCorners(RecyclerView recyclerView) {
+        if (recyclerView == null) return;
+        for (int i = 0; i < recyclerView.getChildCount(); i++) {
+            View child = recyclerView.getChildAt(i);
+            RecyclerView.ViewHolder vh = recyclerView.getChildViewHolder(child);
+            int pos = vh.getAdapterPosition();
+            if (pos != RecyclerView.NO_POSITION && shouldStyleAsCard(pos)) {
+                boolean isSelected = showCheckBoxes && selectionManager.isPositionSelected(pos);
+                MotionKit.styleListCard(child, isSelected, getGroupPositionForAdapterPosition(pos));
+            }
+        }
+    }
 }

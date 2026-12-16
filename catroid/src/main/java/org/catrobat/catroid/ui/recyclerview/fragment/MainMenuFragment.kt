@@ -140,7 +140,6 @@ class MainMenuFragment : Fragment(),
         MotionKit.applyExpressiveGroup(binding.mainMenuLinksGroup)
         binding.editProject.applySpringTouch(0.92f)
         binding.playProject.applySpringTouch(0.88f)
-        binding.newProjectFloatingActionButton.applySpringTouch(0.92f)
         binding.myProjectsTextView.applySpringTouch(0.98f)
 
         setFragment(this)

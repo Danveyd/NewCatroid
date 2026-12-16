@@ -59,7 +59,6 @@ class MainMenuPcFragment : Fragment(), View.OnClickListener, ProjectLoadListener
 
         binding.editProject.applySpringTouch(0.92f)
         binding.playProject.applySpringTouch(0.88f)
-        binding.btnNewProjectFab.applySpringTouch(0.92f)
         binding.btnWeb.applySpringTouch(0.97f)
         binding.btnCommunity.applySpringTouch(0.97f)
 
