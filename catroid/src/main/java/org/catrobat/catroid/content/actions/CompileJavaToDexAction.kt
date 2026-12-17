@@ -5,11 +5,14 @@ import com.android.tools.r8.D8
 import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
 import org.catrobat.catroid.CatroidApplication
+import org.catrobat.catroid.R
 import org.catrobat.catroid.content.Scope
 import org.catrobat.catroid.formulaeditor.Formula
 import org.catrobat.catroid.formulaeditor.UserVariable
 import org.catrobat.catroid.ide.AndroidECJ
+import org.catrobat.catroid.ide.DownloadStatus
 import org.catrobat.catroid.ide.IdeSettings
+import org.catrobat.catroid.ide.SdkManager
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -20,6 +23,8 @@ class CompileJavaToDexAction : Action() {
 
     private var started = false
     @Volatile private var finished = false
+    private val runLock = Any()
+    private var compileGeneration = 0
 
     override fun act(delta: Float): Boolean {
         if (!started) {
@@ -30,15 +35,25 @@ class CompileJavaToDexAction : Action() {
     }
 
     private fun runAsyncCompile() {
+        val generation = synchronized(runLock) {
+            ++compileGeneration
+        }
         thread(start = true) {
             val context = CatroidApplication.getAppContext()
             try {
+                if (!isGenerationActive(generation)) return@thread
                 val projectDir = scope?.project?.filesDir ?: return@thread
 
                 val srcPathStr = srcFolder?.interpretString(scope) ?: ""
                 val destPathStr = destDexFile?.interpretString(scope) ?: "classes.dex"
 
-                val destFile = File(projectDir, destPathStr)
+                val projectCanonical = projectDir.canonicalFile
+                val destFile = File(projectCanonical, destPathStr).canonicalFile
+                if (destFile != projectCanonical &&
+                    !destFile.path.startsWith(projectCanonical.path + File.separator)
+                ) {
+                    throw SecurityException("Destination outside the project directory")
+                }
 
                 val cacheDir = context.codeCacheDir
                 val tempSrcDir = File(cacheDir, "compile_temp_src_${System.currentTimeMillis()}").apply { mkdirs() }
@@ -72,6 +87,17 @@ class CompileJavaToDexAction : Action() {
 
                 val targetApi = 34
                 val androidJar = IdeSettings.getAndroidJar(context, targetApi)
+                if (!SdkManager.isPlatformInstalled(context, targetApi)) {
+                    if (!isGenerationActive(generation)) return@thread
+                    var sdkError: String? = null
+                    val installed = SdkManager.downloadPlatform(context, targetApi) { _, status ->
+                        if (status is DownloadStatus.Error) sdkError = status.message
+                    }
+                    if (!installed || !SdkManager.isPlatformInstalled(context, targetApi)) {
+                        throw IllegalStateException(sdkError ?: context.getString(R.string.se_sdk_not_found, targetApi))
+                    }
+                }
+                if (!isGenerationActive(generation)) return@thread
                 var lambdaStubs = File(compilerAssetsDir, "core-lambda-stubs.jar")
                 if (!lambdaStubs.exists()) {
                     lambdaStubs = File(context.filesDir, "core-lambda-stubs.jar")
@@ -111,6 +137,7 @@ class CompileJavaToDexAction : Action() {
                     bootJar = androidJar,
                     stubsJar = lambdaStubs
                 )
+                if (!isGenerationActive(generation)) return@thread
 
                 if (compiledClasses.isNotEmpty()) {
                     for ((relativePath, classBytes) in compiledClasses) {
@@ -129,29 +156,51 @@ class CompileJavaToDexAction : Action() {
 
                     classFiles.forEach { file -> builder.addProgramFiles(file.toPath()) }
                     D8.run(builder.build())
+                    if (!isGenerationActive(generation)) return@thread
 
                     val generatedDex = File(tempDexDir, "classes.dex")
                     if (generatedDex.exists()) {
-                        destFile.parentFile?.mkdirs()
-                        generatedDex.copyTo(destFile, overwrite = true)
+                        synchronized(runLock) {
+                            if (compileGeneration == generation && actor != null) {
+                                destFile.parentFile?.mkdirs()
+                                generatedDex.copyTo(destFile, overwrite = true)
+                            }
+                        }
                     }
                 }
 
-                errorVariable?.value = ""
+                synchronized(runLock) {
+                    if (compileGeneration == generation) {
+                        errorVariable?.value = ""
+                    }
+                }
 
                 tempSrcDir.deleteRecursively()
                 tempClassesDir.deleteRecursively()
                 tempDexDir.deleteRecursively()
             } catch (e: Throwable) {
                 e.printStackTrace()
-                errorVariable?.value = e.localizedMessage ?: "Unknown compilation error"
+                synchronized(runLock) {
+                    if (compileGeneration == generation) {
+                        errorVariable?.value = e.localizedMessage ?: "Unknown compilation error"
+                    }
+                }
             } finally {
-                finished = true
+                synchronized(runLock) {
+                    if (compileGeneration == generation) {
+                        finished = true
+                    }
+                }
             }
         }
     }
 
     private var errorVariable: UserVariable? = null
+
+    private fun isGenerationActive(generation: Int): Boolean =
+        synchronized(runLock) {
+            compileGeneration == generation && actor != null
+        }
 
     fun setErrorVariable(variable: UserVariable?) {
         this.errorVariable = variable
@@ -159,17 +208,23 @@ class CompileJavaToDexAction : Action() {
 
     override fun restart() {
         super.restart()
-        started = false
-        finished = false
+        synchronized(runLock) {
+            compileGeneration++
+            started = false
+            finished = false
+        }
     }
 
     override fun reset() {
         super.reset()
-        started = false
-        finished = false
-        scope = null
-        srcFolder = null
-        destDexFile = null
-        errorVariable = null
+        synchronized(runLock) {
+            compileGeneration++
+            started = false
+            finished = false
+            scope = null
+            srcFolder = null
+            destDexFile = null
+            errorVariable = null
+        }
     }
 }

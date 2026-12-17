@@ -5589,6 +5589,7 @@
     <string formatted="false" name="se_proguard_created">Создан proguard-rules.pro</string>
     <string formatted="false" name="se_processing_libs">Обработка библиотек...</string>
     <string formatted="false" name="se_sdk_not_found">Android SDK (android.jar) не найден! Скачайте API %1$s в настройках.</string>
+    <string formatted="false" name="se_sdk_download_failed">Не удалось скачать отсутствующий Android SDK API %1$s: %2$s</string>
     <string formatted="false" name="se_stubs_not_found">Ошибка: core-lambda-stubs.jar не найден в assets!</string>
     <string formatted="false" name="sdk_searching_api">Поиск API %1$s...</string>
     <string formatted="false" name="sdk_api_not_found">Версия API %1$s не найдена</string>
