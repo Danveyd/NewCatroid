@@ -67,8 +67,8 @@ class IdeDashboardActivity : AppCompatActivity() {
                     hideLoading()
                     if (success) {
                         Toast.makeText(this@IdeDashboardActivity, getString(R.string.ide_dash_sdk_installed), Toast.LENGTH_SHORT).show()
-                        refreshProjectsList()
                     }
+                    refreshProjectsList()
                 }
             }
         } else {

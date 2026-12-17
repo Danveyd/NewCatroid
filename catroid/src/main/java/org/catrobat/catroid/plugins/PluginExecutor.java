@@ -125,13 +125,6 @@ public class PluginExecutor {
                 try {
                     Log.i(TAG, "Preparing plugin: " + plugin.name);
 
-                    int targetApi = 34;
-                    File androidJar = org.catrobat.catroid.ide.IdeSettings.INSTANCE.getAndroidJar(context, targetApi);
-                    if (!org.catrobat.catroid.ide.SdkManager.INSTANCE.isPlatformInstalled(context, targetApi)) {
-                        Log.e(TAG, "android.jar not found at " + androidJar.getAbsolutePath() + ". Compilation aborted. (Is background download still in progress?)");
-                        continue;
-                    }
-
                     boolean compileSuccess = PluginCompiler.INSTANCE.compile(context, plugin);
                     if (!compileSuccess) {
                         Log.e(TAG, "Failed to compile plugin: " + plugin.name);
