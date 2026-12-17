@@ -156,14 +156,15 @@ class ProjectExtensionsFragment : Fragment() {
             withContext(Dispatchers.Main) { progress.setMessage(getString(R.string.extensions_compiling)) }
 
             val result = ExtensionCompiler.compile(
-                requireContext(),
-                project.directory.absolutePath,
-                manifest.id
-            ) { message ->
-                lifecycleScope.launch(Dispatchers.Main) {
-                    if (progress.isShowing) progress.setMessage(message)
+                context = requireContext(),
+                projectPath = project.directory.absolutePath,
+                extensionId = manifest.id,
+                onSdkProgress = { message ->
+                    lifecycleScope.launch(Dispatchers.Main) {
+                        if (progress.isShowing) progress.setMessage(message)
+                    }
                 }
-            }
+            )
 
             withContext(Dispatchers.Main) {
                 progress.dismiss()
