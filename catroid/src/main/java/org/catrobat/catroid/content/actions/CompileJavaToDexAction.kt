@@ -36,7 +36,7 @@ class CompileJavaToDexAction : Action() {
 
     private fun runAsyncCompile() {
         val generation = synchronized(runLock) {
-            compileGeneration++
+            ++compileGeneration
         }
         thread(start = true) {
             val context = CatroidApplication.getAppContext()

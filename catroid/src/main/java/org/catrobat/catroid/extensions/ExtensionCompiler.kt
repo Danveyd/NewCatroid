@@ -33,7 +33,7 @@ object ExtensionCompiler {
         val srcDir = File(extDir, "src")
         val bridgeFile = getBridgeSourceFile(extDir, extensionId)
         val dexOutFile = File(extDir, "classes.dex")
-        val bridgeSnapshot = bridgeFile.takeIf { it.isFile }?.readText()
+        var bridgeSnapshot: String? = null
 
         Log.i(TAG, "================ [КОМПИЛЯЦИЯ РАСШИРЕНИЯ $extensionId] ================")
 
@@ -85,6 +85,7 @@ object ExtensionCompiler {
         val classesDir = File(context.codeCacheDir, "ecj_ext_${extensionId}_${System.currentTimeMillis()}").apply { mkdirs() }
 
         try {
+            bridgeSnapshot = bridgeFile.readText()
             Log.i(TAG, "Запуск ECJ с полным Catroid & LibGDX classpath...")
             val classBytesMap = AndroidECJ.compileDirectory(srcDir, allEcjClasspath, bootJar, stubsJar)
 
