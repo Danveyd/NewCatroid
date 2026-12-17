@@ -36,7 +36,7 @@ object PluginCompiler {
 
         try {
             val androidJar = IdeSettings.getAndroidJar(context, 34)
-            if (!androidJar.exists()) {
+            if (!org.catrobat.catroid.ide.SdkManager.isPlatformInstalled(context, 34)) {
                 Log.e(TAG, "android.jar not found. Compilation aborted.")
                 return false
             }

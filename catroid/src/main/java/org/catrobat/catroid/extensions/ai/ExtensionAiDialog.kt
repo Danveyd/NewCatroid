@@ -157,7 +157,17 @@ object ExtensionAiDialog {
                                 onSuccess()
                             }
                             is ExtensionCompiler.CompilationResult.Error -> {
-                                if (attempt < 2) {
+                                if (compResult.failureType == ExtensionCompiler.FailureType.SDK_INSTALLATION) {
+                                    progressBar.visibility = android.view.View.GONE
+                                    tvStatus.setTextColor(Color.parseColor("#FF5252"))
+                                    tvStatus.text = context.getString(
+                                        R.string.ai_extension_status_compilation_error,
+                                        compResult.message
+                                    )
+                                    btnSubmit.isEnabled = true
+                                    etPrompt.isEnabled = true
+                                    return@launch
+                                } else if (attempt < 2) {
                                     tvStatus.text = "Автоисправление ошибки компиляции..."
                                     promptToSend = """
                                     При компиляции возникла ошибка ECJ:

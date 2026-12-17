@@ -5,11 +5,14 @@ import com.android.tools.r8.D8
 import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
 import org.catrobat.catroid.CatroidApplication
+import org.catrobat.catroid.R
 import org.catrobat.catroid.content.Scope
 import org.catrobat.catroid.formulaeditor.Formula
 import org.catrobat.catroid.formulaeditor.UserVariable
 import org.catrobat.catroid.ide.AndroidECJ
+import org.catrobat.catroid.ide.DownloadStatus
 import org.catrobat.catroid.ide.IdeSettings
+import org.catrobat.catroid.ide.SdkManager
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -72,6 +75,15 @@ class CompileJavaToDexAction : Action() {
 
                 val targetApi = 34
                 val androidJar = IdeSettings.getAndroidJar(context, targetApi)
+                if (!SdkManager.isPlatformInstalled(context, targetApi)) {
+                    var sdkError: String? = null
+                    val installed = SdkManager.downloadPlatform(context, targetApi) { _, status ->
+                        if (status is DownloadStatus.Error) sdkError = status.message
+                    }
+                    if (!installed || !SdkManager.isPlatformInstalled(context, targetApi)) {
+                        throw IllegalStateException(sdkError ?: context.getString(R.string.se_sdk_not_found, targetApi))
+                    }
+                }
                 var lambdaStubs = File(compilerAssetsDir, "core-lambda-stubs.jar")
                 if (!lambdaStubs.exists()) {
                     lambdaStubs = File(context.filesDir, "core-lambda-stubs.jar")

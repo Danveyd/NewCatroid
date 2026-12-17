@@ -81,7 +81,7 @@ public class PluginExecutor {
                 int targetApi = 34;
                 File androidJar = org.catrobat.catroid.ide.IdeSettings.INSTANCE.getAndroidJar(context, targetApi);
 
-                if (!androidJar.exists()) {
+                if (!org.catrobat.catroid.ide.SdkManager.INSTANCE.isPlatformInstalled(context, targetApi)) {
                     Log.w(TAG, "android.jar for API " + targetApi + " is missing. Downloading...");
                     boolean downloadSuccess = org.catrobat.catroid.ide.SdkManager.INSTANCE.downloadPlatform(
                             context, targetApi, (statusText, downloadStatus) -> kotlin.Unit.INSTANCE
@@ -127,7 +127,7 @@ public class PluginExecutor {
 
                     int targetApi = 34;
                     File androidJar = org.catrobat.catroid.ide.IdeSettings.INSTANCE.getAndroidJar(context, targetApi);
-                    if (!androidJar.exists()) {
+                    if (!org.catrobat.catroid.ide.SdkManager.INSTANCE.isPlatformInstalled(context, targetApi)) {
                         Log.e(TAG, "android.jar not found at " + androidJar.getAbsolutePath() + ". Compilation aborted. (Is background download still in progress?)");
                         continue;
                     }

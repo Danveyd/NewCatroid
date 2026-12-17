@@ -49,18 +49,8 @@ object ExtensionCompiler {
         }
 
         var bootJar = IdeSettings.getAndroidJar(context, targetSdk)
-        if (!bootJar.exists()) {
-            val candidateApis = listOf(34, 33, 32, 31, 30, 29, 28, 26, 24, 21)
-            for (api in candidateApis) {
-                val candidate = IdeSettings.getAndroidJar(context, api)
-                if (candidate.exists()) {
-                    bootJar = candidate
-                    break
-                }
-            }
-        }
 
-        if (!bootJar.exists()) {
+        if (!SdkManager.isPlatformInstalled(context, targetSdk)) {
             var downloadError: String? = null
             val downloaded = SdkManager.downloadPlatform(context, targetSdk) { message, status ->
                 onSdkProgress(message)
@@ -69,11 +59,11 @@ object ExtensionCompiler {
                 }
             }
             bootJar = IdeSettings.getAndroidJar(context, targetSdk)
-            if (!downloaded || !bootJar.exists()) {
+            if (!downloaded || !SdkManager.isPlatformInstalled(context, targetSdk)) {
                 val detail = downloadError ?: context.getString(R.string.sdk_api_not_found, targetSdk)
                 val error = context.getString(R.string.se_sdk_download_failed, targetSdk, detail)
                 Log.e(TAG, error)
-                return CompilationResult.Error(error)
+                return CompilationResult.Error(error, FailureType.SDK_INSTALLATION)
             }
         }
 
@@ -144,6 +134,14 @@ object ExtensionCompiler {
 
     sealed class CompilationResult {
         data class Success(val dexFile: File) : CompilationResult()
-        data class Error(val message: String) : CompilationResult()
+        data class Error(
+            val message: String,
+            val failureType: FailureType = FailureType.SOURCE_COMPILATION
+        ) : CompilationResult()
+    }
+
+    enum class FailureType {
+        SOURCE_COMPILATION,
+        SDK_INSTALLATION
     }
 }

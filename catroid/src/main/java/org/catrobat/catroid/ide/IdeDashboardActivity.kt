@@ -50,8 +50,7 @@ class IdeDashboardActivity : AppCompatActivity() {
     }
 
     private fun checkAndInstallSdk() {
-        val sdkJar = IdeSettings.getAndroidJar(this, TARGET_SDK)
-        if (!sdkJar.exists()) {
+        if (!SdkManager.isPlatformInstalled(this, TARGET_SDK)) {
             showLoading(getString(R.string.ide_dash_preparing_env, TARGET_SDK))
             lifecycleScope.launch(Dispatchers.IO) {
                 val success = SdkManager.downloadPlatform(this@IdeDashboardActivity, TARGET_SDK) { msg, status ->
