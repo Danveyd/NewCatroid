@@ -33,7 +33,9 @@ object ExtensionCompiler {
         val srcDir = File(extDir, "src")
         val bridgeFile = getBridgeSourceFile(extDir, extensionId)
         val dexOutFile = File(extDir, "classes.dex")
+        val manifestFile = File(extDir, "manifest.json")
         var bridgeSnapshot: String? = null
+        var manifestSnapshot: String? = null
 
         Log.i(TAG, "================ [КОМПИЛЯЦИЯ РАСШИРЕНИЯ $extensionId] ================")
 
@@ -86,6 +88,7 @@ object ExtensionCompiler {
 
         try {
             bridgeSnapshot = bridgeFile.readText()
+            manifestSnapshot = if (manifestFile.isFile) manifestFile.readText() else null
             Log.i(TAG, "Запуск ECJ с полным Catroid & LibGDX classpath...")
             val classBytesMap = AndroidECJ.compileDirectory(srcDir, allEcjClasspath, bootJar, stubsJar)
 
@@ -134,8 +137,22 @@ object ExtensionCompiler {
                     FailureType.CANCELLED
                 )
             }
+            if (manifestSnapshot != manifestFile.takeIf { it.isFile }?.readText()) {
+                tempDexDir.deleteRecursively()
+                return CompilationResult.Error(
+                    "Манифест расширения изменился во время компиляции",
+                    FailureType.CANCELLED
+                )
+            }
 
-            generatedDex.copyTo(dexOutFile, overwrite = true)
+            val publishTemp = File(extDir, "classes.dex.tmp")
+            publishTemp.delete()
+            generatedDex.copyTo(publishTemp, overwrite = true)
+            if (!publishTemp.renameTo(dexOutFile)) {
+                publishTemp.delete()
+                tempDexDir.deleteRecursively()
+                return CompilationResult.Error("Не удалось атомарно опубликовать classes.dex")
+            }
             tempDexDir.deleteRecursively()
 
             Log.i(TAG, "Сборка успешна! classes.dex готов (${dexOutFile.length()} байт)")

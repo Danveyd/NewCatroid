@@ -41,12 +41,19 @@ class CompileJavaToDexAction : Action() {
         thread(start = true) {
             val context = CatroidApplication.getAppContext()
             try {
+                if (!isGenerationActive(generation)) return@thread
                 val projectDir = scope?.project?.filesDir ?: return@thread
 
                 val srcPathStr = srcFolder?.interpretString(scope) ?: ""
                 val destPathStr = destDexFile?.interpretString(scope) ?: "classes.dex"
 
-                val destFile = File(projectDir, destPathStr)
+                val projectCanonical = projectDir.canonicalFile
+                val destFile = File(projectCanonical, destPathStr).canonicalFile
+                if (destFile != projectCanonical &&
+                    !destFile.path.startsWith(projectCanonical.path + File.separator)
+                ) {
+                    throw SecurityException("Destination outside the project directory")
+                }
 
                 val cacheDir = context.codeCacheDir
                 val tempSrcDir = File(cacheDir, "compile_temp_src_${System.currentTimeMillis()}").apply { mkdirs() }
@@ -81,6 +88,7 @@ class CompileJavaToDexAction : Action() {
                 val targetApi = 34
                 val androidJar = IdeSettings.getAndroidJar(context, targetApi)
                 if (!SdkManager.isPlatformInstalled(context, targetApi)) {
+                    if (!isGenerationActive(generation)) return@thread
                     var sdkError: String? = null
                     val installed = SdkManager.downloadPlatform(context, targetApi) { _, status ->
                         if (status is DownloadStatus.Error) sdkError = status.message
@@ -89,6 +97,7 @@ class CompileJavaToDexAction : Action() {
                         throw IllegalStateException(sdkError ?: context.getString(R.string.se_sdk_not_found, targetApi))
                     }
                 }
+                if (!isGenerationActive(generation)) return@thread
                 var lambdaStubs = File(compilerAssetsDir, "core-lambda-stubs.jar")
                 if (!lambdaStubs.exists()) {
                     lambdaStubs = File(context.filesDir, "core-lambda-stubs.jar")
@@ -128,6 +137,7 @@ class CompileJavaToDexAction : Action() {
                     bootJar = androidJar,
                     stubsJar = lambdaStubs
                 )
+                if (!isGenerationActive(generation)) return@thread
 
                 if (compiledClasses.isNotEmpty()) {
                     for ((relativePath, classBytes) in compiledClasses) {
@@ -146,11 +156,12 @@ class CompileJavaToDexAction : Action() {
 
                     classFiles.forEach { file -> builder.addProgramFiles(file.toPath()) }
                     D8.run(builder.build())
+                    if (!isGenerationActive(generation)) return@thread
 
                     val generatedDex = File(tempDexDir, "classes.dex")
                     if (generatedDex.exists()) {
                         synchronized(runLock) {
-                            if (compileGeneration == generation) {
+                            if (compileGeneration == generation && actor != null) {
                                 destFile.parentFile?.mkdirs()
                                 generatedDex.copyTo(destFile, overwrite = true)
                             }
@@ -185,6 +196,11 @@ class CompileJavaToDexAction : Action() {
     }
 
     private var errorVariable: UserVariable? = null
+
+    private fun isGenerationActive(generation: Int): Boolean =
+        synchronized(runLock) {
+            compileGeneration == generation && actor != null
+        }
 
     fun setErrorVariable(variable: UserVariable?) {
         this.errorVariable = variable

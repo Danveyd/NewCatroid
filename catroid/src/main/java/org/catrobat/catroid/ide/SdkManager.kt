@@ -115,9 +115,7 @@ object SdkManager {
                 }
             }
         val legacyTempFile = File(context.cacheDir, "temp_sdk.zip")
-        if (legacyTempFile.exists() && !legacyTempFile.delete()) {
-            throw IOException("Could not clean temporary Android SDK download")
-        }
+        legacyTempFile.delete()
     }
 
     private fun getPlatformUrlFromRepositoryXml(apiLevel: Int): URL? {
