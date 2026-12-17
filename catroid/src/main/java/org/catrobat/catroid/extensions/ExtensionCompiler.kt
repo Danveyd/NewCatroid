@@ -26,12 +26,14 @@ object ExtensionCompiler {
         context: Context,
         projectPath: String,
         extensionId: String,
-        onSdkProgress: (String) -> Unit = {}
+        onSdkProgress: (String) -> Unit = {},
+        shouldCancel: () -> Boolean = { false }
     ): CompilationResult {
         val extDir = File(projectPath, "extensions/$extensionId")
         val srcDir = File(extDir, "src")
         val bridgeFile = getBridgeSourceFile(extDir, extensionId)
         val dexOutFile = File(extDir, "classes.dex")
+        val bridgeSnapshot = bridgeFile.takeIf { it.isFile }?.readText()
 
         Log.i(TAG, "================ [КОМПИЛЯЦИЯ РАСШИРЕНИЯ $extensionId] ================")
 
@@ -117,6 +119,21 @@ object ExtensionCompiler {
                 return CompilationResult.Error("D8 не сгенерировал classes.dex")
             }
 
+            if (shouldCancel()) {
+                tempDexDir.deleteRecursively()
+                return CompilationResult.Error(
+                    "Компиляция отменена",
+                    FailureType.CANCELLED
+                )
+            }
+            if (bridgeSnapshot != null && (!bridgeFile.isFile || bridgeFile.readText() != bridgeSnapshot)) {
+                tempDexDir.deleteRecursively()
+                return CompilationResult.Error(
+                    "Исходный код расширения изменился во время компиляции",
+                    FailureType.CANCELLED
+                )
+            }
+
             generatedDex.copyTo(dexOutFile, overwrite = true)
             tempDexDir.deleteRecursively()
 
@@ -142,6 +159,7 @@ object ExtensionCompiler {
 
     enum class FailureType {
         SOURCE_COMPILATION,
-        SDK_INSTALLATION
+        SDK_INSTALLATION,
+        CANCELLED
     }
 }

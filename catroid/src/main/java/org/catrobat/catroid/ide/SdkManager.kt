@@ -64,7 +64,10 @@ object SdkManager {
             }
 
             onProgress(context.getString(R.string.sdk_unpacking), DownloadStatus.Downloading(1f))
-            if (!platformsDir.exists() && !platformsDir.mkdirs()) {
+            if (!platformsDir.exists()) {
+                platformsDir.mkdirs()
+            }
+            if (!platformsDir.isDirectory) {
                 throw IOException("Could not create SDK platforms directory")
             }
             stagingDir = File(platformsDir, ".android-$apiLevel-${UUID.randomUUID()}")

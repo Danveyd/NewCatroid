@@ -23,6 +23,8 @@ class CompileJavaToDexAction : Action() {
 
     private var started = false
     @Volatile private var finished = false
+    private val runLock = Any()
+    private var compileGeneration = 0
 
     override fun act(delta: Float): Boolean {
         if (!started) {
@@ -33,6 +35,9 @@ class CompileJavaToDexAction : Action() {
     }
 
     private fun runAsyncCompile() {
+        val generation = synchronized(runLock) {
+            compileGeneration++
+        }
         thread(start = true) {
             val context = CatroidApplication.getAppContext()
             try {
@@ -144,21 +149,37 @@ class CompileJavaToDexAction : Action() {
 
                     val generatedDex = File(tempDexDir, "classes.dex")
                     if (generatedDex.exists()) {
-                        destFile.parentFile?.mkdirs()
-                        generatedDex.copyTo(destFile, overwrite = true)
+                        synchronized(runLock) {
+                            if (compileGeneration == generation) {
+                                destFile.parentFile?.mkdirs()
+                                generatedDex.copyTo(destFile, overwrite = true)
+                            }
+                        }
                     }
                 }
 
-                errorVariable?.value = ""
+                synchronized(runLock) {
+                    if (compileGeneration == generation) {
+                        errorVariable?.value = ""
+                    }
+                }
 
                 tempSrcDir.deleteRecursively()
                 tempClassesDir.deleteRecursively()
                 tempDexDir.deleteRecursively()
             } catch (e: Throwable) {
                 e.printStackTrace()
-                errorVariable?.value = e.localizedMessage ?: "Unknown compilation error"
+                synchronized(runLock) {
+                    if (compileGeneration == generation) {
+                        errorVariable?.value = e.localizedMessage ?: "Unknown compilation error"
+                    }
+                }
             } finally {
-                finished = true
+                synchronized(runLock) {
+                    if (compileGeneration == generation) {
+                        finished = true
+                    }
+                }
             }
         }
     }
@@ -171,17 +192,23 @@ class CompileJavaToDexAction : Action() {
 
     override fun restart() {
         super.restart()
-        started = false
-        finished = false
+        synchronized(runLock) {
+            compileGeneration++
+            started = false
+            finished = false
+        }
     }
 
     override fun reset() {
         super.reset()
-        started = false
-        finished = false
-        scope = null
-        srcFolder = null
-        destDexFile = null
-        errorVariable = null
+        synchronized(runLock) {
+            compileGeneration++
+            started = false
+            finished = false
+            scope = null
+            srcFolder = null
+            destDexFile = null
+            errorVariable = null
+        }
     }
 }

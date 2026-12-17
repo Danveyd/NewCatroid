@@ -145,7 +145,12 @@ object ExtensionAiDialog {
 
                         tvStatus.text = context.getString(R.string.ai_extension_status_compiling)
                         val compResult = withContext(Dispatchers.IO) {
-                            ExtensionCompiler.compile(context, projectDir.absolutePath, manifest.id)
+                            ExtensionCompiler.compile(
+                                context,
+                                projectDir.absolutePath,
+                                manifest.id,
+                                shouldCancel = { aiJob?.isActive != true }
+                            )
                         }
 
                         when (compResult) {
@@ -157,7 +162,14 @@ object ExtensionAiDialog {
                                 onSuccess()
                             }
                             is ExtensionCompiler.CompilationResult.Error -> {
-                                if (compResult.failureType == ExtensionCompiler.FailureType.SDK_INSTALLATION) {
+                                if (compResult.failureType == ExtensionCompiler.FailureType.CANCELLED) {
+                                    progressBar.visibility = android.view.View.GONE
+                                    tvStatus.setTextColor(Color.parseColor("#FF5252"))
+                                    tvStatus.text = compResult.message
+                                    btnSubmit.isEnabled = true
+                                    etPrompt.isEnabled = true
+                                    return@launch
+                                } else if (compResult.failureType == ExtensionCompiler.FailureType.SDK_INSTALLATION) {
                                     progressBar.visibility = android.view.View.GONE
                                     tvStatus.setTextColor(Color.parseColor("#FF5252"))
                                     tvStatus.text = context.getString(
