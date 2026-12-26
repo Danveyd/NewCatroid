@@ -14,6 +14,7 @@ import org.catrobat.catroid.ide.DownloadStatus
 import org.catrobat.catroid.ide.IdeSettings
 import org.catrobat.catroid.ide.SdkManager
 import java.io.File
+import java.util.UUID
 import kotlin.concurrent.thread
 
 class CompileJavaToDexAction : Action() {
@@ -59,11 +60,15 @@ class CompileJavaToDexAction : Action() {
                 }
 
                 val cacheDir = context.codeCacheDir
-                val tempSrcDir = File(cacheDir, "compile_temp_src_${System.currentTimeMillis()}")
+                // Unique per run: millisecond names could collide between
+                // concurrent compilations, letting one run read or delete
+                // another run's working files.
+                val tempRunId = "${System.currentTimeMillis()}_${UUID.randomUUID()}"
+                val tempSrcDir = File(cacheDir, "compile_temp_src_$tempRunId")
                     .apply { mkdirs() }.also { tempSrcDirRef = it }
-                val tempClassesDir = File(cacheDir, "compile_temp_classes_${System.currentTimeMillis()}")
+                val tempClassesDir = File(cacheDir, "compile_temp_classes_$tempRunId")
                     .apply { mkdirs() }.also { tempClassesDirRef = it }
-                val tempDexDir = File(cacheDir, "compile_temp_dex_${System.currentTimeMillis()}")
+                val tempDexDir = File(cacheDir, "compile_temp_dex_$tempRunId")
                     .apply { mkdirs() }.also { tempDexDirRef = it }
 
                 val javaFilesToCopy = if (srcPathStr.trim().isNotEmpty()) {
