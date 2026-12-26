@@ -16,6 +16,21 @@ object ExtensionCompiler {
 
     private const val TAG = "ExtensionCompiler"
 
+    private val publicationLocks = mutableMapOf<String, Any>()
+
+    /**
+     * Lock guarding publication of `classes.dex` for one extension directory.
+     * Callers that replace the extension files (AI dialog rollback, import)
+     * must hold the same lock so a stale compilation cannot publish a DEX
+     * for files it no longer owns.
+     */
+    fun publicationLockFor(extDir: File): Any {
+        val key = extDir.canonicalFile.path
+        return synchronized(publicationLocks) {
+            publicationLocks.getOrPut(key) { Any() }
+        }
+    }
+
     fun getBridgeSourceFile(extDir: File, extensionId: String): File {
         val pkgDir = File(extDir, "src/org/catrobat/catroid/generated/$extensionId")
         pkgDir.mkdirs()
@@ -27,7 +42,8 @@ object ExtensionCompiler {
         projectPath: String,
         extensionId: String,
         onSdkProgress: (String) -> Unit = {},
-        shouldCancel: () -> Boolean = { false }
+        shouldCancel: () -> Boolean = { false },
+        onPublished: () -> Unit = {}
     ): CompilationResult {
         val extDir = File(projectPath, "extensions/$extensionId")
         val srcDir = File(extDir, "src")
@@ -123,32 +139,40 @@ object ExtensionCompiler {
                 return CompilationResult.Error("D8 не сгенерировал classes.dex")
             }
 
-            if (shouldCancel()) {
+            val publishTemp = File(extDir, "classes.dex.tmp")
+            var cancelled = false
+            var publishFailed = false
+            // The cancellation/snapshot checks, the publication itself and the
+            // onPublished callback must be atomic with respect to rollbacks or
+            // imports replacing this extension's files (same lock, see
+            // publicationLockFor). Otherwise a cancelled compilation could
+            // publish a new classes.dex for files that were already restored
+            // or replaced under the same extension id.
+            synchronized(publicationLockFor(extDir)) {
+                if (shouldCancel() ||
+                    (bridgeSnapshot != null && (!bridgeFile.isFile || bridgeFile.readText() != bridgeSnapshot)) ||
+                    manifestSnapshot != manifestFile.takeIf { it.isFile }?.readText()
+                ) {
+                    cancelled = true
+                } else {
+                    publishTemp.delete()
+                    generatedDex.copyTo(publishTemp, overwrite = true)
+                    if (!publishTemp.renameTo(dexOutFile)) {
+                        publishFailed = true
+                    } else {
+                        onPublished()
+                    }
+                }
+            }
+            if (cancelled) {
+                publishTemp.delete()
                 tempDexDir.deleteRecursively()
                 return CompilationResult.Error(
                     "Компиляция отменена",
                     FailureType.CANCELLED
                 )
             }
-            if (bridgeSnapshot != null && (!bridgeFile.isFile || bridgeFile.readText() != bridgeSnapshot)) {
-                tempDexDir.deleteRecursively()
-                return CompilationResult.Error(
-                    "Исходный код расширения изменился во время компиляции",
-                    FailureType.CANCELLED
-                )
-            }
-            if (manifestSnapshot != manifestFile.takeIf { it.isFile }?.readText()) {
-                tempDexDir.deleteRecursively()
-                return CompilationResult.Error(
-                    "Манифест расширения изменился во время компиляции",
-                    FailureType.CANCELLED
-                )
-            }
-
-            val publishTemp = File(extDir, "classes.dex.tmp")
-            publishTemp.delete()
-            generatedDex.copyTo(publishTemp, overwrite = true)
-            if (!publishTemp.renameTo(dexOutFile)) {
+            if (publishFailed) {
                 publishTemp.delete()
                 tempDexDir.deleteRecursively()
                 return CompilationResult.Error("Не удалось атомарно опубликовать classes.dex")
