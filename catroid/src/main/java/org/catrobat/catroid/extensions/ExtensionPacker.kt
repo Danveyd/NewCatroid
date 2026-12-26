@@ -87,7 +87,12 @@ object ExtensionPacker {
             val destFolder = File(projectDir, "extensions/${manifest.id}")
             destFolder.mkdirs()
 
-            tempDir.copyRecursively(destFolder, overwrite = true)
+            synchronized(ExtensionCompiler.publicationLockFor(destFolder)) {
+                tempDir.copyRecursively(destFolder, overwrite = true)
+                if (!hasPrecompiledDex) {
+                    File(destFolder, "classes.dex").delete()
+                }
+            }
             return Pair(manifest, hasPrecompiledDex)
         } catch (e: Exception) {
             e.printStackTrace()

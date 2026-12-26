@@ -23,6 +23,7 @@ import org.catrobat.catroid.ide.DependencyManager
 import org.catrobat.catroid.ui.SettingsActivity
 import org.catrobat.catroid.utils.ToastUtil
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 object ExtensionAiDialog {
 
@@ -48,6 +49,31 @@ object ExtensionAiDialog {
         val btnSubmit = dialogView.findViewById<MaterialButton>(R.id.btnAiSubmit)
 
         tvTitle.text = context.getString(R.string.ai_extension_dialog_title, manifest.name)
+        val originalManifest: String?
+        val originalBridge: String?
+        try {
+            originalManifest = if (manifestFile.isFile) manifestFile.readText() else null
+            originalBridge = if (bridgeFile.isFile) bridgeFile.readText() else null
+        } catch (e: Exception) {
+            ToastUtil.showError(
+                context,
+                "Не удалось прочитать файлы расширения: ${e.message ?: e.javaClass.simpleName}"
+            )
+            return
+        }
+
+        val publicationLock = ExtensionCompiler.publicationLockFor(extDir)
+        val publishedSuccessfully = AtomicBoolean(false)
+        val rollbackSealed = AtomicBoolean(false)
+
+        fun restoreOriginalFiles(sealOnRestore: Boolean = false) {
+            synchronized(publicationLock) {
+                if (publishedSuccessfully.get() || rollbackSealed.get()) return
+                if (sealOnRestore) rollbackSealed.set(true)
+                if (originalManifest == null) manifestFile.delete() else manifestFile.writeText(originalManifest)
+                if (originalBridge == null) bridgeFile.delete() else bridgeFile.writeText(originalBridge)
+            }
+        }
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val providerTypeStr = prefs.getString(AiManager.PREF_AI_PROVIDER, AiProviderType.POLLINATIONS.name) ?: AiProviderType.POLLINATIONS.name
@@ -62,10 +88,24 @@ object ExtensionAiDialog {
             .setOnCancelListener {
                 AiManager.cancelActiveCall()
                 aiJob?.cancel()
+                restoreOriginalFiles(sealOnRestore = true)
             }
             .create()
 
+        dialog.setOnDismissListener {
+            if (!publishedSuccessfully.get()) {
+                AiManager.cancelActiveCall()
+                aiJob?.cancel()
+                restoreOriginalFiles(sealOnRestore = true)
+            }
+        }
+
         btnOpenSettings.setOnClickListener {
+            AiManager.cancelActiveCall()
+            if (!publishedSuccessfully.get()) {
+                aiJob?.cancel()
+                restoreOriginalFiles(sealOnRestore = true)
+            }
             dialog.dismiss()
             val intent = Intent(context, SettingsActivity::class.java)
             context.startActivity(intent)
@@ -128,6 +168,11 @@ object ExtensionAiDialog {
                             manifest, currentBridgeCode, aiResponseText
                         )
 
+                        if (aiJob?.isActive != true) {
+                            restoreOriginalFiles()
+                            return@launch
+                        }
+
                         for (dep in updatedManifest.mavenDependencies) {
                             tvStatus.text = "Скачивание $dep..."
                             withContext(Dispatchers.IO) {
@@ -140,24 +185,55 @@ object ExtensionAiDialog {
                             }
                         }
 
+                        if (aiJob?.isActive != true) {
+                            restoreOriginalFiles()
+                            return@launch
+                        }
+
                         manifestFile.writeText(updatedManifest.toJsonString())
                         bridgeFile.writeText(updatedBridge)
 
                         tvStatus.text = context.getString(R.string.ai_extension_status_compiling)
                         val compResult = withContext(Dispatchers.IO) {
-                            ExtensionCompiler.compile(context, projectDir.absolutePath, manifest.id)
+                            ExtensionCompiler.compile(
+                                context,
+                                projectDir.absolutePath,
+                                manifest.id,
+                                shouldCancel = { aiJob?.isActive != true },
+                                onPublished = { publishedSuccessfully.set(true) }
+                            )
                         }
 
                         when (compResult) {
                             is ExtensionCompiler.CompilationResult.Success -> {
                                 isCompiled = true
+                                publishedSuccessfully.set(true)
                                 ToastUtil.showSuccess(context, context.getString(R.string.ai_extension_status_success))
                                 ExtensionManager.loadAllExtensions(context, projectDir.absolutePath)
                                 dialog.dismiss()
                                 onSuccess()
                             }
                             is ExtensionCompiler.CompilationResult.Error -> {
-                                if (attempt < 2) {
+                                if (compResult.failureType == ExtensionCompiler.FailureType.CANCELLED) {
+                                    restoreOriginalFiles()
+                                    progressBar.visibility = android.view.View.GONE
+                                    tvStatus.setTextColor(Color.parseColor("#FF5252"))
+                                    tvStatus.text = compResult.message
+                                    btnSubmit.isEnabled = true
+                                    etPrompt.isEnabled = true
+                                    return@launch
+                                } else if (compResult.failureType == ExtensionCompiler.FailureType.SDK_INSTALLATION) {
+                                    restoreOriginalFiles()
+                                    progressBar.visibility = android.view.View.GONE
+                                    tvStatus.setTextColor(Color.parseColor("#FF5252"))
+                                    tvStatus.text = context.getString(
+                                        R.string.ai_extension_status_compilation_error,
+                                        compResult.message
+                                    )
+                                    btnSubmit.isEnabled = true
+                                    etPrompt.isEnabled = true
+                                    return@launch
+                                } else if (attempt < 2) {
                                     tvStatus.text = "Автоисправление ошибки компиляции..."
                                     promptToSend = """
                                     При компиляции возникла ошибка ECJ:
@@ -168,6 +244,7 @@ object ExtensionAiDialog {
                                     currentBridgeCode = updatedBridge
                                     systemPrompt = ExtensionAiMerger.buildSystemPrompt(updatedManifest, currentBridgeCode)
                                 } else {
+                                    restoreOriginalFiles()
                                     progressBar.visibility = android.view.View.GONE
                                     tvStatus.setTextColor(Color.parseColor("#FF5252"))
                                     tvStatus.text = context.getString(R.string.ai_extension_status_compilation_error, compResult.message)
@@ -177,6 +254,16 @@ object ExtensionAiDialog {
                             }
                         }
                     } catch (e: Exception) {
+                        if (publishedSuccessfully.get()) {
+                            // Publication committed, but cancellation raced result handling: accept the new version.
+                            try {
+                                ExtensionManager.loadAllExtensions(context, projectDir.absolutePath)
+                                onSuccess()
+                            } catch (ignored: Exception) {
+                            }
+                            return@launch
+                        }
+                        restoreOriginalFiles()
                         progressBar.visibility = android.view.View.GONE
                         tvStatus.setTextColor(Color.parseColor("#FF5252"))
                         tvStatus.text = context.getString(R.string.ai_extension_status_failure, e.message)

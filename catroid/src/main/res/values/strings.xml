@@ -5761,6 +5761,7 @@ needs read and write access to it. You can always change permissions through you
     <string formatted="false" name="se_proguard_created">proguard-rules.pro created</string>
     <string formatted="false" name="se_processing_libs">Processing libraries...</string>
     <string formatted="false" name="se_sdk_not_found">Android SDK (android.jar) not found! Download API %1$s in the settings.</string>
+    <string formatted="false" name="se_sdk_download_failed">Android SDK API %1$s is missing and could not be downloaded: %2$s</string>
     <string formatted="false" name="se_stubs_not_found">Error: core-lambda-stubs.jar not found in assets!</string>
     <string formatted="false" name="sdk_searching_api">Searching API %1$s...</string>
     <string formatted="false" name="sdk_api_not_found">API %1$s not found</string>

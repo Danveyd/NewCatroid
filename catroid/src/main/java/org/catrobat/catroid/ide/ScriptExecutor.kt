@@ -464,7 +464,7 @@ object ScriptExecutor {
     private fun getBootJar(context: Context, targetApi: Int): File {
         val jar = IdeSettings.getAndroidJar(context, targetApi)
 
-        if (!jar.exists()) {
+        if (!SdkManager.isPlatformInstalled(context, targetApi)) {
             throw RuntimeException(context.getString(R.string.se_sdk_not_found, targetApi))
         }
         return jar

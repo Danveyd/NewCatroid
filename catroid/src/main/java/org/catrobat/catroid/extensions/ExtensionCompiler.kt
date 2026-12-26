@@ -2,16 +2,29 @@ package org.catrobat.catroid.extensions
 
 import android.content.Context
 import android.util.Log
+import org.catrobat.catroid.R
 import org.catrobat.catroid.ide.AndroidECJ
 import org.catrobat.catroid.ide.DependencyManager
+import org.catrobat.catroid.ide.DownloadStatus
 import org.catrobat.catroid.ide.IdeSettings
 import org.catrobat.catroid.ide.ProjectManager as IdeProjectManager
+import org.catrobat.catroid.ide.SdkManager
 import org.catrobat.catroid.ide.ScriptExecutor
 import java.io.File
 
 object ExtensionCompiler {
 
     private const val TAG = "ExtensionCompiler"
+
+    private val publicationLocks = mutableMapOf<String, Any>()
+
+    // Per-extension lock: replacing extension files (rollback/import) must hold it.
+    fun publicationLockFor(extDir: File): Any {
+        val key = extDir.canonicalFile.path
+        return synchronized(publicationLocks) {
+            publicationLocks.getOrPut(key) { Any() }
+        }
+    }
 
     fun getBridgeSourceFile(extDir: File, extensionId: String): File {
         val pkgDir = File(extDir, "src/org/catrobat/catroid/generated/$extensionId")
@@ -22,12 +35,18 @@ object ExtensionCompiler {
     fun compile(
         context: Context,
         projectPath: String,
-        extensionId: String
+        extensionId: String,
+        onSdkProgress: (String) -> Unit = {},
+        shouldCancel: () -> Boolean = { false },
+        onPublished: () -> Unit = {}
     ): CompilationResult {
         val extDir = File(projectPath, "extensions/$extensionId")
         val srcDir = File(extDir, "src")
         val bridgeFile = getBridgeSourceFile(extDir, extensionId)
         val dexOutFile = File(extDir, "classes.dex")
+        val manifestFile = File(extDir, "manifest.json")
+        var bridgeSnapshot: String? = null
+        var manifestSnapshot: String? = null
 
         Log.i(TAG, "================ [КОМПИЛЯЦИЯ РАСШИРЕНИЯ $extensionId] ================")
 
@@ -45,21 +64,22 @@ object ExtensionCompiler {
         }
 
         var bootJar = IdeSettings.getAndroidJar(context, targetSdk)
-        if (!bootJar.exists()) {
-            val candidateApis = listOf(34, 33, 32, 31, 30, 29, 28, 26, 24, 21)
-            for (api in candidateApis) {
-                val candidate = IdeSettings.getAndroidJar(context, api)
-                if (candidate.exists()) {
-                    bootJar = candidate
-                    break
+
+        if (!SdkManager.isPlatformInstalled(context, targetSdk)) {
+            var downloadError: String? = null
+            val downloaded = SdkManager.downloadPlatform(context, targetSdk) { message, status ->
+                onSdkProgress(message)
+                if (status is DownloadStatus.Error) {
+                    downloadError = status.message
                 }
             }
-        }
-
-        if (!bootJar.exists()) {
-            val err = "android.jar не найден! Скачайте SDK в настройках."
-            Log.e(TAG, err)
-            return CompilationResult.Error(err)
+            bootJar = IdeSettings.getAndroidJar(context, targetSdk)
+            if (!downloaded || !SdkManager.isPlatformInstalled(context, targetSdk)) {
+                val detail = downloadError ?: context.getString(R.string.sdk_api_not_found, targetSdk)
+                val error = context.getString(R.string.se_sdk_download_failed, targetSdk, detail)
+                Log.e(TAG, error)
+                return CompilationResult.Error(error, FailureType.SDK_INSTALLATION)
+            }
         }
 
         val sdkClasspathJars = PluginSdkManager.getSdkClasspathJars(context)
@@ -78,6 +98,8 @@ object ExtensionCompiler {
         val classesDir = File(context.codeCacheDir, "ecj_ext_${extensionId}_${System.currentTimeMillis()}").apply { mkdirs() }
 
         try {
+            bridgeSnapshot = bridgeFile.readText()
+            manifestSnapshot = if (manifestFile.isFile) manifestFile.readText() else null
             Log.i(TAG, "Запуск ECJ с полным Catroid & LibGDX classpath...")
             val classBytesMap = AndroidECJ.compileDirectory(srcDir, allEcjClasspath, bootJar, stubsJar)
 
@@ -112,7 +134,38 @@ object ExtensionCompiler {
                 return CompilationResult.Error("D8 не сгенерировал classes.dex")
             }
 
-            generatedDex.copyTo(dexOutFile, overwrite = true)
+            val publishTemp = File(extDir, "classes.dex.tmp")
+            var cancelled = false
+            var publishFailed = false
+            synchronized(publicationLockFor(extDir)) {
+                if (shouldCancel() ||
+                    (bridgeSnapshot != null && (!bridgeFile.isFile || bridgeFile.readText() != bridgeSnapshot)) ||
+                    manifestSnapshot != manifestFile.takeIf { it.isFile }?.readText()
+                ) {
+                    publishTemp.delete()
+                    cancelled = true
+                } else {
+                    publishTemp.delete()
+                    generatedDex.copyTo(publishTemp, overwrite = true)
+                    if (!publishTemp.renameTo(dexOutFile)) {
+                        publishTemp.delete()
+                        publishFailed = true
+                    } else {
+                        onPublished()
+                    }
+                }
+            }
+            if (cancelled) {
+                tempDexDir.deleteRecursively()
+                return CompilationResult.Error(
+                    "Компиляция отменена",
+                    FailureType.CANCELLED
+                )
+            }
+            if (publishFailed) {
+                tempDexDir.deleteRecursively()
+                return CompilationResult.Error("Не удалось атомарно опубликовать classes.dex")
+            }
             tempDexDir.deleteRecursively()
 
             Log.i(TAG, "Сборка успешна! classes.dex готов (${dexOutFile.length()} байт)")
@@ -129,6 +182,15 @@ object ExtensionCompiler {
 
     sealed class CompilationResult {
         data class Success(val dexFile: File) : CompilationResult()
-        data class Error(val message: String) : CompilationResult()
+        data class Error(
+            val message: String,
+            val failureType: FailureType = FailureType.SOURCE_COMPILATION
+        ) : CompilationResult()
+    }
+
+    enum class FailureType {
+        SOURCE_COMPILATION,
+        SDK_INSTALLATION,
+        CANCELLED
     }
 }

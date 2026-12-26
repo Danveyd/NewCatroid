@@ -42,6 +42,10 @@ object ExtensionRuntime {
             val clazz = loader.loadClass(className)
             bridgeClasses[extensionId] = clazz
 
+            methodCache.keys
+                .filter { it.startsWith("$extensionId#") }
+                .forEach { methodCache.remove(it) }
+
             for (m in clazz.methods) {
                 if (Modifier.isStatic(m.modifiers)) {
                     val key = "$extensionId#${m.name}#${m.parameterTypes.size}"
