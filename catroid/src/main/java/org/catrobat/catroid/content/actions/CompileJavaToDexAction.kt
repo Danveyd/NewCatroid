@@ -40,6 +40,9 @@ class CompileJavaToDexAction : Action() {
         }
         thread(start = true) {
             val context = CatroidApplication.getAppContext()
+            var tempSrcDirRef: File? = null
+            var tempClassesDirRef: File? = null
+            var tempDexDirRef: File? = null
             try {
                 if (!isGenerationActive(generation)) return@thread
                 val projectDir = scope?.project?.filesDir ?: return@thread
@@ -56,22 +59,35 @@ class CompileJavaToDexAction : Action() {
                 }
 
                 val cacheDir = context.codeCacheDir
-                val tempSrcDir = File(cacheDir, "compile_temp_src_${System.currentTimeMillis()}").apply { mkdirs() }
-                val tempClassesDir = File(cacheDir, "compile_temp_classes_${System.currentTimeMillis()}").apply { mkdirs() }
-                val tempDexDir = File(cacheDir, "compile_temp_dex_${System.currentTimeMillis()}").apply { mkdirs() }
+                val tempSrcDir = File(cacheDir, "compile_temp_src_${System.currentTimeMillis()}")
+                    .apply { mkdirs() }.also { tempSrcDirRef = it }
+                val tempClassesDir = File(cacheDir, "compile_temp_classes_${System.currentTimeMillis()}")
+                    .apply { mkdirs() }.also { tempClassesDirRef = it }
+                val tempDexDir = File(cacheDir, "compile_temp_dex_${System.currentTimeMillis()}")
+                    .apply { mkdirs() }.also { tempDexDirRef = it }
 
                 val javaFilesToCopy = if (srcPathStr.trim().isNotEmpty()) {
-                    srcPathStr.split(",").map { it.trim() }.filter { it.isNotEmpty() }.map { File(projectDir, it) }
+                    srcPathStr.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                        .map { File(projectCanonical, it) }
                 } else {
-                    projectDir.listFiles()?.filter { it.isFile && it.extension == "java" } ?: emptyList()
+                    projectCanonical.listFiles()?.filter { it.isFile && it.extension == "java" } ?: emptyList()
+                }
+
+                for (file in javaFilesToCopy) {
+                    val canonicalFile = file.canonicalFile
+                    if (canonicalFile == projectCanonical ||
+                        !canonicalFile.path.startsWith(projectCanonical.path + File.separator)
+                    ) {
+                        throw SecurityException("Source file outside the project directory: ${file.path}")
+                    }
                 }
 
                 if (javaFilesToCopy.isEmpty()) {
-                    errorVariable?.value = "Request failed: No .java files found to compile"
-                    tempSrcDir.deleteRecursively()
-                    tempClassesDir.deleteRecursively()
-                    tempDexDir.deleteRecursively()
-                    finished = true
+                    synchronized(runLock) {
+                        if (compileGeneration == generation) {
+                            errorVariable?.value = "Request failed: No .java files found to compile"
+                        }
+                    }
                     return@thread
                 }
 
@@ -174,10 +190,6 @@ class CompileJavaToDexAction : Action() {
                         errorVariable?.value = ""
                     }
                 }
-
-                tempSrcDir.deleteRecursively()
-                tempClassesDir.deleteRecursively()
-                tempDexDir.deleteRecursively()
             } catch (e: Throwable) {
                 e.printStackTrace()
                 synchronized(runLock) {
@@ -186,6 +198,9 @@ class CompileJavaToDexAction : Action() {
                     }
                 }
             } finally {
+                tempSrcDirRef?.deleteRecursively()
+                tempClassesDirRef?.deleteRecursively()
+                tempDexDirRef?.deleteRecursively()
                 synchronized(runLock) {
                     if (compileGeneration == generation) {
                         finished = true

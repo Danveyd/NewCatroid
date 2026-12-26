@@ -87,7 +87,12 @@ object ExtensionPacker {
             val destFolder = File(projectDir, "extensions/${manifest.id}")
             destFolder.mkdirs()
 
-            tempDir.copyRecursively(destFolder, overwrite = true)
+            // Hold the per-extension publication lock while replacing the
+            // files, so a still-running compilation for the same extension id
+            // cannot publish its classes.dex over the imported extension.
+            synchronized(ExtensionCompiler.publicationLockFor(destFolder)) {
+                tempDir.copyRecursively(destFolder, overwrite = true)
+            }
             return Pair(manifest, hasPrecompiledDex)
         } catch (e: Exception) {
             e.printStackTrace()

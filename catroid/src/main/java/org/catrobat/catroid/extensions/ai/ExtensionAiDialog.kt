@@ -23,6 +23,7 @@ import org.catrobat.catroid.ide.DependencyManager
 import org.catrobat.catroid.ui.SettingsActivity
 import org.catrobat.catroid.utils.ToastUtil
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 object ExtensionAiDialog {
 
@@ -48,14 +49,36 @@ object ExtensionAiDialog {
         val btnSubmit = dialogView.findViewById<MaterialButton>(R.id.btnAiSubmit)
 
         tvTitle.text = context.getString(R.string.ai_extension_dialog_title, manifest.name)
-        val originalManifest = if (manifestFile.isFile) manifestFile.readText() else null
-        val originalBridge = if (bridgeFile.isFile) bridgeFile.readText() else null
-        var publishedSuccessfully = false
+        val originalManifest: String?
+        val originalBridge: String?
+        try {
+            originalManifest = if (manifestFile.isFile) manifestFile.readText() else null
+            originalBridge = if (bridgeFile.isFile) bridgeFile.readText() else null
+        } catch (e: Exception) {
+            ToastUtil.showError(
+                context,
+                "Не удалось прочитать файлы расширения: ${e.message ?: e.javaClass.simpleName}"
+            )
+            return
+        }
 
-        fun restoreOriginalFiles() {
-            if (publishedSuccessfully) return
-            if (originalManifest == null) manifestFile.delete() else manifestFile.writeText(originalManifest)
-            if (originalBridge == null) bridgeFile.delete() else bridgeFile.writeText(originalBridge)
+        // Same lock ExtensionCompiler uses when publishing classes.dex.
+        // Rollback on close and publication must be atomic: either the old
+        // files stay untouched, or the fully published new version stays.
+        val publicationLock = ExtensionCompiler.publicationLockFor(extDir)
+        val publishedSuccessfully = AtomicBoolean(false)
+        // Set by the closing rollback; once sealed, late rollbacks from the
+        // cancelled task must not overwrite files the user may already own
+        // (e.g. an extension re-imported under the same id after closing).
+        val rollbackSealed = AtomicBoolean(false)
+
+        fun restoreOriginalFiles(sealOnRestore: Boolean = false) {
+            synchronized(publicationLock) {
+                if (publishedSuccessfully.get() || rollbackSealed.get()) return
+                if (sealOnRestore) rollbackSealed.set(true)
+                if (originalManifest == null) manifestFile.delete() else manifestFile.writeText(originalManifest)
+                if (originalBridge == null) bridgeFile.delete() else bridgeFile.writeText(originalBridge)
+            }
         }
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
@@ -71,22 +94,22 @@ object ExtensionAiDialog {
             .setOnCancelListener {
                 AiManager.cancelActiveCall()
                 aiJob?.cancel()
-                restoreOriginalFiles()
+                restoreOriginalFiles(sealOnRestore = true)
             }
             .create()
 
         dialog.setOnDismissListener {
-            if (!publishedSuccessfully) {
+            if (!publishedSuccessfully.get()) {
                 AiManager.cancelActiveCall()
                 aiJob?.cancel()
-                restoreOriginalFiles()
+                restoreOriginalFiles(sealOnRestore = true)
             }
         }
 
         btnOpenSettings.setOnClickListener {
             AiManager.cancelActiveCall()
             aiJob?.cancel()
-            restoreOriginalFiles()
+            restoreOriginalFiles(sealOnRestore = true)
             dialog.dismiss()
             val intent = Intent(context, SettingsActivity::class.java)
             context.startActivity(intent)
@@ -180,14 +203,15 @@ object ExtensionAiDialog {
                                 context,
                                 projectDir.absolutePath,
                                 manifest.id,
-                                shouldCancel = { aiJob?.isActive != true }
+                                shouldCancel = { aiJob?.isActive != true },
+                                onPublished = { publishedSuccessfully.set(true) }
                             )
                         }
 
                         when (compResult) {
                             is ExtensionCompiler.CompilationResult.Success -> {
                                 isCompiled = true
-                                publishedSuccessfully = true
+                                publishedSuccessfully.set(true)
                                 ToastUtil.showSuccess(context, context.getString(R.string.ai_extension_status_success))
                                 ExtensionManager.loadAllExtensions(context, projectDir.absolutePath)
                                 dialog.dismiss()
