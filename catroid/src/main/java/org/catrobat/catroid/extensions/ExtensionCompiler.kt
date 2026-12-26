@@ -18,12 +18,7 @@ object ExtensionCompiler {
 
     private val publicationLocks = mutableMapOf<String, Any>()
 
-    /**
-     * Lock guarding publication of `classes.dex` for one extension directory.
-     * Callers that replace the extension files (AI dialog rollback, import)
-     * must hold the same lock so a stale compilation cannot publish a DEX
-     * for files it no longer owns.
-     */
+    // Per-extension lock: replacing extension files (rollback/import) must hold it.
     fun publicationLockFor(extDir: File): Any {
         val key = extDir.canonicalFile.path
         return synchronized(publicationLocks) {
@@ -142,21 +137,11 @@ object ExtensionCompiler {
             val publishTemp = File(extDir, "classes.dex.tmp")
             var cancelled = false
             var publishFailed = false
-            // The cancellation/snapshot checks, the publication itself and the
-            // onPublished callback must be atomic with respect to rollbacks or
-            // imports replacing this extension's files (same lock, see
-            // publicationLockFor). Otherwise a cancelled compilation could
-            // publish a new classes.dex for files that were already restored
-            // or replaced under the same extension id.
             synchronized(publicationLockFor(extDir)) {
                 if (shouldCancel() ||
                     (bridgeSnapshot != null && (!bridgeFile.isFile || bridgeFile.readText() != bridgeSnapshot)) ||
                     manifestSnapshot != manifestFile.takeIf { it.isFile }?.readText()
                 ) {
-                    // Delete under the lock: this temp file name is shared by
-                    // all publications for this extension, so deleting it
-                    // outside the lock could remove the next publication's
-                    // temp file.
                     publishTemp.delete()
                     cancelled = true
                 } else {
