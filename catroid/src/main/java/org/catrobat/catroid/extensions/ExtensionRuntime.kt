@@ -42,6 +42,13 @@ object ExtensionRuntime {
             val clazz = loader.loadClass(className)
             bridgeClasses[extensionId] = clazz
 
+            // Drop cache entries of the previously loaded version: methods
+            // removed (or re-signed) in the new DEX must not stay callable
+            // through a stale Method bound to the old class loader.
+            methodCache.keys
+                .filter { it.startsWith("$extensionId#") }
+                .forEach { methodCache.remove(it) }
+
             for (m in clazz.methods) {
                 if (Modifier.isStatic(m.modifiers)) {
                     val key = "$extensionId#${m.name}#${m.parameterTypes.size}"

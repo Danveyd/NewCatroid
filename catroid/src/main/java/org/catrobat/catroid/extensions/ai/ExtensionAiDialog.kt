@@ -108,8 +108,12 @@ object ExtensionAiDialog {
 
         btnOpenSettings.setOnClickListener {
             AiManager.cancelActiveCall()
-            aiJob?.cancel()
-            restoreOriginalFiles(sealOnRestore = true)
+            // If publication already committed, do not cancel the task:
+            // its result handling loads the new version into this process.
+            if (!publishedSuccessfully.get()) {
+                aiJob?.cancel()
+                restoreOriginalFiles(sealOnRestore = true)
+            }
             dialog.dismiss()
             val intent = Intent(context, SettingsActivity::class.java)
             context.startActivity(intent)
@@ -258,6 +262,19 @@ object ExtensionAiDialog {
                             }
                         }
                     } catch (e: Exception) {
+                        if (publishedSuccessfully.get()) {
+                            // Publication committed atomically, but the task was
+                            // cancelled before this coroutine could process the
+                            // result (e.g. closing the dialog raced the rename).
+                            // Accept the new version in this process instead of
+                            // leaving it on disk only.
+                            try {
+                                ExtensionManager.loadAllExtensions(context, projectDir.absolutePath)
+                                onSuccess()
+                            } catch (ignored: Exception) {
+                            }
+                            return@launch
+                        }
                         restoreOriginalFiles()
                         progressBar.visibility = android.view.View.GONE
                         tvStatus.setTextColor(Color.parseColor("#FF5252"))

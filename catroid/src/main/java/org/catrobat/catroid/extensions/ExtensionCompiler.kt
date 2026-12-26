@@ -153,11 +153,17 @@ object ExtensionCompiler {
                     (bridgeSnapshot != null && (!bridgeFile.isFile || bridgeFile.readText() != bridgeSnapshot)) ||
                     manifestSnapshot != manifestFile.takeIf { it.isFile }?.readText()
                 ) {
+                    // Delete under the lock: this temp file name is shared by
+                    // all publications for this extension, so deleting it
+                    // outside the lock could remove the next publication's
+                    // temp file.
+                    publishTemp.delete()
                     cancelled = true
                 } else {
                     publishTemp.delete()
                     generatedDex.copyTo(publishTemp, overwrite = true)
                     if (!publishTemp.renameTo(dexOutFile)) {
+                        publishTemp.delete()
                         publishFailed = true
                     } else {
                         onPublished()
@@ -165,7 +171,6 @@ object ExtensionCompiler {
                 }
             }
             if (cancelled) {
-                publishTemp.delete()
                 tempDexDir.deleteRecursively()
                 return CompilationResult.Error(
                     "Компиляция отменена",
@@ -173,7 +178,6 @@ object ExtensionCompiler {
                 )
             }
             if (publishFailed) {
-                publishTemp.delete()
                 tempDexDir.deleteRecursively()
                 return CompilationResult.Error("Не удалось атомарно опубликовать classes.dex")
             }

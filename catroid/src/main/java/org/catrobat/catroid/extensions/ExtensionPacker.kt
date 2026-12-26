@@ -92,6 +92,13 @@ object ExtensionPacker {
             // cannot publish its classes.dex over the imported extension.
             synchronized(ExtensionCompiler.publicationLockFor(destFolder)) {
                 tempDir.copyRecursively(destFolder, overwrite = true)
+                if (!hasPrecompiledDex) {
+                    // copyRecursively only overwrites files present in the
+                    // archive; remove a leftover DEX from the previous
+                    // version so it is not loaded together with the new
+                    // manifest before the extension is recompiled.
+                    File(destFolder, "classes.dex").delete()
+                }
             }
             return Pair(manifest, hasPrecompiledDex)
         } catch (e: Exception) {
