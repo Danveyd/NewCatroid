@@ -60,9 +60,6 @@ class CompileJavaToDexAction : Action() {
                 }
 
                 val cacheDir = context.codeCacheDir
-                // Unique per run: millisecond names could collide between
-                // concurrent compilations, letting one run read or delete
-                // another run's working files.
                 val tempRunId = "${System.currentTimeMillis()}_${UUID.randomUUID()}"
                 val tempSrcDir = File(cacheDir, "compile_temp_src_$tempRunId")
                     .apply { mkdirs() }.also { tempSrcDirRef = it }

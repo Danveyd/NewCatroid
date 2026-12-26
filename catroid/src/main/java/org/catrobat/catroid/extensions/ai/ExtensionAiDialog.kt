@@ -62,14 +62,8 @@ object ExtensionAiDialog {
             return
         }
 
-        // Same lock ExtensionCompiler uses when publishing classes.dex.
-        // Rollback on close and publication must be atomic: either the old
-        // files stay untouched, or the fully published new version stays.
         val publicationLock = ExtensionCompiler.publicationLockFor(extDir)
         val publishedSuccessfully = AtomicBoolean(false)
-        // Set by the closing rollback; once sealed, late rollbacks from the
-        // cancelled task must not overwrite files the user may already own
-        // (e.g. an extension re-imported under the same id after closing).
         val rollbackSealed = AtomicBoolean(false)
 
         fun restoreOriginalFiles(sealOnRestore: Boolean = false) {
@@ -108,8 +102,6 @@ object ExtensionAiDialog {
 
         btnOpenSettings.setOnClickListener {
             AiManager.cancelActiveCall()
-            // If publication already committed, do not cancel the task:
-            // its result handling loads the new version into this process.
             if (!publishedSuccessfully.get()) {
                 aiJob?.cancel()
                 restoreOriginalFiles(sealOnRestore = true)
@@ -263,11 +255,7 @@ object ExtensionAiDialog {
                         }
                     } catch (e: Exception) {
                         if (publishedSuccessfully.get()) {
-                            // Publication committed atomically, but the task was
-                            // cancelled before this coroutine could process the
-                            // result (e.g. closing the dialog raced the rename).
-                            // Accept the new version in this process instead of
-                            // leaving it on disk only.
+                            // Publication committed, but cancellation raced result handling: accept the new version.
                             try {
                                 ExtensionManager.loadAllExtensions(context, projectDir.absolutePath)
                                 onSuccess()
